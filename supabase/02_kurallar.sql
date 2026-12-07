@@ -91,6 +91,44 @@ select '{
       "asci":     {"ad": "Aşçı", "taban": 600, "artis": 1.9, "max_sv": [0, 1, 2, 3, 4, 5]},
       "garson":   {"ad": "Garson", "taban": 500, "artis": 1.9, "max_sv": [0, 1, 2, 3, 4, 5]},
       "dekor":    {"ad": "Dekorasyon", "taban": 300, "artis": 1.5, "max": 15}
+    },
+    "ciftlik": {
+      "ek_tarla": {"ad": "Yeni tarla", "taban": 350, "artis": 1.5, "max_sv": [0, 1, 2, 3, 4, 5]},
+      "traktor":  {"ad": "Traktör", "taban": 400, "artis": 1.55, "max": 10},
+      "sagim":    {"ad": "Sağım makinesi", "taban": 300, "artis": 1.45, "max": 10},
+      "kumes":    {"ad": "Kümes ısıtma", "taban": 200, "artis": 1.45, "max": 10},
+      "ahir":     {"ad": "Ahır genişletme", "taban": 450, "artis": 1.6, "max_sv": [0, 2, 4, 6, 8, 10]},
+      "coban":    {"ad": "Çoban", "taban": 500, "artis": 1.8, "max_sv": [0, 1, 2, 3, 4, 5]},
+      "mandira":  {"ad": "Mandıra ekipmanı", "taban": 350, "artis": 1.5, "max": 8}
+    },
+    "market": {
+      "raf":      {"ad": "Raf", "taban": 200, "artis": 1.35, "max": 15},
+      "bant":     {"ad": "Kasa bandı", "taban": 500, "artis": 1.7, "max_sv": [0, 1, 2, 3, 4, 5]},
+      "kasiyer":  {"ad": "Kasiyer", "taban": 700, "artis": 1.9, "max_sv": [0, 1, 1, 2, 2, 3]},
+      "firin":    {"ad": "Fırın", "taban": 350, "artis": 1.5, "max": 8},
+      "sogutucu": {"ad": "Soğutucu dolap", "taban": 400, "artis": 1.6, "max": 5},
+      "vitrin":   {"ad": "Vitrin", "taban": 250, "artis": 1.45, "max": 15}
+    },
+    "depo": {
+      "kasa":     {"ad": "Kamyon kasası", "taban": 300, "artis": 1.45, "max": 10},
+      "filo":     {"ad": "Yeni kamyon", "taban": 1200, "artis": 1.8, "max_sv": [0, 1, 1, 2, 2, 3]},
+      "sogutma":  {"ad": "Soğuk oda", "taban": 400, "artis": 1.6, "max": 5},
+      "forklift": {"ad": "Forklift", "taban": 350, "artis": 1.55, "max": 5},
+      "rota":     {"ad": "Rota planlama", "taban": 300, "artis": 1.5, "max": 5}
+    },
+    "eglence": {
+      "koltuk":   {"ad": "Kapasite", "taban": 300, "artis": 1.4, "max": 15},
+      "bufe":     {"ad": "Büfe tezgahı", "taban": 250, "artis": 1.45, "max": 10},
+      "bakim":    {"ad": "Bakım ekibi", "taban": 400, "artis": 1.6, "max": 5},
+      "reklam":   {"ad": "Reklam", "taban": 300, "artis": 1.5, "max": 10},
+      "gorevli":  {"ad": "Görevli", "taban": 500, "artis": 1.8, "max_sv": [0, 1, 2, 3, 4, 5]}
+    },
+    "belediye": {
+      "zabita":   {"ad": "Zabıta", "taban": 300, "artis": 1.6, "max": 5},
+      "temizlik": {"ad": "Temizlik işleri", "taban": 400, "artis": 1.55, "max": 6},
+      "saglik":   {"ad": "Sağlık ocağı", "taban": 600, "artis": 1.6, "max": 6},
+      "imar":     {"ad": "İmar planı", "taban": 500, "artis": 1.6, "max": 5},
+      "park":     {"ad": "Park ve bahçe", "taban": 350, "artis": 1.5, "max": 6}
     }
   },
   "depo_markup": 1.2,
@@ -331,7 +369,7 @@ end $$;
 
 create or replace function oyun.npc_kararlar(p_k oyun.kasabalar, p_zaman timestamptz) returns void language plpgsql as $$
 declare r record; m record; v_veri jsonb; v_stok numeric; v_gunluk numeric; v_carpan numeric; v_menu jsonb; y record;
-  v_porsiyon numeric; v_fazla numeric;
+  v_porsiyon numeric; v_fazla numeric; v_g record; v_gn int; v_gm numeric;
 begin
   for r in select i.rol, i.seviye, i.para, i.veri from oyun.isletmeler i where i.kasaba_id = p_k.id and i.rol <> 'belediye' loop
     continue when oyun.aktif(p_k.id, r.rol, p_zaman);
@@ -373,6 +411,17 @@ begin
       perform oyun.para(p_k.id, r.rol, -oyun.yukseltme_maliyet(r.seviye));
       update oyun.isletmeler set seviye = seviye + 1, yatirim = yatirim + oyun.yukseltme_maliyet(r.seviye) where kasaba_id = p_k.id and rol = r.rol;
       perform oyun.akis_ekle(p_k.id, r.rol, format('%s işletmesini %s. seviyeye büyüttü.', oyun.rol_ad(r.rol), r.seviye + 1), p_zaman);
+    end if;
+    -- Ara sıra bir geliştirme alır (raf, kamyon kasası, traktör...): kasada maliyetin 4 katı varsa
+    select key, value into v_g from jsonb_each(coalesce(oyun.aj('gelisim', r.rol), '{}')) where key <> 'istasyon' order by random() limit 1;
+    if v_g.key is not null then
+      v_gn := coalesce((r.veri->'gelisim'->>v_g.key)::int, 0);
+      v_gm := round((v_g.value->>'taban')::numeric * power((v_g.value->>'artis')::float8, v_gn)::numeric);
+      if v_gn < coalesce((v_g.value->>'max')::int, (v_g.value->'max_sv'->>r.seviye)::int, 0) and r.para > 4 * v_gm then
+        perform oyun.para(p_k.id, r.rol, -v_gm);
+        update oyun.isletmeler set veri = jsonb_set(veri, '{gelisim}', coalesce(veri->'gelisim', '{}') || jsonb_build_object(v_g.key, v_gn + 1)),
+          yatirim = yatirim + v_gm where kasaba_id = p_k.id and rol = r.rol;
+      end if;
     end if;
   end loop;
 end $$;
@@ -546,13 +595,17 @@ begin
   perform oyun.teslimleri_isle(k.id, p_zaman);
 
   -- Bozulma
-  update oyun.stok s set miktar = round(s.miktar * (1 - m2.bozulma * case when s.rol = 'depo' then 0.3 else 1 end * p_dk / 60.0), 3)
+  update oyun.stok s set miktar = round(s.miktar * (1 - m2.bozulma * p_dk / 60.0
+      * case when s.rol = 'depo' then 0.3 * (1 - 0.12 * oyun.gelisim(k.id, 'depo', 'sogutma'))
+             when s.rol = 'market' and s.mal in ('sut', 'yogurt', 'peynir', 'tereyag') then 1 - 0.1 * oyun.gelisim(k.id, 'market', 'sogutucu')
+             else 1 end), 3)
     from oyun.mallar m2 where s.kasaba_id = k.id and s.mal = m2.mal and s.miktar > 0;
 
   -- ---------- MARKET: halk alışverişi
   select seviye, veri into v_sv, v_veri from oyun.isletmeler where kasaba_id = k.id and rol = 'market';
   v_aktif := oyun.aktif(k.id, 'market', p_zaman);
-  v_kasa_kap := (oyun.aj('market_kasa')->>v_sv)::numeric * v_altyapi * case when v_aktif then 1 else oyun.a('npc_verim') end;
+  v_kasa_kap := (oyun.aj('market_kasa')->>v_sv)::numeric * v_altyapi * case when v_aktif then 1 else oyun.a('npc_verim') end
+                * (1 + 0.08 * coalesce((v_veri->'gelisim'->>'raf')::int, 0)) * (1 + 0.12 * coalesce((v_veri->'gelisim'->>'kasiyer')::int, 0));
   if (v_veri->>'hizli_bitis')::timestamptz > p_zaman then v_kasa_kap := v_kasa_kap * 1.5; end if;
   v_kap_oran := least(1, v_kasa_kap / greatest(k.nufus, 1));
   v_tezgah := coalesce((k.gunluk->>'tezgah_bekleyen')::numeric, 0);
@@ -563,7 +616,7 @@ begin
     v_satis := least(oyun.stok(k.id, 'market', m.mal), v_talep * v_kap_oran * greatest(0.2, 1 - greatest(0, v_carpan - 1) * 1.5));
     if v_satis > 0 then
       perform oyun.stok_ekle(k.id, 'market', m.mal, -v_satis);
-      perform oyun.gelir(k.id, 'market', v_satis * v_fiyat);
+      perform oyun.gelir(k.id, 'market', v_satis * v_fiyat * (1 + 0.02 * coalesce((v_veri->'gelisim'->>'vitrin')::int, 0)));
       perform oyun.sayac(k.id, 'satis_' || m.mal, v_satis);
     end if;
     v_talep_top := v_talep_top + v_talep;
@@ -579,10 +632,11 @@ begin
   v_aktif := oyun.aktif(k.id, 'eglence', p_zaman);
   v_mekan := oyun.aj('mekanlar', coalesce(v_veri->>'mekan', 'sinema'));
   v_eg_kap := (v_mekan->>'kapasite')::numeric * (oyun.aj('eglence_sv')->>v_sv)::numeric * v_altyapi
-              * case when v_aktif then coalesce((v_veri->>'durum')::numeric, 100) / 100 else oyun.a('npc_verim') end;
+              * case when v_aktif then coalesce((v_veri->>'durum')::numeric, 100) / 100 else oyun.a('npc_verim') end
+              * (1 + 0.1 * coalesce((v_veri->'gelisim'->>'koltuk')::int, 0));
   v_carpan := coalesce((v_veri->>'bilet')::numeric, 1);
   -- çevre kasabalardan gelenler: kasaba küçükken de mekan dolsun (seviyeyle artar)
-  v_eg_ziyaret := least(v_eg_kap * f, ((k.nufus * 0.25 * (k.mutluluk / 60) + oyun.a('eglence_cevre') * v_sv) * greatest(0.2, 1.6 - v_carpan * 0.6)
+  v_eg_ziyaret := least(v_eg_kap * f, ((k.nufus * 0.25 * (k.mutluluk / 60) + oyun.a('eglence_cevre') * v_sv * (1 + 0.15 * coalesce((v_veri->'gelisim'->>'reklam')::int, 0))) * greatest(0.2, 1.6 - v_carpan * 0.6)
                   + k.nufus * 0.08) * f);
   if v_eg_ziyaret > 0 then
     perform oyun.gelir(k.id, 'eglence', v_eg_ziyaret * (v_mekan->>'bilet')::numeric * v_carpan);
@@ -593,16 +647,16 @@ begin
       v_bufe := 0;
       for v_yemek in select key, value from jsonb_each(oyun.aj('bufe')) loop
         select min(oyun.stok(k.id, 'eglence', x.key) / (x.value)::numeric) into v_porsiyon from jsonb_each_text(v_yemek.value->'malzeme') x;
-        v_porsiyon := least(coalesce(v_porsiyon, 0), v_eg_ziyaret * oyun.a('bufe_oran') - v_bufe, v_eg_ziyaret * oyun.a('bufe_oran') * 0.6);
+        v_porsiyon := least(coalesce(v_porsiyon, 0), v_eg_ziyaret * oyun.a('bufe_oran') * (1 + 0.1 * coalesce((v_veri->'gelisim'->>'bufe')::int, 0)) - v_bufe, v_eg_ziyaret * oyun.a('bufe_oran') * (1 + 0.1 * coalesce((v_veri->'gelisim'->>'bufe')::int, 0)) * 0.6);
         continue when v_porsiyon <= 0;
         perform oyun.stok_ekle(k.id, 'eglence', x.key, -v_porsiyon * (x.value)::numeric) from jsonb_each_text(v_yemek.value->'malzeme') x;
         perform oyun.gelir(k.id, 'eglence', v_porsiyon * (v_yemek.value->>'fiyat')::numeric);
         v_bufe := v_bufe + v_porsiyon;
       end loop;
-      v_bufe_carpan := 0.6 + 0.4 * least(1, v_bufe / greatest(v_eg_ziyaret * oyun.a('bufe_oran'), 0.0001));
+      v_bufe_carpan := 0.6 + 0.4 * least(1, v_bufe / greatest(v_eg_ziyaret * oyun.a('bufe_oran') * (1 + 0.1 * coalesce((v_veri->'gelisim'->>'bufe')::int, 0)), 0.0001));
       -- yıpranma
       update oyun.isletmeler set veri = jsonb_set(veri, '{durum}', to_jsonb(greatest(0, coalesce((veri->>'durum')::numeric, 100)
-        - (v_mekan->>'yipranma')::numeric * p_dk / 60.0))) where kasaba_id = k.id and rol = 'eglence';
+        - (v_mekan->>'yipranma')::numeric * p_dk / 60.0 * (1 - 0.12 * coalesce((v_veri->'gelisim'->>'bakim')::int, 0))))) where kasaba_id = k.id and rol = 'eglence';
     else
       v_bufe_carpan := 0.8;
     end if;
@@ -637,10 +691,11 @@ begin
   -- ---------- MUTLULUK
   v_I := least(1, v_karsilanan / greatest(v_talep_top, 0.0001));
   v_F := case when v_fiyat_w > 0 then v_fiyat_top / v_fiyat_w else 1 end;
-  v_H := least(1, k.hizmet * oyun.a('hizmet_kisi') / greatest(k.nufus, 1));
+  v_H := least(1, k.hizmet * oyun.a('hizmet_kisi') * (1 + 0.05 * oyun.gelisim(k.id, 'belediye', 'saglik')) / greatest(k.nufus, 1));
   v_E := least(1, (v_rest_kap + v_eg_kap) / greatest(k.nufus, 1)) * v_bufe_carpan;
   v_hedef := (v_w->>'I')::numeric * v_I + (v_w->>'F')::numeric * v_F + (v_w->>'H')::numeric * v_H + (v_w->>'E')::numeric * v_E
-             - greatest(0, (k.vergi * 100 - 10) * 1.5);
+             - greatest(0, (k.vergi * 100 - 10) * 1.5)
+             + 0.6 * oyun.gelisim(k.id, 'belediye', 'temizlik') + 0.8 * oyun.gelisim(k.id, 'belediye', 'park');
   -- saatte farkın %10'u kadar kayar
   k.mutluluk := greatest(0, least(100, k.mutluluk + (v_hedef - k.mutluluk) * (1 - power(0.9::float8, (p_dk / 60.0)::float8)::numeric)));
 

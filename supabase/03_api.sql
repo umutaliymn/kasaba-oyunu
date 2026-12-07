@@ -174,7 +174,7 @@ declare
   v_rol text; v_mal text; v_miktar numeric; v_fiyat numeric; v_id bigint; v_sv int; v_veri jsonb; v_maliyet numeric;
   s oyun.siparisler; il oyun.ilanlar; j oyun.isler; v_cfg jsonb; v_n int; v_top numeric; v_saat numeric; v_kart oyun.kartlar;
   v_kamyon jsonb; v_bos int; v_ids bigint[]; v_tur text;
-  v_tb jsonb; v_kova numeric; v_tur2 text; v_bahsis numeric; v_canli numeric; v_kazanc numeric := 0;
+  v_tb jsonb; v_kova numeric; v_tur2 text; v_bahsis numeric; v_canli numeric; v_kazanc numeric := 0; v_kap numeric; v_dk numeric;
 begin
   o := oyun.oyuncu(p_jeton);
   perform oyun.ilerlet(o.kasaba_id);
@@ -326,12 +326,12 @@ begin
     v_cfg := oyun.aj('tarla', v_mal);
     if v_cfg is null then raise exception 'Bu ürün ekilmez.'; end if;
     if oyun.seviye(k.id, 'ciftlik') < (v_cfg->>'sv')::int then raise exception '% ekmek için çiftlik % seviye olmalı.', v_cfg->>'ad', v_cfg->>'sv'; end if;
-    if v_n < 0 or v_n >= 3 + 2 * (oyun.seviye(k.id, 'ciftlik') - 1) then raise exception 'Böyle bir tarla yok.'; end if;
+    if v_n < 0 or v_n >= 3 + 2 * (oyun.seviye(k.id, 'ciftlik') - 1) + oyun.gelisim(k.id, 'ciftlik', 'ek_tarla') then raise exception 'Böyle bir tarla yok.'; end if;
     if exists (select 1 from oyun.isler where kasaba_id = k.id and rol = 'ciftlik' and tur = 'tarla' and yuva = v_n and not toplandi) then
       raise exception 'Bu tarla dolu.'; end if;
     perform oyun.harca(k.id, 'ciftlik', (v_cfg->>'tohum')::numeric);
     insert into oyun.isler (kasaba_id, rol, tur, yuva, mal, miktar, bitis)
-    values (k.id, 'ciftlik', 'tarla', v_n, v_mal, (v_cfg->>'verim')::numeric * oyun.altyapi(k), v_simdi + oyun.sure(k, (v_cfg->>'dk')::numeric));
+    values (k.id, 'ciftlik', 'tarla', v_n, v_mal, round((v_cfg->>'verim')::numeric * oyun.altyapi(k) * (1 + 0.1 * oyun.gelisim(k.id, 'ciftlik', 'traktor')), 2), v_simdi + oyun.sure(k, (v_cfg->>'dk')::numeric));
   when 'hasat' then
     perform oyun.rolum(o, 'ciftlik');
     select * into j from oyun.isler where id = (p_arg->>'id')::bigint and kasaba_id = k.id and not toplandi for update;
@@ -358,9 +358,10 @@ begin
   when 'hayvan_topla' then
     perform oyun.rolum(o, 'ciftlik');
     select veri into v_veri from oyun.isletmeler where kasaba_id = k.id and rol = 'ciftlik';
-    v_saat := least(oyun.a('birikim_saat'), extract(epoch from (v_simdi - (v_veri->>'hayvan_son')::timestamptz)) / 3600 * k.hiz);
+    v_saat := least(oyun.a('birikim_saat') + 2 * oyun.gelisim(k.id, 'ciftlik', 'coban'), extract(epoch from (v_simdi - (v_veri->>'hayvan_son')::timestamptz)) / 3600 * k.hiz);
     for v_tur in select jsonb_object_keys(oyun.aj('hayvan')) loop
-      v_miktar := floor(v_saat * coalesce((v_veri->'hayvan'->>v_tur)::numeric, 0) * (oyun.aj('hayvan', v_tur, 'saatlik'))::numeric * oyun.altyapi(k));
+      v_miktar := floor(v_saat * coalesce((v_veri->'hayvan'->>v_tur)::numeric, 0) * (oyun.aj('hayvan', v_tur, 'saatlik'))::numeric * oyun.altyapi(k)
+                  * (1 + 0.15 * case v_tur when 'inek' then oyun.gelisim(k.id, 'ciftlik', 'sagim') when 'tavuk' then oyun.gelisim(k.id, 'ciftlik', 'kumes') else 0 end));
       if v_miktar > 0 then
         v_mal := oyun.aj('hayvan', v_tur, 'urun') #>> '{}';
         perform oyun.stok_ekle(k.id, 'ciftlik', v_mal, v_miktar);
@@ -375,7 +376,8 @@ begin
     if oyun.aj('hayvan', v_tur) is null then raise exception 'Böyle bir hayvan yok.'; end if;
     select veri, seviye into v_veri, v_sv from oyun.isletmeler where kasaba_id = k.id and rol = 'ciftlik';
     if v_sv < (oyun.aj('hayvan', v_tur, 'sv') #>> '{}')::int then raise exception 'Bunun için çiftlik % seviye olmalı.', oyun.aj('hayvan', v_tur, 'sv') #>> '{}'; end if;
-    if coalesce((v_veri->'hayvan'->>v_tur)::int, 0) >= (oyun.aj('hayvan', v_tur, 'max_sv'))::int * v_sv then
+    if coalesce((v_veri->'hayvan'->>v_tur)::int, 0) >= (oyun.aj('hayvan', v_tur, 'max_sv'))::int * v_sv
+       + coalesce((v_veri->'gelisim'->>'ahir')::int, 0) * (case v_tur when 'tavuk' then 3 else 1 end) then
       raise exception 'Bu seviyede daha fazla yer yok. Çiftliği yükselt.'; end if;
     perform oyun.harca(k.id, 'ciftlik', (oyun.aj('hayvan', v_tur, 'fiyat'))::numeric);
     update oyun.isletmeler set veri = jsonb_set(veri, array['hayvan', v_tur], to_jsonb(coalesce((veri->'hayvan'->>v_tur)::int, 0) + 1))
@@ -399,20 +401,23 @@ begin
     select veri, seviye into v_veri, v_sv from oyun.isletmeler where kasaba_id = k.id and rol = 'depo';
     -- boş kamyon say
     select count(*) into v_n from jsonb_array_elements_text(coalesce(v_veri->'kamyonlar', '[]')) t where t::timestamptz > v_simdi;
-    if v_n >= v_sv then raise exception 'Tüm kamyonlar yolda.'; end if;
+    if v_n >= v_sv + oyun.gelisim(k.id, 'depo', 'filo') then raise exception 'Tüm kamyonlar yolda.'; end if;
+    v_kap := 60 + 40 * (v_sv - 1) + 20 * oyun.gelisim(k.id, 'depo', 'kasa');
+    v_dk := oyun.a('kamyon_dk') * (1 - 0.1 * oyun.gelisim(k.id, 'depo', 'forklift'));
     select array_agg(x::bigint) into v_ids from jsonb_array_elements_text(p_arg->'siparisler') x;
     select coalesce(sum(miktar), 0), count(*) into v_top, v_n from oyun.siparisler where id = any(v_ids) and kasaba_id = k.id and durum = 'hazir';
     if v_n = 0 then raise exception 'Gönderilecek hazır sipariş seç.'; end if;
-    if v_top > 60 + 40 * (v_sv - 1) then raise exception 'Kamyon kapasitesi % adet, seçilen %.', 60 + 40 * (v_sv - 1), v_top; end if;
-    update oyun.siparisler set durum = 'yolda', nakliye = 'depo', teslim_zaman = v_simdi + oyun.sure(k, oyun.a('kamyon_dk') + 5 * (v_n - 1))
+    if v_top > v_kap then raise exception 'Kamyon kapasitesi % adet, seçilen %.', v_kap, v_top; end if;
+    v_dk := v_dk + 5 * (v_n - 1);
+    update oyun.siparisler set durum = 'yolda', nakliye = 'depo', teslim_zaman = v_simdi + oyun.sure(k, v_dk)
       where id = any(v_ids) and kasaba_id = k.id and durum = 'hazir';
     v_kamyon := coalesce((select jsonb_agg(t) from jsonb_array_elements_text(coalesce(v_veri->'kamyonlar', '[]')) t where t::timestamptz > v_simdi), '[]'::jsonb)
-                || jsonb_build_array(v_simdi + oyun.sure(k, oyun.a('kamyon_dk') + 5 * (v_n - 1)));
+                || jsonb_build_array(v_simdi + oyun.sure(k, v_dk));
     update oyun.isletmeler set veri = jsonb_set(veri, '{kamyonlar}', v_kamyon) where kasaba_id = k.id and rol = 'depo';
     perform oyun.akis_ekle(k.id, 'depo', format('Depo kamyonu %s durakla yola çıktı (%s adet).', v_n, v_top));
     -- tam dolu sefer bonusu (%80 ve üstü): belediye teşviki
-    if v_top >= 0.8 * (60 + 40 * (v_sv - 1)) then
-      perform oyun.para(k.id, 'depo', round(v_top * 1.2 * oyun.a('tam_sefer_bonus'), 2));
+    if v_top >= 0.8 * v_kap then
+      perform oyun.para(k.id, 'depo', round(v_top * 1.2 * oyun.a('tam_sefer_bonus') * (1 + 0.2 * oyun.gelisim(k.id, 'depo', 'rota')), 2));
       perform oyun.akis_ekle(k.id, 'depo', 'Kamyon dolu gitti, verimlilik primi kazandı.');
     end if;
 
@@ -429,17 +434,19 @@ begin
     select veri, seviye into v_veri, v_sv from oyun.isletmeler where kasaba_id = k.id and rol = 'market';
     select coalesce(sum(value::numeric), 0) into v_top from jsonb_each_text(coalesce(p_arg->'sepet', '{}'));
     if v_top < 1 or v_top > 8 then raise exception 'Geçersiz sepet.'; end if;
-    v_kova := least(4, coalesce((v_veri->>'kova')::numeric, 4)
-              + extract(epoch from (v_simdi - coalesce((v_veri->>'kova_t')::timestamptz, v_simdi))) / 4);
+    v_n := oyun.gelisim(k.id, 'market', 'bant');
+    v_kova := least(4 + v_n, coalesce((v_veri->>'kova')::numeric, 4)
+              + extract(epoch from (v_simdi - coalesce((v_veri->>'kova_t')::timestamptz, v_simdi))) / (4.0 / (1 + 0.3 * v_n)));
     if v_kova < 1 then raise exception 'Kasa yetişemiyor, biraz yavaş!'; end if;
     v_canli := coalesce((k.gunluk->>'canli_musteri')::numeric, 0);
-    if v_canli + 1 > (oyun.aj('market_canli')->>v_sv)::numeric then
+    if v_canli + 1 > (oyun.aj('market_canli')->>v_sv)::numeric + 15 * v_n then
       raise exception 'Bugünkü kasa vardiyan bitti, yarın yine açabilirsin.'; end if;
     for v_mal, v_miktar in select key, floor(value::numeric) from jsonb_each_text(p_arg->'sepet') loop
       if v_miktar < 0 or coalesce((select sepet from oyun.mallar where mal = v_mal), 0) <= 0 then raise exception 'Bu mal markette satılmaz.'; end if;
       continue when v_miktar = 0;
       perform oyun.stok_dus(k.id, 'market', v_mal, v_miktar);
-      v_kazanc := v_kazanc + v_miktar * oyun.taban(v_mal) * oyun.a('kar_markup') * coalesce((v_veri->'fiyat'->>v_mal)::numeric, 1);
+      v_kazanc := v_kazanc + v_miktar * oyun.taban(v_mal) * oyun.a('kar_markup') * coalesce((v_veri->'fiyat'->>v_mal)::numeric, 1)
+                 * (1 + 0.02 * coalesce((v_veri->'gelisim'->>'vitrin')::int, 0));
       perform oyun.sayac(k.id, 'satis_' || v_mal, v_miktar);
     end loop;
     -- para üstünü yanlış verirsen kasa açığı
@@ -470,7 +477,8 @@ begin
     if v_miktar < 1 or v_miktar > (v_cfg->>'parti')::numeric * v_sv then raise exception 'Bir partide en fazla % adet.', (v_cfg->>'parti')::numeric * v_sv; end if;
     perform oyun.stok_dus(k.id, v_rol, x.key, v_miktar * (x.value)::numeric) from jsonb_each_text(v_cfg->'girdi') x;
     insert into oyun.isler (kasaba_id, rol, tur, mal, miktar, bitis)
-    values (k.id, v_rol, 'atolye', v_mal, v_miktar, v_simdi + oyun.sure(k, (v_cfg->>'dk')::numeric));
+    values (k.id, v_rol, 'atolye', v_mal, v_miktar, v_simdi + oyun.sure(k, (v_cfg->>'dk')::numeric
+      * (1 - 0.08 * oyun.gelisim(k.id, v_rol, case v_rol when 'ciftlik' then 'mandira' else 'firin' end))));
   when 'atolye_topla' then
     select * into j from oyun.isler where id = (p_arg->>'id')::bigint and kasaba_id = k.id and tur = 'atolye' and not toplandi for update;
     if j.id is null then raise exception 'Toplanacak bir şey yok.'; end if;
@@ -549,11 +557,12 @@ begin
     v_n := floor(coalesce((p_arg->>'kisi')::numeric, 0)); v_top := floor(coalesce((p_arg->>'bufe')::numeric, 0));
     if v_n < 0 or v_n > 12 or v_top < 0 or v_top > v_n + 4 or v_n + v_top = 0 then raise exception 'Geçersiz etkinlik.'; end if;
     -- hız sınırı: 1,5 saniyede 1 kişi, en fazla 16 birikir
-    v_kova := least(16, coalesce((v_veri->>'kova')::numeric, 16)
-              + extract(epoch from (v_simdi - coalesce((v_veri->>'kova_t')::timestamptz, v_simdi))) / 1.5);
+    v_kova := least(16 + 4 * oyun.gelisim(k.id, 'eglence', 'gorevli'), coalesce((v_veri->>'kova')::numeric, 16)
+              + extract(epoch from (v_simdi - coalesce((v_veri->>'kova_t')::timestamptz, v_simdi))) / (1.5 / (1 + 0.25 * oyun.gelisim(k.id, 'eglence', 'gorevli'))));
     if v_kova < v_n then raise exception 'Mekan yetişemiyor, biraz yavaş!'; end if;
     v_canli := coalesce((k.gunluk->>'canli_ziyaretci')::numeric, 0);
-    if v_canli + v_n > (oyun.aj('mekanlar', v_veri->>'mekan', 'kapasite') #>> '{}')::numeric * (oyun.aj('eglence_sv')->>v_sv)::numeric then
+    if v_canli + v_n > (oyun.aj('mekanlar', v_veri->>'mekan', 'kapasite') #>> '{}')::numeric * (oyun.aj('eglence_sv')->>v_sv)::numeric
+                       * (1 + 0.1 * oyun.gelisim(k.id, 'eglence', 'koltuk')) then
       raise exception 'Bugünkü kapasiten doldu, yarın yine açabilirsin.'; end if;
     v_tur := coalesce(p_arg->>'urun', 'tost');
     if oyun.aj('bufe', v_tur) is null then raise exception 'Büfede bu yok.'; end if;
@@ -567,27 +576,27 @@ begin
     perform oyun.sayac(k.id, 'canli_ziyaretci', v_n);
     -- her tur mekanı biraz yıpratır
     update oyun.isletmeler set veri = veri || jsonb_build_object('kova', v_kova - v_n, 'kova_t', v_simdi,
-      'durum', greatest(0, coalesce((veri->>'durum')::numeric, 100) - v_n * 0.05 * (oyun.aj('mekanlar', v_veri->>'mekan', 'yipranma') #>> '{}')::numeric))
+      'durum', greatest(0, coalesce((veri->>'durum')::numeric, 100) - v_n * 0.05 * (oyun.aj('mekanlar', v_veri->>'mekan', 'yipranma') #>> '{}')::numeric * (1 - 0.12 * oyun.gelisim(k.id, 'eglence', 'bakim'))))
       where kasaba_id = k.id and rol = 'eglence';
 
   -- ---------------- BELEDİYE
   when 'konut' then
     perform oyun.rolum(o, 'belediye');
-    v_maliyet := oyun.konut_maliyet(k.konut);
+    v_maliyet := round(oyun.konut_maliyet(k.konut) * (1 - 0.04 * oyun.gelisim(k.id, 'belediye', 'imar')));
     perform oyun.harca(k.id, 'belediye', v_maliyet);
     update oyun.kasabalar set konut = konut + 1 where id = k.id;
     perform oyun.harita_koy(k.id, 'konut', p_arg);
     perform oyun.akis_ekle(k.id, 'belediye', format('Belediye yeni konut bloğu yaptı. Kapasite %s kişi.', (k.konut + 1) * oyun.a('konut_kisi')));
   when 'hizmet' then
     perform oyun.rolum(o, 'belediye');
-    perform oyun.harca(k.id, 'belediye', oyun.a('hizmet_maliyet'));
+    perform oyun.harca(k.id, 'belediye', round(oyun.a('hizmet_maliyet') * (1 - 0.04 * oyun.gelisim(k.id, 'belediye', 'imar'))));
     update oyun.kasabalar set hizmet = hizmet + 1 where id = k.id;
     perform oyun.harita_koy(k.id, coalesce(nullif(p_arg->>'bina', ''), 'okul'), p_arg);
     perform oyun.akis_ekle(k.id, 'belediye', 'Belediye yeni bir hizmet binası açtı (elektrik, su, okul).');
   when 'sikayet' then
     -- Vatandaş şikayetini yerinde çöz: küçük masraf, biraz mutluluk (günlük sınırlı)
     perform oyun.rolum(o, 'belediye');
-    if coalesce((k.gunluk->>'sikayet')::numeric, 0) >= oyun.a('sikayet_gunluk') then
+    if coalesce((k.gunluk->>'sikayet')::numeric, 0) >= oyun.a('sikayet_gunluk') + 4 * oyun.gelisim(k.id, 'belediye', 'zabita') then
       raise exception 'Bugünlük ekipler yoruldu, yarın devam.'; end if;
     select veri into v_veri from oyun.isletmeler where kasaba_id = k.id and rol = 'belediye';
     if (v_veri->>'sikayet_t')::timestamptz > v_simdi - interval '5 seconds' then raise exception 'Ekip yolda, biraz bekle.'; end if;
