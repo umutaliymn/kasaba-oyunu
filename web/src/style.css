@@ -188,3 +188,33 @@ label > input, label > select, label > .adet { margin-top: 4px; }
 .servis-ac { font-size: 1.05rem; padding: 16px; }
 @keyframes nabiz { 50% { filter: brightness(1.15); } }
 @keyframes uc { from { transform: translateY(0); opacity: 1; } to { transform: translateY(-30px); opacity: 0; } }
+
+/* ---------- Eğlence mini oyunu */
+.eglence-oyun { background: #e7eefb; }
+.eglence-oyun.sinema { background: #2d2a3e; color: #f4efe4; }
+.eglence-oyun.sinema .soluk { color: #b9b3c9; }
+.duraklar { display: grid; gap: 8px; }
+.durak { background: white; color: var(--yazi); border-radius: 14px; padding: 8px 10px; box-shadow: 0 1px 3px rgba(0,0,0,0.12); }
+.durak.calisiyor { box-shadow: 0 0 0 3px #f2c14e; }
+.durak.bozuk { background: #fbe4df; }
+.durak-bas { display: flex; align-items: center; gap: 8px; }
+.durak-bas small { margin-left: auto; font-weight: 600; }
+.durak-emoji { font-size: 1.8rem; display: inline-block; }
+.durak-emoji.don { animation: don 1.2s linear infinite; }
+.koltuklar { display: flex; gap: 4px; flex-wrap: wrap; margin: 6px 0; }
+.koltuk { width: 30px; height: 30px; border-radius: 8px; background: #eef0f3; display: inline-flex; align-items: center; justify-content: center; font-size: 1.2rem; }
+.koltuk.dolu { background: #fff3cf; }
+.durak button { width: 100%; }
+.durak button.tam-dolu { background: #e8743b; }
+.durak button.tamir { background: var(--kirmizi); }
+.durak-ilerleme { height: 10px; background: #eef0f3; border-radius: 5px; overflow: hidden; margin-top: 4px; }
+.durak-ilerleme i { display: block; height: 100%; background: #f2c14e; }
+.kapi-baslik { margin: 12px 2px 6px; font-weight: 600; }
+.kapi-sira { display: flex; gap: 6px; flex-wrap: wrap; min-height: 56px; align-items: center; }
+.ziyaretci { position: relative; background: white; color: var(--yazi); width: 54px; height: 56px; padding: 2px; border-radius: 12px; display: flex; flex-direction: column; align-items: center; justify-content: center; }
+.z-yuz { font-size: 1.5rem; line-height: 1; }
+.z-istek { font-size: 1rem; }
+.ziyaretci .sabir { position: absolute; left: 4px; bottom: 3px; height: 3px; border-radius: 2px; max-width: calc(100% - 8px); }
+.eglence-oyun .servis-son { background: rgba(231,238,251,0.97); color: var(--yazi); }
+.eglence-oyun.sinema .servis-son { background: rgba(45,42,62,0.97); color: #f4efe4; }
+@keyframes don { to { transform: rotate(360deg); } }

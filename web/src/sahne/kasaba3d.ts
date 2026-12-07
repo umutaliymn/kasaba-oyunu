@@ -225,7 +225,9 @@ export class KasabaSahne {
   // Oyun durumu değişince dinamik nesneleri yeniden kur
   guncelle(d: Durum) {
     const tarlalar = d.isler.filter((i) => i.rol === "ciftlik").map((i) => `${i.yuva}${i.mal}${new Date(i.bitis).getTime() <= simdi() ? "h" : Math.round((new Date(i.bitis).getTime() - simdi()) / 600000)}`).join(",");
-    const yolda = d.siparisler.filter((s) => s.durum === "yolda").map((s) => s.id).join(",");
+    // yoldaki ve yeni teslim edilip dönen kamyonlar; kamyon varken sahne dakikada bir tazelenir (dönüşü biten park eder)
+    const kamyonlu = d.siparisler.filter((s) => s.durum === "yolda" || (s.durum === "teslim" && s.teslim_zaman && simdi() - new Date(s.teslim_zaman).getTime() < 3600000));
+    const yolda = kamyonlu.map((s) => s.id + s.durum).join(",") + (kamyonlu.length ? "@" + Math.floor(simdi() / 60000) : "");
     const imza = JSON.stringify([
       Object.values(d.isletmeler).map((i) => i.seviye), d.kasaba.konut, d.kasaba.hizmet, Math.round(d.kasaba.nufus / 10),
       d.isletmeler.eglence.veri.mekan, d.isletmeler.ciftlik.veri.hayvan, tarlalar, yolda, d.ayar.tarla_sayi, Math.round(d.kasaba.mutluluk / 10),
@@ -281,33 +283,56 @@ export class KasabaSahne {
 
     // Depo ve park halindeki kamyonlar
     yerlestir("depo", M.depoBinasi(I.depo.seviye), Math.PI / 2);
-    const yoldaSiparis = d.siparisler.filter((s) => s.durum === "yolda");
-    const bosKamyon = Math.max(0, I.depo.seviye - yoldaSiparis.filter((s) => s.nakliye === "depo").length);
-    for (let i = 0; i < Math.min(bosKamyon, 5); i++) {
-      const k = M.kamyon(); k.position.set(-2.4 - i * 1.3, 0, 4.3); k.rotation.y = Math.PI / 2; this.dinamik.add(k);
-    }
-    // Yoldaki kamyonlar: Depo'dan çıkar, malı satıcıdan alır, alıcıya götürür — hep yollardan.
-    // Dış nakliye ve Gümrük malları kasabaya batıdaki yoldan girer.
-    const kamyonSure = (d.ayar.kamyon_dk ?? 20) * 60000 / d.kasaba.hiz;
-    yoldaSiparis.slice(0, 6).forEach((s, i) => {
-      const k = M.kamyon(s.nakliye === "depo" ? M.R.mavi : M.R.kirmizi);
+    // Kamyonlar: aynı anda yola çıkan siparişler aynı kamyondadır (teslim zamanı aynı).
+    // Depo'dan çıkar → satıcılardan malı alır → alıcılara bırakır → boş olarak Depo'ya döner. Hep yollardan.
+    // Dış nakliye ve Gümrük malları kasabaya batıdaki yoldan girer, sonra geri çıkar.
+    const kamyonSure = (d.ayar.kamyon_dk ?? 20) * 60000;
+    const donusSure = kamyonSure * 0.5;
+    const an = simdi();
+    type Sefer = { depo: boolean; teslim: number; hazir: number; saticilar: Nokta[][]; alicilar: { kapi: Nokta; kavsak: Nokta }[]; kaynaklar: { kapi: Nokta; kavsak: Nokta }[] };
+    const seferler = new Map<string, Sefer>();
+    for (const s of d.siparisler) {
+      if (!s.teslim_zaman) continue;
+      const teslim = new Date(s.teslim_zaman).getTime();
+      const yolda = s.durum === "yolda";
+      const donuyor = s.durum === "teslim" && an - teslim < donusSure && an >= teslim;
+      if (!yolda && !donuyor) continue;
+      const depo = s.nakliye === "depo";
+      const anahtar = (depo ? "d" : "x" + s.id) + s.teslim_zaman;
+      const sf = seferler.get(anahtar) ?? { depo, teslim, hazir: new Date(s.hazir_zaman ?? s.teslim_zaman).getTime(), saticilar: [], alicilar: [], kaynaklar: [] };
+      const kaynak = s.satici && s.kaynak === "kasaba" ? YAN_YOL[s.satici] : KENAR;
+      if (!sf.kaynaklar.includes(kaynak)) sf.kaynaklar.push(kaynak);
       const alici = YAN_YOL[s.alici] ?? YAN_YOL.market;
-      const satici = s.satici && s.kaynak === "kasaba" ? YAN_YOL[s.satici] : KENAR;
-      let yol: Nokta[];
-      if (s.nakliye === "depo" && satici !== YAN_YOL.depo && satici !== KENAR) yol = [...guzergah(YAN_YOL.depo, satici), ...guzergah(satici, alici).slice(1)];
-      else yol = guzergah(s.nakliye === "depo" ? YAN_YOL.depo : satici, alici);
-      const toplam = s.nakliye === "depo" ? kamyonSure : Math.max(kamyonSure, new Date(s.teslim_zaman!).getTime() - new Date(s.hazir_zaman ?? s.teslim_zaman!).getTime());
+      if (!sf.alicilar.includes(alici)) sf.alicilar.push(alici);
+      seferler.set(anahtar, sf);
+    }
+    let disaridaDepo = 0;
+    [...seferler.values()].slice(0, 8).forEach((sf, i) => {
+      const k = M.kamyon(sf.depo ? M.R.mavi : M.R.kirmizi);
+      const baslangic = sf.depo ? YAN_YOL.depo : sf.kaynaklar[0];
+      const duraklar = [baslangic, ...sf.kaynaklar.filter((x) => x !== baslangic), ...sf.alicilar];
+      const gidis: Nokta[] = [duraklar[0].kapi];
+      for (let n = 1; n < duraklar.length; n++) gidis.push(...guzergah(duraklar[n - 1], duraklar[n]).slice(1));
+      const son = duraklar[duraklar.length - 1];
+      const donus = guzergah(son, sf.depo ? YAN_YOL.depo : KENAR);
+      const toplam = sf.depo ? kamyonSure : Math.max(kamyonSure, sf.teslim - sf.hazir);
+      if (sf.depo) disaridaDepo++;
       this.dinamik.add(k);
       this.hareketliler.push({
         obj: k,
         guncelle: () => {
-          const kalan = new Date(s.teslim_zaman!).getTime() - simdi();
-          const p = yoldaKonum(yol, 1 - kalan / toplam - i * 0.01);
+          const t = simdi();
+          const p = t < sf.teslim ? yoldaKonum(gidis, 1 - (sf.teslim - t) / toplam - i * 0.004) : yoldaKonum(donus, (t - sf.teslim) / donusSure);
+          k.visible = t < sf.teslim + donusSure;
           k.position.set(p.x, 0, p.z);
           k.rotation.y = p.aci;
         },
       });
     });
+    const bosKamyon = Math.max(0, I.depo.seviye - disaridaDepo);
+    for (let i = 0; i < Math.min(bosKamyon, 5); i++) {
+      const k = M.kamyon(); k.position.set(-2.4 - i * 1.3, 0, 4.3); k.rotation.y = Math.PI / 2; this.dinamik.add(k);
+    }
 
     // Market, Restoran, Eğlence
     yerlestir("market", M.market(I.market.seviye), Math.PI / 2);

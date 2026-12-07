@@ -741,7 +741,9 @@ begin
       'kamyon_dk', round(oyun.a('kamyon_dk') / k.hiz, 1), 'birikim_saat', oyun.a('birikim_saat'),
       'tezgah_gunluk', oyun.a('tezgah_gunluk') * oyun.seviye(k.id, 'ciftlik'), 'tezgah_fiyat', oyun.a('tezgah_fiyat'),
       'market_kasa', oyun.aj('market_kasa'), 'restoran_masa', oyun.aj('restoran_masa'),
-      'acil_carpan', oyun.a('acil_carpan'), 'max_seviye', oyun.a('max_seviye'))
+      'acil_carpan', oyun.a('acil_carpan'), 'max_seviye', oyun.a('max_seviye'),
+      'eglence_sv', oyun.aj('eglence_sv'), 'bufe_fiyat', oyun.a('bufe_fiyat'), 'bufe_oran', oyun.a('bufe_oran'),
+      'depo_markup', oyun.a('depo_markup'))
   );
 end $$;
 
@@ -1056,6 +1058,34 @@ begin
     v_fiyat := round((p_arg->>'carpan')::numeric, 2);
     if v_fiyat < 0.6 or v_fiyat > 1.5 then raise exception 'Bilet çarpanı 0,6 ile 1,5 arasında olmalı.'; end if;
     update oyun.isletmeler set veri = jsonb_set(veri, '{bilet}', to_jsonb(v_fiyat)) where kasaba_id = k.id and rol = 'eglence';
+
+  when 'etkinlik' then
+    -- Eğlence canlı mini oyunu: oyuncunun kendi bindirdiği/oturttuğu ziyaretçiler ve büfe satışı
+    perform oyun.rolum(o, 'eglence');
+    select veri, seviye into v_veri, v_sv from oyun.isletmeler where kasaba_id = k.id and rol = 'eglence';
+    if not v_veri ? 'mekan' then raise exception 'Önce mekanını seç.'; end if;
+    v_n := floor(coalesce((p_arg->>'kisi')::numeric, 0)); v_top := floor(coalesce((p_arg->>'bufe')::numeric, 0));
+    if v_n < 0 or v_n > 12 or v_top < 0 or v_top > v_n + 4 or v_n + v_top = 0 then raise exception 'Geçersiz etkinlik.'; end if;
+    -- hız sınırı: 1,5 saniyede 1 kişi, en fazla 16 birikir
+    v_kova := least(16, coalesce((v_veri->>'kova')::numeric, 16)
+              + extract(epoch from (v_simdi - coalesce((v_veri->>'kova_t')::timestamptz, v_simdi))) / 1.5);
+    if v_kova < v_n then raise exception 'Mekan yetişemiyor, biraz yavaş!'; end if;
+    v_canli := coalesce((k.gunluk->>'canli_ziyaretci')::numeric, 0);
+    if v_canli + v_n > (oyun.aj('mekanlar', v_veri->>'mekan', 'kapasite') #>> '{}')::numeric * (oyun.aj('eglence_sv')->>v_sv)::numeric then
+      raise exception 'Bugünkü kapasiten doldu, yarın yine açabilirsin.'; end if;
+    if v_top > 0 then
+      perform oyun.stok_dus(k.id, 'eglence', 'ekmek', v_top);
+      perform oyun.stok_dus(k.id, 'eglence', 'peynir', v_top * 0.3);
+    end if;
+    v_bahsis := greatest(0, least(0.25, coalesce((p_arg->>'bonus')::numeric, 0)));
+    perform oyun.gelir(k.id, 'eglence', v_n * (oyun.aj('mekanlar', v_veri->>'mekan', 'bilet') #>> '{}')::numeric
+      * coalesce((v_veri->>'bilet')::numeric, 1) * (1 + v_bahsis) + v_top * oyun.a('bufe_fiyat'));
+    perform oyun.sayac(k.id, 'ziyaretci', v_n);
+    perform oyun.sayac(k.id, 'canli_ziyaretci', v_n);
+    -- her tur mekanı biraz yıpratır
+    update oyun.isletmeler set veri = veri || jsonb_build_object('kova', v_kova - v_n, 'kova_t', v_simdi,
+      'durum', greatest(0, coalesce((veri->>'durum')::numeric, 100) - v_n * 0.05 * (oyun.aj('mekanlar', v_veri->>'mekan', 'yipranma') #>> '{}')::numeric))
+      where kasaba_id = k.id and rol = 'eglence';
 
   -- ---------------- BELEDİYE
   when 'konut' then

@@ -1,4 +1,6 @@
+import { useState } from "preact/hooks";
 import type { Ctx } from "../app";
+import { EglenceOyun } from "../oyunlar/EglenceOyun";
 import { Cubuk, Kutu, Stok, sayi, tl } from "../ui";
 import { GelenSiparisler, Kurallar, SiparisFormu, Yukselt } from "./siparisler";
 
@@ -6,6 +8,7 @@ export function Eglence({ c }: { c: Ctx }) {
   const { d, e } = c;
   const i = d.isletmeler.eglence;
   const mekanlar: Record<string, any> = d.ayar.mekanlar;
+  const [oynuyor, setOynuyor] = useState(false);
   if (!i.veri.mekan) {
     return (
       <div class="sayfa">
@@ -25,14 +28,21 @@ export function Eglence({ c }: { c: Ctx }) {
       </div>
     );
   }
+  if (oynuyor) return <div class="sayfa"><EglenceOyun c={c} bitir={() => { setOynuyor(false); window.scrollTo(0, 0); }} /></div>;
   const m = mekanlar[i.veri.mekan];
+  const kapasite = Math.floor(m.kapasite * d.ayar.eglence_sv[i.seviye]);
+  const canli = d.kasaba.gunluk?.canli_ziyaretci ?? 0;
   const durum = i.veri.durum ?? 100;
   const bilet = i.veri.bilet ?? 1;
   const tamir = Math.round((100 - durum) * 4 * i.seviye);
   return (
     <div class="sayfa">
       <Kutu baslik={`${i.veri.mekan === "sinema" ? "🎬" : "🎢"} ${m.ad}`} sag={<b>{tl(i.para)}</b>}>
-        <p>Bugün {sayi(d.kasaba.gunluk?.ziyaretci)} ziyaretçi geldi.</p>
+        <p>Bugün {sayi(d.kasaba.gunluk?.ziyaretci)} ziyaretçi geldi. Sen yokken görevliler idare ediyor.</p>
+        <button class="ana servis-ac" disabled={canli >= kapasite} onClick={() => { setOynuyor(true); window.scrollTo(0, 0); }}>
+          {canli >= kapasite ? "Bugünkü kapasite doldu, yarın gel" : i.veri.mekan === "sinema" ? "🎬 Gişeye geç, seansları yönet" : "🎢 Parka gir, oyuncakları çalıştır"}
+        </button>
+        <small class="soluk">Tam dolu başlattığın tur %25 fazla kazandırır. Bugün {sayi(canli)}/{kapasite} misafiri sen ağırladın.</small>
         <div class="satir"><span>🔧 Bakım durumu</span><b>%{Math.round(durum)}</b></div>
         <Cubuk deger={durum / 100} />
         <small class="soluk">Bakım düştükçe daha az ziyaretçi alırsın.</small>
