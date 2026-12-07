@@ -1,5 +1,6 @@
 import type { Ctx } from "../app";
 import type { Rol } from "../api";
+import { Kasaba3D } from "../sahne/Kasaba3D";
 import { Cubuk, Kutu, MAL_AD, MALLAR, ROLLER, ROL_AD, ROL_EMOJI, kalanYazi, oncekiZaman, sayi, tl, useSaniye } from "../ui";
 
 export function KasabaEkrani({ c }: { c: Ctx }) {
@@ -11,6 +12,7 @@ export function KasabaEkrani({ c }: { c: Ctx }) {
   const dun = k.dun ?? {};
   return (
     <div class="sayfa">
+      <Kasaba3D d={d} sec={(r) => { if (d.ben.roller.includes(r)) git(r); }} />
       <Kutu baslik={`⭐ Kasaba puanı: ${k.puan.toLocaleString("tr-TR")}`} sag={<small class="soluk">Gün bitimine {kalanYazi(k.gun_bitis)}</small>}>
         <div class="izgara-2">
           <div><small class="soluk">Nüfus</small><b>{k.nufus} / {k.konut_kap}</b></div>

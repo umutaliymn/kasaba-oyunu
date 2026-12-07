@@ -1,0 +1,22 @@
+// 3D kasaba sahnesinin telefon boyutunda ekran görüntüsü
+import { chromium } from "/opt/node-tools/node_modules/playwright/index.mjs";
+const jeton = process.argv[2];
+const out = "/home/user/kasaba/dev/ss";
+const browser = await chromium.launch({ executablePath: "/usr/bin/google-chrome", args: ["--no-sandbox", "--use-gl=angle", "--use-angle=swiftshader", "--enable-unsafe-swiftshader"] });
+const ctx = await browser.newContext({ viewport: { width: 390, height: 844 }, deviceScaleFactor: 2, isMobile: true, hasTouch: true });
+const page = await ctx.newPage();
+const hatalar = [];
+page.on("console", (m) => { if (m.type() === "error" || m.type() === "warning") hatalar.push(m.text()); });
+page.on("pageerror", (e) => hatalar.push(String(e)));
+await page.goto("http://localhost:8080/");
+await page.evaluate((j) => { localStorage.setItem("kasaba_jeton", j); localStorage.setItem("kasaba_sekme", "kasaba"); }, jeton);
+await page.goto("http://localhost:8080/");
+await page.waitForSelector(".sahne canvas");
+await page.waitForTimeout(3000);
+await page.screenshot({ path: `${out}/s1.png` });
+await page.click(".sahne-dugmeler button >> nth=0");
+await page.click(".sahne-dugmeler button >> nth=0");
+await page.waitForTimeout(800);
+await page.screenshot({ path: `${out}/s2.png` });
+console.log("hatalar:", hatalar.slice(0, 10));
+await browser.close();
