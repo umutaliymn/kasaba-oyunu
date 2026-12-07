@@ -28,7 +28,8 @@ const BUFE_SN = 12;
 
 type Ziyaretci = { yuz: string; hedef: number; geldi: number };
 type Durak = { binen: string[]; basla: number | null; bozuk: number; dolu: boolean };
-type Bufeci = { yuz: string; geldi: number };
+type Bufeci = { yuz: string; geldi: number; urun: string };
+const BUFE_EMOJI: Record<string, string> = { patlamis: "🍿", tost: "🥪", ayran: "🥛" };
 
 export function EglenceOyun({ c, bitir }: { c: Ctx; bitir: () => void }) {
   const { d } = c;
@@ -41,14 +42,15 @@ export function EglenceOyun({ c, bitir }: { c: Ctx; bitir: () => void }) {
   const kalan = Math.max(0, gunlukSinir - (d.kasaba.gunluk?.canli_ziyaretci ?? 0));
   const bilet = m.bilet * (i.veri.bilet ?? 1);
   const vergi = d.kasaba.vergi;
-  const bufeFiyat = d.ayar.bufe_fiyat ?? 30;
+  const bufe: Record<string, { ad: string; fiyat: number; malzeme: Record<string, number> }> = d.ayar.bufe ?? {};
+  const bufeUrun = Object.keys(bufe);
 
   const [, ciz] = useState(0);
   const o = useRef({
     sira: [] as Ziyaretci[],
     duraklar: cazibeler.map((): Durak => ({ binen: [], basla: null, bozuk: 0, dolu: false })),
     bufe: [] as Bufeci[],
-    stok: { ekmek: i.stok.ekmek ?? 0, peynir: i.stok.peynir ?? 0 },
+    stok: { ...i.stok } as Record<string, number>,
     kalanZiyaretci: Math.min(24 + 6 * i.seviye, kalan),
     sonraki: performance.now() + 800,
     misafir: 0, kazanc: 0, kizgin: 0, bufeSatis: 0, bufeKacan: 0,
@@ -82,7 +84,7 @@ export function EglenceOyun({ c, bitir }: { c: Ctx; bitir: () => void }) {
           s.misafir += kisi;
           s.kazanc += kisi * bilet * (1 + bonus) * (1 - vergi);
           kuyruk.ekle({ kisi, bonus });
-          dr.binen.forEach((yuz) => { if (Math.random() < 0.45) s.bufe.push({ yuz, geldi: an }); });
+          dr.binen.forEach((yuz) => { if (Math.random() < 0.45 && bufeUrun.length) s.bufe.push({ yuz, geldi: an, urun: bufeUrun[Math.floor(Math.random() * bufeUrun.length)] }); });
           dr.binen = []; dr.basla = null; dr.dolu = false;
           if (lunapark && Math.random() < 0.15) dr.bozuk = 3;
         });
@@ -114,12 +116,15 @@ export function EglenceOyun({ c, bitir }: { c: Ctx; bitir: () => void }) {
   };
   const tamir = (n: number) => { const dr = s.duraklar[n]; if (dr.bozuk) dr.bozuk--; };
   const bufeSat = (n: number) => {
-    if (s.stok.ekmek < 1 || s.stok.peynir < 0.3) return uyar("Büfede tost malzemesi bitti!");
-    s.stok.ekmek -= 1; s.stok.peynir -= 0.3;
+    const b = s.bufe[n];
+    const tarif = bufe[b.urun];
+    if (!Object.entries(tarif.malzeme).every(([m, k]) => (s.stok[m] ?? 0) >= k)) return uyar(`${tarif.ad} için malzeme bitti!`);
+    for (const [m, k] of Object.entries(tarif.malzeme)) s.stok[m] = (s.stok[m] ?? 0) - k;
     s.bufe.splice(n, 1);
-    s.bufeSatis++; s.kazanc += bufeFiyat * (1 - vergi);
-    kuyruk.ekle({ kisi: 0, bufe: 1 });
+    s.bufeSatis++; s.kazanc += tarif.fiyat * (1 - vergi);
+    kuyruk.ekle({ kisi: 0, bufe: 1, urun: b.urun });
   };
+
 
   if (kalan <= 0 && !s.misafir) return <div class="servis-bos">Bugünkü kapasiten doldu. Yarın tekrar açabilirsin. <button class="ana" onClick={bitir}>Tamam</button></div>;
 
@@ -174,11 +179,11 @@ export function EglenceOyun({ c, bitir }: { c: Ctx; bitir: () => void }) {
         }) : <small class="soluk">Kimse yok.</small>}
       </div>
 
-      <div class="kapi-baslik">🥪 Büfe <small class="soluk">{Math.floor(s.stok.ekmek)} 🍞 · {Math.floor(s.stok.peynir)} 🧀 · tost {tl(bufeFiyat)}</small></div>
+      <div class="kapi-baslik">🥪 Büfe <small class="soluk">{Math.floor(s.stok.misir ?? 0)} 🌽 · {Math.floor(s.stok.ekmek ?? 0)} 🍞 · {Math.floor(s.stok.peynir ?? 0)} 🧀 · {Math.floor(s.stok.yogurt ?? 0)} 🥣</small></div>
       <div class="kapi-sira">
         {s.bufe.length ? s.bufe.map((b, n) => (
           <button key={b.geldi + n} class="ziyaretci" onClick={() => bufeSat(n)}>
-            <span class="z-yuz">{b.yuz}</span><span class="z-istek">🥪</span>
+            <span class="z-yuz">{b.yuz}</span><span class="z-istek">{BUFE_EMOJI[b.urun] ?? "🥪"}</span>
             <i class="sabir" style={{ width: `${Math.max(0, 1 - (an - b.geldi) / (BUFE_SN * 1000)) * 100}%`, background: "#f2c14e" }} />
           </button>
         )) : <small class="soluk">Büfe sakin.</small>}
@@ -189,7 +194,7 @@ export function EglenceOyun({ c, bitir }: { c: Ctx; bitir: () => void }) {
       {s.bitti && (
         <div class="servis-son">
           <h3>{s.sebep}</h3>
-          <p>{s.misafir} misafir ağırladın, büfede {s.bufeSatis} tost sattın. Toplam {tl(s.kazanc)}.</p>
+          <p>{s.misafir} misafir ağırladın, büfede {s.bufeSatis} satış yaptın. Toplam {tl(s.kazanc)}.</p>
           {s.kizgin > 0 && <p class="soluk">{s.kizgin} kişi sırada beklemekten sıkılıp gitti.</p>}
           {s.bufeKacan > 0 && <p class="soluk">{s.bufeKacan} kişi büfede bekleyip vazgeçti.</p>}
           {kuyruk.bekleyen() > 0 && <p class="soluk">Kasaya işleniyor…</p>}

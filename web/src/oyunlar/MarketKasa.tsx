@@ -8,7 +8,7 @@ import { gonderKuyrugu } from "./kuyruk";
 // Müşteri sepetini banda koyar. Her ürüne dokunup okut, sonra müşteri parayı verir:
 // doğru para üstünü seç. Yanlış para üstü kasa açığı (%10) demek. Rafta olmayan ürünü isteyen müşteri üzülüp gider.
 
-const SATILAN: Mal[] = ["sut", "ekmek", "yumurta", "sebze", "peynir"];
+const SATILAN: Mal[] = ["ekmek", "sut", "yumurta", "domates", "patates", "yogurt", "simit", "peynir", "un", "bal", "tereyag"];
 const YUZLER = ["🧑", "👩", "👨", "👵", "👴", "🧔", "👧", "👱‍♀️", "🧕", "👨‍🦳"];
 const SABIR_SN = 30;
 
@@ -41,7 +41,7 @@ export function MarketKasa({ c, bitir }: { c: Ctx; bitir: () => void }) {
     const urunler: Urun[] = [];
     let eksik: Mal | undefined;
     for (let k = 0; k < n; k++) {
-      const m = SATILAN[Math.floor(Math.random() * (Math.random() < 0.85 ? 4 : SATILAN.length))];
+      const m = SATILAN[Math.floor(Math.random() * (Math.random() < 0.85 ? 7 : SATILAN.length))];
       const rezerve = urunler.filter((u) => u.mal === m).length + s.sira.reduce((t, x) => t + x.urunler.filter((u) => u.mal === m).length, 0);
       if ((s.stok[m] ?? 0) - rezerve < 1) { eksik = m; continue; }
       urunler.push({ mal: m, okundu: false });

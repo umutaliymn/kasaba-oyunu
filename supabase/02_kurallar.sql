@@ -40,12 +40,15 @@ select '{
   "gida_kapisi": 0.7,
   "altyapi_etkisi": 0.4,
   "tarla": {
-    "bugday": {"dk": 120, "verim": 30, "tohum": 15},
-    "sebze":  {"dk": 180, "verim": 25, "tohum": 30}
+    "bugday":  {"ad": "Buğday",  "dk": 120, "verim": 30, "tohum": 15, "sv": 1},
+    "domates": {"ad": "Domates", "dk": 180, "verim": 25, "tohum": 30, "sv": 1},
+    "patates": {"ad": "Patates", "dk": 160, "verim": 30, "tohum": 20, "sv": 1},
+    "misir":   {"ad": "Mısır",   "dk": 150, "verim": 30, "tohum": 15, "sv": 2}
   },
   "hayvan": {
-    "tavuk": {"urun": "yumurta", "saatlik": 1, "fiyat": 120, "max_sv": 10},
-    "inek":  {"urun": "sut", "saatlik": 1, "fiyat": 500, "max_sv": 4}
+    "tavuk": {"ad": "Tavuk", "urun": "yumurta", "saatlik": 1,    "fiyat": 120, "max_sv": 10, "sv": 1},
+    "inek":  {"ad": "İnek",  "urun": "sut",     "saatlik": 3,    "fiyat": 500, "max_sv": 4,  "sv": 1},
+    "ari":   {"ad": "Arı kovanı", "urun": "bal", "saatlik": 0.25, "fiyat": 400, "max_sv": 4,  "sv": 2}
   },
   "yem_orani": 0.35,
   "birikim_saat": 8,
@@ -54,14 +57,26 @@ select '{
   "market_kasa": [0, 150, 280, 450, 700, 1000],
   "restoran_masa": [0, 40, 75, 120, 180, 260],
   "atolye": {
-    "peynir": {"girdi": "sut", "oran": 3, "dk": 60, "parti": 10},
-    "ekmek":  {"girdi": "bugday", "oran": 1, "dk": 40, "parti": 20}
+    "un":      {"rol": "ciftlik", "yer": "Değirmen", "girdi": {"bugday": 2}, "dk": 30, "parti": 20, "sv": 1},
+    "peynir":  {"rol": "ciftlik", "yer": "Mandıra",  "girdi": {"sut": 3},    "dk": 60, "parti": 10, "sv": 1},
+    "yogurt":  {"rol": "ciftlik", "yer": "Mandıra",  "girdi": {"sut": 2},    "dk": 40, "parti": 15, "sv": 1},
+    "tereyag": {"rol": "ciftlik", "yer": "Mandıra",  "girdi": {"sut": 5},    "dk": 90, "parti": 5,  "sv": 2},
+    "ekmek":   {"rol": "market",  "yer": "Fırın",    "girdi": {"un": 1},     "dk": 40, "parti": 20, "sv": 1},
+    "simit":   {"rol": "market",  "yer": "Fırın",    "girdi": {"un": 1, "tereyag": 0.1}, "dk": 35, "parti": 20, "sv": 2}
   },
   "yemekler": {
-    "menemen":  {"ad": "Menemen", "fiyat": 45, "malzeme": {"sebze": 1, "yumurta": 2}},
-    "tost":     {"ad": "Kaşarlı tost", "fiyat": 35, "malzeme": {"ekmek": 1, "peynir": 0.5}},
-    "kahvalti": {"ad": "Kahvaltı tabağı", "fiyat": 75, "malzeme": {"ekmek": 1, "peynir": 0.5, "yumurta": 1, "sut": 1}},
-    "corba":    {"ad": "Sebze çorbası", "fiyat": 30, "malzeme": {"sebze": 2, "ekmek": 0.5}}
+    "menemen":  {"ad": "Menemen",          "fiyat": 45, "sv": 1, "malzeme": {"domates": 1, "yumurta": 2}},
+    "tost":     {"ad": "Kaşarlı tost",     "fiyat": 35, "sv": 1, "malzeme": {"ekmek": 1, "peynir": 0.5}},
+    "corba":    {"ad": "Domates çorbası",  "fiyat": 30, "sv": 1, "malzeme": {"domates": 1, "patates": 1, "un": 0.2}},
+    "ayran":    {"ad": "Ayran",            "fiyat": 15, "sv": 1, "malzeme": {"yogurt": 1}},
+    "kahvalti": {"ad": "Kahvaltı tabağı",  "fiyat": 80, "sv": 2, "malzeme": {"ekmek": 1, "peynir": 0.5, "yumurta": 1, "bal": 0.2, "tereyag": 0.1}},
+    "patates":  {"ad": "Patates kızartması", "fiyat": 30, "sv": 2, "malzeme": {"patates": 2}},
+    "pide":     {"ad": "Kaşarlı pide",     "fiyat": 60, "sv": 3, "malzeme": {"un": 1, "peynir": 0.5, "yumurta": 1}}
+  },
+  "bufe": {
+    "patlamis": {"ad": "Patlamış mısır", "fiyat": 20, "malzeme": {"misir": 1}},
+    "tost":     {"ad": "Tost",           "fiyat": 30, "malzeme": {"ekmek": 1, "peynir": 0.3}},
+    "ayran":    {"ad": "Ayran",          "fiyat": 15, "malzeme": {"yogurt": 1}}
   },
   "mekanlar": {
     "sinema":   {"ad": "Sinema", "kapasite": 60, "bilet": 25, "yipranma": 1.0},
@@ -75,19 +90,20 @@ select '{
   "sulama_hizlanma": 0.25, "sulama_verim": 0.05,
   "tam_sefer_bonus": 0.3,
   "tedarik": {
-    "satar": {"ciftlik": ["bugday", "sebze", "sut", "yumurta"], "restoran": ["ekmek", "peynir"],
-              "depo": ["bugday", "sebze", "sut", "yumurta", "ekmek", "peynir"]},
-    "alir":  {"market": ["depo", "ciftlik", "restoran"], "restoran": ["depo", "ciftlik"],
-              "eglence": ["depo", "restoran"], "depo": ["ciftlik", "restoran"]},
-    "ihtiyac": {"market": ["bugday", "sebze", "sut", "yumurta", "ekmek", "peynir"], "restoran": ["bugday", "sebze", "sut", "yumurta"],
-                "eglence": ["ekmek", "peynir"], "depo": ["bugday", "sebze", "sut", "yumurta", "ekmek", "peynir"]}
+    "satar": {"ciftlik": ["bugday", "misir", "domates", "patates", "sut", "yumurta", "bal", "un", "peynir", "yogurt", "tereyag"],
+              "market": ["ekmek", "simit"],
+              "depo": ["bugday", "misir", "domates", "patates", "sut", "yumurta", "bal", "un", "peynir", "yogurt", "tereyag", "ekmek", "simit"]},
+    "alir":  {"market": ["depo", "ciftlik"], "restoran": ["depo", "ciftlik", "market"],
+              "eglence": ["depo", "ciftlik", "market"], "depo": ["ciftlik", "market"]},
+    "ihtiyac": {"market": ["domates", "patates", "sut", "yumurta", "bal", "un", "peynir", "yogurt", "tereyag", "ekmek", "simit"],
+                "restoran": ["domates", "patates", "yumurta", "peynir", "yogurt", "tereyag", "bal", "un", "ekmek"],
+                "eglence": ["misir", "ekmek", "peynir", "yogurt"],
+                "depo": ["bugday", "misir", "domates", "patates", "sut", "yumurta", "bal", "un", "peynir", "yogurt", "tereyag", "ekmek", "simit"]}
   },
-  "bufe_oran": 0.4,
-  "bufe_fiyat": 30,
-  "turist_oran": 0.4,
-  "turist_market": 12,
-  "bot_ilan": {"sut": 100, "yumurta": 100, "sebze": 100, "bugday": 110, "ekmek": 70, "peynir": 25},
-  "bot_alim": {"sut": 60, "yumurta": 60, "sebze": 60, "bugday": 80, "ekmek": 50, "peynir": 20},
+  "bot_ilan": {"bugday": 110, "misir": 80, "domates": 90, "patates": 80, "sut": 150, "yumurta": 100, "bal": 10,
+               "un": 80, "peynir": 25, "yogurt": 40, "tereyag": 8, "ekmek": 70, "simit": 40},
+  "bot_alim": {"bugday": 80, "misir": 50, "domates": 60, "patates": 50, "sut": 80, "yumurta": 60, "bal": 8,
+               "un": 50, "peynir": 20, "yogurt": 30, "tereyag": 6, "ekmek": 50, "simit": 30},
   "botlar": ["Yeşilova", "Karapınar", "Akçakent", "Gölbaşı"],
   "baslangic_para": 1500
 }'::jsonb
@@ -111,10 +127,10 @@ $$;
 -- Bot kasaba kişilikleri: her bot bir malda uzman (ucuza satar, almaz), bir mala muhtaç (pahalıya da alır)
 create or replace function oyun.bot_kisilik(p_bot text) returns jsonb language sql immutable as $$
   select case p_bot
-    when 'Yeşilova'  then '{"uzman": ["sebze", "yumurta"], "muhtac": ["peynir", "ekmek"]}'
-    when 'Karapınar' then '{"uzman": ["bugday", "ekmek"], "muhtac": ["sut", "sebze"]}'
-    when 'Akçakent'  then '{"uzman": ["sut", "peynir"], "muhtac": ["bugday", "yumurta"]}'
-    when 'Gölbaşı'   then '{"uzman": ["yumurta", "sut"], "muhtac": ["sebze", "peynir"]}'
+    when 'Yeşilova'  then '{"uzman": ["domates", "patates", "yumurta"], "muhtac": ["peynir", "ekmek", "tereyag"]}'
+    when 'Karapınar' then '{"uzman": ["bugday", "misir", "un", "ekmek"], "muhtac": ["sut", "domates", "yogurt"]}'
+    when 'Akçakent'  then '{"uzman": ["sut", "peynir", "yogurt", "tereyag"], "muhtac": ["bugday", "yumurta", "bal"]}'
+    when 'Gölbaşı'   then '{"uzman": ["yumurta", "bal", "simit"], "muhtac": ["patates", "peynir", "misir"]}'
     else '{"uzman": [], "muhtac": []}' end::jsonb
 $$;
 
@@ -321,7 +337,7 @@ begin
       update oyun.isletmeler set veri = jsonb_set(veri, '{menu}', v_menu) where kasaba_id = p_k.id and rol = 'restoran';
     -- Çiftlik: ambar taşıyorsa fazlayı Gümrük'e makul fiyata koyar
     elsif r.rol = 'ciftlik' then
-      for m in select * from oyun.mallar where mal in ('bugday', 'sebze', 'sut', 'yumurta') loop
+      for m in select * from oyun.mallar where mal in ('bugday', 'misir', 'domates', 'patates', 'sut', 'yumurta', 'bal', 'un', 'peynir', 'yogurt', 'tereyag') loop
         v_fazla := floor(oyun.stok(p_k.id, 'ciftlik', m.mal) - 120 * r.seviye);
         continue when v_fazla < 20 or exists (select 1 from oyun.ilanlar where kasaba_id = p_k.id and satici_rol = 'ciftlik' and mal = m.mal and miktar > 0);
         perform oyun.stok_ekle(p_k.id, 'ciftlik', m.mal, -v_fazla);
@@ -348,22 +364,28 @@ declare
   v_verim numeric := oyun.a('npc_verim');
   s record; r record; v_sv int; v numeric;
 begin
-  -- Çiftlik NPC: sürekli düşük hızda üretir
+  -- Çiftlik NPC: sürekli düşük hızda üretir, mandıra ve değirmeni de çalıştırır
   if not oyun.aktif(p_k.id, 'ciftlik', p_zaman) then
     v_sv := oyun.seviye(p_k.id, 'ciftlik');
-    for r in select * from (values ('bugday', 80), ('sebze', 60), ('sut', 50), ('yumurta', 60)) t(mal, gunluk) loop
+    for r in select * from (values ('bugday', 140), ('misir', 50), ('domates', 70), ('patates', 60), ('sut', 260), ('yumurta', 90), ('bal', 10)) t(mal, gunluk) loop
       v := r.gunluk * v_sv * v_verim * p_f;
       perform oyun.stok_ekle(p_k.id, 'ciftlik', r.mal, v);
       perform oyun.para(p_k.id, 'ciftlik', -v * oyun.taban(r.mal) * oyun.a('yem_orani'));
     end loop;
+    for r in select * from (values ('peynir', 'sut', 3, 30), ('yogurt', 'sut', 2, 40), ('tereyag', 'sut', 5, 6), ('un', 'bugday', 2, 60)) t(urun, girdi, oran, gunluk) loop
+      v := least(oyun.stok(p_k.id, 'ciftlik', r.girdi) / r.oran * 0.3, r.gunluk * v_sv * v_verim * p_f);
+      if v > 0 then perform oyun.stok_ekle(p_k.id, 'ciftlik', r.girdi, -v * r.oran); perform oyun.stok_ekle(p_k.id, 'ciftlik', r.urun, v); end if;
+    end loop;
   end if;
-  -- Restoran NPC: atölyede süt→peynir, buğday→ekmek
-  if not oyun.aktif(p_k.id, 'restoran', p_zaman) then
-    v_sv := oyun.seviye(p_k.id, 'restoran');
-    v := least(oyun.stok(p_k.id, 'restoran', 'sut') / 3, 15 * v_sv * v_verim * p_f);
-    if v > 0 then perform oyun.stok_ekle(p_k.id, 'restoran', 'sut', -v * 3); perform oyun.stok_ekle(p_k.id, 'restoran', 'peynir', v); end if;
-    v := least(oyun.stok(p_k.id, 'restoran', 'bugday'), 40 * v_sv * v_verim * p_f);
-    if v > 0 then perform oyun.stok_ekle(p_k.id, 'restoran', 'bugday', -v); perform oyun.stok_ekle(p_k.id, 'restoran', 'ekmek', v); end if;
+  -- Market NPC: fırında undan ekmek ve simit pişirir
+  if not oyun.aktif(p_k.id, 'market', p_zaman) then
+    v := least(oyun.stok(p_k.id, 'market', 'un') * 0.8, p_k.nufus * 0.9 * p_f);
+    if v > 0 then perform oyun.stok_ekle(p_k.id, 'market', 'un', -v); perform oyun.stok_ekle(p_k.id, 'market', 'ekmek', v); end if;
+    v := least(oyun.stok(p_k.id, 'market', 'un'), oyun.stok(p_k.id, 'market', 'tereyag') / 0.1, p_k.nufus * 0.35 * p_f);
+    if v > 0 then
+      perform oyun.stok_ekle(p_k.id, 'market', 'un', -v); perform oyun.stok_ekle(p_k.id, 'market', 'tereyag', -v * 0.1);
+      perform oyun.stok_ekle(p_k.id, 'market', 'simit', v);
+    end if;
   end if;
 
   -- Satıcı tarafı. NPC insan gibi: her siparişe 5-30 dk içinde bakar; elinde yoksa 2 saat bekleyip "yok" der.
@@ -430,22 +452,26 @@ begin
   end loop;
 end $$;
 
-create or replace function oyun.npc_kurallari(p_rol text, p_nufus numeric) returns jsonb language sql immutable as $$
+create or replace function oyun.npc_kurallari(p_rol text, p_nufus numeric) returns jsonb language sql stable as $$
   select case p_rol
-    when 'market' then jsonb_build_array(
-      jsonb_build_object('mal', 'sut', 'esik', ceil(p_nufus * 0.4), 'miktar', ceil(p_nufus * 0.8), 'satici', 'ciftlik'),
-      jsonb_build_object('mal', 'yumurta', 'esik', ceil(p_nufus * 0.4), 'miktar', ceil(p_nufus * 0.8), 'satici', 'ciftlik'),
-      jsonb_build_object('mal', 'sebze', 'esik', ceil(p_nufus * 0.4), 'miktar', ceil(p_nufus * 0.8), 'satici', 'ciftlik'),
-      jsonb_build_object('mal', 'ekmek', 'esik', ceil(p_nufus * 0.4), 'miktar', ceil(p_nufus * 0.8), 'satici', 'restoran'),
-      jsonb_build_object('mal', 'peynir', 'esik', ceil(p_nufus * 0.1), 'miktar', ceil(p_nufus * 0.15), 'satici', 'restoran'))
+    -- Market: halkın sepetindeki her malı (ekmek ve simit hariç, onları kendi fırını yapar) ve fırın için unu ister
+    when 'market' then (
+      select jsonb_agg(jsonb_build_object('mal', m.mal, 'esik', ceil(p_nufus * m.sepet * 0.6), 'miktar', ceil(p_nufus * m.sepet * 1.2), 'satici', 'ciftlik') order by m.sira)
+      from oyun.mallar m where m.sepet > 0 and m.mal not in ('ekmek', 'simit', 'un'))
+      || jsonb_build_array(jsonb_build_object('mal', 'un', 'esik', ceil(p_nufus * 0.7), 'miktar', ceil(p_nufus * 1.4), 'satici', 'ciftlik'))
     when 'restoran' then jsonb_build_array(
-      jsonb_build_object('mal', 'sebze', 'esik', 15, 'miktar', 30, 'satici', 'ciftlik'),
+      jsonb_build_object('mal', 'domates', 'esik', 15, 'miktar', 30, 'satici', 'ciftlik'),
       jsonb_build_object('mal', 'yumurta', 'esik', 15, 'miktar', 30, 'satici', 'ciftlik'),
-      jsonb_build_object('mal', 'sut', 'esik', 20, 'miktar', 40, 'satici', 'ciftlik'),
-      jsonb_build_object('mal', 'bugday', 'esik', 20, 'miktar', 40, 'satici', 'ciftlik'))
+      jsonb_build_object('mal', 'patates', 'esik', 10, 'miktar', 20, 'satici', 'ciftlik'),
+      jsonb_build_object('mal', 'peynir', 'esik', 8, 'miktar', 15, 'satici', 'ciftlik'),
+      jsonb_build_object('mal', 'yogurt', 'esik', 5, 'miktar', 10, 'satici', 'ciftlik'),
+      jsonb_build_object('mal', 'un', 'esik', 5, 'miktar', 10, 'satici', 'ciftlik'),
+      jsonb_build_object('mal', 'ekmek', 'esik', 10, 'miktar', 20, 'satici', 'market'))
     when 'eglence' then jsonb_build_array(
-      jsonb_build_object('mal', 'ekmek', 'esik', 10, 'miktar', 20, 'satici', 'restoran'),
-      jsonb_build_object('mal', 'peynir', 'esik', 5, 'miktar', 10, 'satici', 'restoran'))
+      jsonb_build_object('mal', 'misir', 'esik', 10, 'miktar', 20, 'satici', 'ciftlik'),
+      jsonb_build_object('mal', 'ekmek', 'esik', 10, 'miktar', 20, 'satici', 'market'),
+      jsonb_build_object('mal', 'peynir', 'esik', 3, 'miktar', 6, 'satici', 'ciftlik'),
+      jsonb_build_object('mal', 'yogurt', 'esik', 5, 'miktar', 10, 'satici', 'ciftlik'))
     else '[]'::jsonb end
 $$;
 
@@ -502,7 +528,7 @@ begin
   perform oyun.teslimleri_isle(k.id, p_zaman);
 
   -- Bozulma
-  update oyun.stok s set miktar = round(s.miktar * (1 - m2.bozulma * p_dk / 60.0), 3)
+  update oyun.stok s set miktar = round(s.miktar * (1 - m2.bozulma * case when s.rol = 'depo' then 0.3 else 1 end * p_dk / 60.0), 3)
     from oyun.mallar m2 where s.kasaba_id = k.id and s.mal = m2.mal and s.miktar > 0;
 
   -- ---------- MARKET: halk alışverişi
@@ -545,12 +571,16 @@ begin
     perform oyun.sayac(k.id, 'ziyaretci', v_eg_ziyaret);
     -- Büfe: ziyaretçinin bir kısmı tost alır (1 ekmek + 0,3 peynir)
     if v_aktif then
-      v_bufe := least(v_eg_ziyaret * oyun.a('bufe_oran'), oyun.stok(k.id, 'eglence', 'ekmek'), oyun.stok(k.id, 'eglence', 'peynir') / 0.3);
-      if v_bufe > 0 then
-        perform oyun.stok_ekle(k.id, 'eglence', 'ekmek', -v_bufe);
-        perform oyun.stok_ekle(k.id, 'eglence', 'peynir', -v_bufe * 0.3);
-        perform oyun.gelir(k.id, 'eglence', v_bufe * oyun.a('bufe_fiyat'));
-      end if;
+      -- Büfe: ziyaretçilerin bir kısmı büfede olan şeylerden birini alır
+      v_bufe := 0;
+      for v_yemek in select key, value from jsonb_each(oyun.aj('bufe')) loop
+        select min(oyun.stok(k.id, 'eglence', x.key) / (x.value)::numeric) into v_porsiyon from jsonb_each_text(v_yemek.value->'malzeme') x;
+        v_porsiyon := least(coalesce(v_porsiyon, 0), v_eg_ziyaret * oyun.a('bufe_oran') - v_bufe, v_eg_ziyaret * oyun.a('bufe_oran') * 0.6);
+        continue when v_porsiyon <= 0;
+        perform oyun.stok_ekle(k.id, 'eglence', x.key, -v_porsiyon * (x.value)::numeric) from jsonb_each_text(v_yemek.value->'malzeme') x;
+        perform oyun.gelir(k.id, 'eglence', v_porsiyon * (v_yemek.value->>'fiyat')::numeric);
+        v_bufe := v_bufe + v_porsiyon;
+      end loop;
       v_bufe_carpan := 0.6 + 0.4 * least(1, v_bufe / greatest(v_eg_ziyaret * oyun.a('bufe_oran'), 0.0001));
       -- yıpranma
       update oyun.isletmeler set veri = jsonb_set(veri, '{durum}', to_jsonb(greatest(0, coalesce((veri->>'durum')::numeric, 100)

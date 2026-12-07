@@ -4,8 +4,8 @@ import { MarketKasa } from "../oyunlar/MarketKasa";
 import type { Mal } from "../api";
 import { Cubuk, Kutu, MALLAR, TABAN, mal, sayi, tl, useSaniye } from "../ui";
 import { GelenSiparisler, Kurallar, SiparisFormu, Yukselt } from "./siparisler";
+import { Atolyeler } from "./atolye";
 
-const SEPET: Partial<Record<Mal, number>> = { sut: 1, sebze: 1, yumurta: 1, ekmek: 1, peynir: 0.2 };
 
 export function Market({ c }: { c: Ctx }) {
   useSaniye();
@@ -14,6 +14,7 @@ export function Market({ c }: { c: Ctx }) {
   const nufus = d.kasaba.nufus;
   const kasaKap: number = d.ayar.market_kasa[i.seviye];
   const satis = d.kasaba.gunluk ?? {};
+  const SEPET: Partial<Record<Mal, number>> = Object.fromEntries((d.ayar.mallar ?? []).filter((m: any) => m.sepet > 0).map((m: any) => [m.mal, Number(m.sepet)]));
   const [oynuyor, setOynuyor] = useState(false);
   const vardiya: number = d.ayar.market_canli?.[i.seviye] ?? 30;
   const canli = satis.canli_musteri ?? 0;
@@ -21,7 +22,7 @@ export function Market({ c }: { c: Ctx }) {
   return (
     <div class="sayfa">
       <Kutu baslik="🛒 Market" sag={<b>{tl(i.para)}</b>}>
-        <p class="soluk kucuk-yazi">Halk her gün kişi başı 1 süt, 1 ekmek, 1 yumurta, 1 sebze ve biraz peynir alır. Kasan günde {sayi(kasaKap)} müşteriye yetiyor, nüfus {nufus}.</p>
+        <p class="soluk kucuk-yazi">Halk her gün ekmek, süt, yumurta, domates, patates, yoğurt, simit ve biraz peynir, bal, tereyağı alır. Kasan günde {sayi(kasaKap)} müşteriye yetiyor, nüfus {nufus}.</p>
         <Cubuk deger={Math.min(1, kasaKap / Math.max(nufus, 1))} />
         <button class="ana servis-ac" disabled={canli >= vardiya} onClick={() => { setOynuyor(true); window.scrollTo(0, 0); }}>
           {canli >= vardiya ? "Bugünkü kasa vardiyan bitti" : "🧾 Kasaya geç, müşterilere bak"}
@@ -53,6 +54,7 @@ export function Market({ c }: { c: Ctx }) {
         <p class="soluk kucuk-yazi">Pahalı fiyat daha çok kâr getirir ama daha az satar ve kasabanın mutluluğunu düşürür.</p>
       </Kutu>
 
+      <Atolyeler c={c} rol="market" baslik="🥖 Fırın" />
       <GelenSiparisler c={c} rol="market" />
       <Kutu baslik="📦 Mal sipariş et"><SiparisFormu c={c} alici="market" /></Kutu>
       <Kurallar c={c} rol="market" />

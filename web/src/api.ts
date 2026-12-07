@@ -35,7 +35,7 @@ export const eylemYap = (jeton: string, eylem: string, arg: Record<string, unkno
 
 // ---------------- Tipler
 export type Rol = "ciftlik" | "depo" | "market" | "restoran" | "eglence" | "belediye";
-export type Mal = "bugday" | "sebze" | "sut" | "yumurta" | "ekmek" | "peynir";
+export type Mal = "bugday" | "misir" | "domates" | "patates" | "sut" | "yumurta" | "bal" | "un" | "peynir" | "yogurt" | "tereyag" | "ekmek" | "simit";
 
 export interface Kural { mal: Mal; esik: number; miktar: number; satici: Rol }
 export interface Isletme {

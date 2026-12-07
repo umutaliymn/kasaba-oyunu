@@ -13,17 +13,25 @@ export const ROL_EMOJI: Record<Rol, string> = {
   ciftlik: "🚜", depo: "🚚", market: "🛒", restoran: "🍽️", eglence: "🎡", belediye: "🏛️",
 };
 export const ROL_ACIKLAMA: Record<Rol, string> = {
-  ciftlik: "Tarla ek, hayvan besle, süt, yumurta, sebze ve buğday üret.",
+  ciftlik: "Tarla ek, hayvan besle; mandıra ve değirmende peynir, yoğurt, tereyağı ve un yap.",
   depo: "Siparişleri kamyonla taşı. Her taşımadan ücret al.",
-  market: "Rafları doldur, fiyat koy, kasada halka satış yap.",
-  restoran: "Menü kur, yemek sat. Atölyede peynir ve ekmek üret.",
+  market: "Rafları doldur, fırında ekmek ve simit pişir, kasada satış yap.",
+  restoran: "Mutfağı büyüt, menüye yeni yemekler ekle, müşterilere servis yap.",
   eglence: "Sinema ya da lunapark işlet, turist çek, büfe sat.",
   belediye: "Konut ve hizmet yap, vergiyi belirle, vatandaş kartlarına karar ver.",
 };
-export const MALLAR: Mal[] = ["bugday", "sebze", "sut", "yumurta", "ekmek", "peynir"];
-export const MAL_AD: Record<Mal, string> = { bugday: "Buğday", sebze: "Sebze", sut: "Süt", yumurta: "Yumurta", ekmek: "Ekmek", peynir: "Peynir" };
-export const MAL_EMOJI: Record<Mal, string> = { bugday: "🌾", sebze: "🥬", sut: "🥛", yumurta: "🥚", ekmek: "🍞", peynir: "🧀" };
-export const TABAN: Record<Mal, number> = { bugday: 3, sebze: 6, sut: 8, yumurta: 5, ekmek: 7, peynir: 25 };
+export const MALLAR: Mal[] = ["bugday", "misir", "domates", "patates", "sut", "yumurta", "bal", "un", "peynir", "yogurt", "tereyag", "ekmek", "simit"];
+export const MAL_AD: Record<Mal, string> = {
+  bugday: "Buğday", misir: "Mısır", domates: "Domates", patates: "Patates", sut: "Süt", yumurta: "Yumurta", bal: "Bal",
+  un: "Un", peynir: "Peynir", yogurt: "Yoğurt", tereyag: "Tereyağı", ekmek: "Ekmek", simit: "Simit",
+};
+export const MAL_EMOJI: Record<Mal, string> = {
+  bugday: "🌾", misir: "🌽", domates: "🍅", patates: "🥔", sut: "🥛", yumurta: "🥚", bal: "🍯",
+  un: "🌫️", peynir: "🧀", yogurt: "🥣", tereyag: "🧈", ekmek: "🍞", simit: "🥯",
+};
+export const TABAN: Record<Mal, number> = {
+  bugday: 3, misir: 3, domates: 5, patates: 4, sut: 6, yumurta: 5, bal: 30, un: 6, peynir: 25, yogurt: 10, tereyag: 40, ekmek: 7, simit: 6,
+};
 
 export const tl = (n: number) => `${Math.round(n).toLocaleString("tr-TR")} ₺`;
 export const sayi = (n: number | undefined) => Math.floor(n ?? 0).toLocaleString("tr-TR");

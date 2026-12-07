@@ -60,12 +60,12 @@ export function Eglence({ c }: { c: Ctx }) {
       </Kutu>
 
       <Kutu baslik="🥪 Büfe">
-        <p class="soluk kucuk-yazi">Ziyaretçilerin %{Math.round(d.ayar.bufe_oran * 100 || 40)}'ı tost alır (1 🍞 + 0,3 🧀, {tl(30)}). Büfe boşsa ziyaretçiler mutsuz ayrılır. Gelen turistler Restoran'da yer, Market'ten alışveriş yapar.</p>
+        <p class="soluk kucuk-yazi">Ziyaretçilerin %{Math.round(d.ayar.bufe_oran * 100 || 40)}'ı büfeden bir şey alır: {Object.values(d.ayar.bufe ?? {}).map((b: any) => `${b.ad} ${tl(b.fiyat)}`).join(", ")}. Büfe boşsa ziyaretçiler mutsuz ayrılır. Gelen turistler Restoran'da yer, Market'ten alışveriş yapar.</p>
         <Stok stok={i.stok} bos="Büfe boş! Market'ten ekmek, Restoran'dan peynir iste." />
       </Kutu>
 
       <GelenSiparisler c={c} rol="eglence" />
-      <Kutu baslik="📦 Büfe malı sipariş et"><SiparisFormu c={c} alici="eglence" mal="ekmek" /></Kutu>
+      <Kutu baslik="📦 Büfe malı sipariş et"><SiparisFormu c={c} alici="eglence" mal="misir" /></Kutu>
       <Kurallar c={c} rol="eglence" />
       <Yukselt c={c} rol="eglence" aciklama="Her seviye mekanın kapasitesini büyütür." />
     </div>

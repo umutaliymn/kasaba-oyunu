@@ -8,8 +8,8 @@ import { tl } from "../ui";
 // Hızlı servis = bahşiş. Sabrı biten müşteri kızıp gider. Ocakta unutulan yemek yanar.
 // Para ve malzeme sunucuda işlenir (eylem "servis"); burada sadece oyunun akışı var.
 
-export const YEMEK_EMOJI: Record<string, string> = { menemen: "🍳", tost: "🥪", kahvalti: "🍽️", corba: "🥣" };
-const PISME_SN: Record<string, number> = { tost: 3, menemen: 5, corba: 6, kahvalti: 7 };
+export const YEMEK_EMOJI: Record<string, string> = { menemen: "🍳", tost: "🥪", kahvalti: "🍽️", corba: "🥣", ayran: "🥛", patates: "🍟", pide: "🫓" };
+const PISME_SN: Record<string, number> = { ayran: 2, tost: 3, menemen: 5, patates: 5, corba: 6, kahvalti: 7, pide: 8 };
 const YUZLER = ["🧑", "👩", "👨", "👵", "👴", "🧔", "👧", "👦", "👱‍♀️", "🧕"];
 const SABIR_SN = 32;
 const YANMA_SN = 10;

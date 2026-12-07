@@ -7,19 +7,24 @@ const DURUM: Record<Siparis["durum"], string> = { acik: "Satıcı bekleniyor", h
 const kaynakAd = (s: Siparis) => (s.kaynak === "kasaba" ? `${ROL_EMOJI[s.satici!]} ${ROL_KISA[s.satici!]}` : s.kaynak === "gumruk" ? "🛃 Gümrük" : "✈️ Acil ithalat");
 
 // Kim kimden ne alabilir (sunucudaki oyun.tedarik_gecerli ile aynı):
-// mallar üreticisinden (Çiftlik: ham, Restoran atölyesi: ekmek/peynir) ya da toptancı Depo'dan alınır. Market perakendedir, kimseye satmaz.
-const HAM: Mal[] = ["bugday", "sebze", "sut", "yumurta"];
-const HEPSI: Mal[] = [...HAM, "ekmek", "peynir"];
-export const SATAR: Partial<Record<Rol, Mal[]>> = { ciftlik: HAM, restoran: ["ekmek", "peynir"], depo: HEPSI };
+// mallar üreticisinden (Çiftlik: tarla, ahır, mandıra, değirmen; Market fırını: ekmek, simit) ya da toptancı Depo'dan alınır.
+const CIFTLIK: Mal[] = ["bugday", "misir", "domates", "patates", "sut", "yumurta", "bal", "un", "peynir", "yogurt", "tereyag"];
+const HEPSI: Mal[] = [...CIFTLIK, "ekmek", "simit"];
+export const SATAR: Partial<Record<Rol, Mal[]>> = { ciftlik: CIFTLIK, market: ["ekmek", "simit"], depo: HEPSI };
 export const SATICILAR: Record<Rol, Rol[]> = {
-  market: ["depo", "ciftlik", "restoran"],
-  restoran: ["depo", "ciftlik"],
-  eglence: ["depo", "restoran"],
-  depo: ["ciftlik", "restoran"],
+  market: ["depo", "ciftlik"],
+  restoran: ["depo", "ciftlik", "market"],
+  eglence: ["depo", "ciftlik", "market"],
+  depo: ["ciftlik", "market"],
   ciftlik: [],
   belediye: [],
 };
-export const IHTIYAC: Record<Rol, Mal[]> = { market: HEPSI, restoran: HAM, eglence: ["ekmek", "peynir"], depo: HEPSI, ciftlik: [], belediye: [] };
+export const IHTIYAC: Record<Rol, Mal[]> = {
+  market: ["domates", "patates", "sut", "yumurta", "bal", "un", "peynir", "yogurt", "tereyag", "ekmek", "simit"],
+  restoran: ["domates", "patates", "yumurta", "peynir", "yogurt", "tereyag", "bal", "un", "ekmek"],
+  eglence: ["misir", "ekmek", "peynir", "yogurt"],
+  depo: HEPSI, ciftlik: [], belediye: [],
+};
 export const alinabilir = (alici: Rol, satici: Rol): Mal[] => IHTIYAC[alici].filter((m) => SATAR[satici]?.includes(m));
 const satisTabani = (satici: Rol, m: Mal, markup: number, depoMarkup = 1.2) =>
   TABAN[m] * (satici === "market" ? markup : satici === "depo" ? depoMarkup : 1);
@@ -138,7 +143,7 @@ export function Kurallar({ c, rol }: { c: Ctx; rol: Rol }) {
   const i = c.d.isletmeler[rol];
   const [kurallar, setKurallar] = useState<any[]>(i.veri.kurallar ?? []);
   const [degisti, setDegisti] = useState(false);
-  const limit = 4 + i.seviye;
+  const limit = 8 + 2 * i.seviye;
   const guncelle = (n: number, alan: string, deger: any) => {
     const y = kurallar.map((k, j) => {
       if (j !== n) return k;
