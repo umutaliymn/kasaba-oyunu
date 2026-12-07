@@ -16,6 +16,8 @@ export interface Ctx {
   d: Durum;
   e: (eylem: string, arg?: Record<string, unknown>, basari?: string) => Promise<boolean>;
   git: (sekme: string) => void;
+  /** Mini oyunlar için: meşgul kilidine takılmadan, hata mesajı göstermeden eylem yapar (hata fırlatır). */
+  sessiz: (eylem: string, arg?: Record<string, unknown>) => Promise<void>;
 }
 
 const ROL_EKRAN: Record<Rol, (p: { c: Ctx }) => any> = {
@@ -94,6 +96,13 @@ export function App() {
     }
   };
 
+  const sessiz: Ctx["sessiz"] = async (eylem, arg = {}) => {
+    if (!jeton) return;
+    const yeni = await eylemYap(jeton, eylem, arg);
+    saatAyarla(yeni.simdi);
+    setD(yeni);
+  };
+
   const git = (s: string) => { setSekme(s); localStorage.setItem("kasaba_sekme", s); window.scrollTo(0, 0); };
 
   if (!jeton) {
@@ -107,7 +116,7 @@ export function App() {
   }
   if (!d) return <div class="yukleniyor">Kasaba yükleniyor…{hata && <p class="hata-yazi">{hata}</p>}</div>;
 
-  const c: Ctx = { d, e, git };
+  const c: Ctx = { d, e, git, sessiz };
   const roller = d.ben.roller;
   if (roller.length === 0 && sekme !== "kasaba-gez") return <RolSecimi c={c} gez={() => git("kasaba-gez")} />;
 

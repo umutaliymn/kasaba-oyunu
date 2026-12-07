@@ -68,6 +68,16 @@ select '{
     "lunapark": {"ad": "Lunapark", "kapasite": 80, "bilet": 32, "yipranma": 2.5}
   },
   "eglence_sv": [0, 1, 1.8, 3, 4.8, 7.5],
+  "eglence_cevre": 35,
+  "depo_markup": 1.2,
+  "tedarik": {
+    "satar": {"ciftlik": ["bugday", "sebze", "sut", "yumurta"], "restoran": ["ekmek", "peynir"],
+              "depo": ["bugday", "sebze", "sut", "yumurta", "ekmek", "peynir"]},
+    "alir":  {"market": ["depo", "ciftlik", "restoran"], "restoran": ["depo", "ciftlik"],
+              "eglence": ["depo", "restoran"], "depo": ["ciftlik", "restoran"]},
+    "ihtiyac": {"market": ["bugday", "sebze", "sut", "yumurta", "ekmek", "peynir"], "restoran": ["bugday", "sebze", "sut", "yumurta"],
+                "eglence": ["ekmek", "peynir"], "depo": ["bugday", "sebze", "sut", "yumurta", "ekmek", "peynir"]}
+  },
   "bufe_oran": 0.4,
   "bufe_fiyat": 30,
   "turist_oran": 0.4,
@@ -81,6 +91,13 @@ $$;
 
 create or replace function oyun.a(p text) returns numeric language sql immutable as $$ select (oyun.ayarlar()->>p)::numeric $$;
 create or replace function oyun.aj(variadic p text[]) returns jsonb language sql immutable as $$ select oyun.ayarlar() #> p $$;
+
+-- Kim kimden ne alabilir: üretici veya Depo'dan, ve sadece işine yarayan malı
+create or replace function oyun.tedarik_gecerli(p_alici text, p_satici text, p_mal text) returns boolean language sql immutable as $$
+  select coalesce(oyun.aj('tedarik', 'alir', p_alici) ? p_satici, false)
+     and coalesce(oyun.aj('tedarik', 'satar', p_satici) ? p_mal, false)
+     and coalesce(oyun.aj('tedarik', 'ihtiyac', p_alici) ? p_mal, false)
+$$;
 
 -- Test için zaman: SET kasaba.simdi = '...' ile değiştirilebilir
 create or replace function oyun.simdi() returns timestamptz language sql stable as $$
@@ -301,7 +318,7 @@ create or replace function oyun.npc_kurallari(p_rol text, p_nufus numeric) retur
       jsonb_build_object('mal', 'sut', 'esik', 20, 'miktar', 40, 'satici', 'ciftlik'),
       jsonb_build_object('mal', 'bugday', 'esik', 20, 'miktar', 40, 'satici', 'ciftlik'))
     when 'eglence' then jsonb_build_array(
-      jsonb_build_object('mal', 'ekmek', 'esik', 10, 'miktar', 20, 'satici', 'market'),
+      jsonb_build_object('mal', 'ekmek', 'esik', 10, 'miktar', 20, 'satici', 'restoran'),
       jsonb_build_object('mal', 'peynir', 'esik', 5, 'miktar', 10, 'satici', 'restoran'))
     else '[]'::jsonb end
 $$;
@@ -312,13 +329,13 @@ begin
   v_kurallar := case when p_npc then oyun.npc_kurallari(p_rol, p_k.nufus) else coalesce(p_veri->'kurallar', '[]'::jsonb) end;
   for kural in select * from jsonb_array_elements(v_kurallar) loop
     v_mal := kural->>'mal'; v_satici := kural->>'satici';
-    if v_satici = p_rol then continue; end if;
+    if not oyun.tedarik_gecerli(p_rol, v_satici, v_mal) then continue; end if;
     select coalesce(sum(miktar), 0) into v_yolda from oyun.siparisler
       where kasaba_id = p_k.id and alici = p_rol and mal = v_mal and durum in ('acik', 'hazir', 'yolda');
     if oyun.stok(p_k.id, p_rol, v_mal) + v_yolda < (kural->>'esik')::numeric then
       insert into oyun.siparisler (kasaba_id, alici, satici, mal, miktar, birim_fiyat, olusturma)
       values (p_k.id, p_rol, v_satici, v_mal, greatest(1, (kural->>'miktar')::int),
-        oyun.taban(v_mal) * case when v_satici = 'market' then oyun.a('kar_markup') else 1 end, p_zaman);
+        oyun.satis_tabani(v_satici, v_mal), p_zaman);
     end if;
   end loop;
   -- NPC alıcı 3 saattir bekleyen siparişi iptal edip sonra tekrar dener
@@ -387,7 +404,9 @@ begin
   v_eg_kap := (v_mekan->>'kapasite')::numeric * (oyun.aj('eglence_sv')->>v_sv)::numeric * v_altyapi
               * case when v_aktif then coalesce((v_veri->>'durum')::numeric, 100) / 100 else oyun.a('npc_verim') end;
   v_carpan := coalesce((v_veri->>'bilet')::numeric, 1);
-  v_eg_ziyaret := least(v_eg_kap * f, (k.nufus * 0.25 * (k.mutluluk / 60) * greatest(0.2, 1.6 - v_carpan * 0.6) + k.nufus * 0.08) * f);
+  -- çevre kasabalardan gelenler: kasaba küçükken de mekan dolsun (seviyeyle artar)
+  v_eg_ziyaret := least(v_eg_kap * f, ((k.nufus * 0.25 * (k.mutluluk / 60) + oyun.a('eglence_cevre') * v_sv) * greatest(0.2, 1.6 - v_carpan * 0.6)
+                  + k.nufus * 0.08) * f);
   if v_eg_ziyaret > 0 then
     perform oyun.gelir(k.id, 'eglence', v_eg_ziyaret * (v_mekan->>'bilet')::numeric * v_carpan);
     perform oyun.sayac(k.id, 'ziyaretci', v_eg_ziyaret);

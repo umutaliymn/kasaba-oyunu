@@ -1,0 +1,8 @@
+-- Veri geçişleri (tekrar çalıştırılabilir).
+-- Tedarik zinciri: geçersiz otomatik kuralları temizle, geçersiz açık siparişleri iptal et.
+update oyun.isletmeler i set veri = jsonb_set(i.veri, '{kurallar}', coalesce((
+    select jsonb_agg(x) from jsonb_array_elements(i.veri->'kurallar') x
+    where oyun.tedarik_gecerli(i.rol, x->>'satici', x->>'mal')), '[]'::jsonb))
+  where i.veri ? 'kurallar';
+update oyun.siparisler set durum = 'iptal'
+  where durum = 'acik' and kaynak = 'kasaba' and satici is not null and not oyun.tedarik_gecerli(alici, satici, mal);

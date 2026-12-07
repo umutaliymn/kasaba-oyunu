@@ -12,6 +12,45 @@ const DOLU: [number, number, number, number][] = [ // x1, z1, x2, z2 — ev konm
   [-18, -18, -2, -2], [2, -10, 10, -2], [-11, 3, -2, 16], [2, 2, 9, 10], [8, 8, 17, 17], [-1.5, -20, 1.5, 20], [-20, -1.5, 20, 1.5],
 ];
 
+// Her işletmenin ana yola bağlanan yan yolu: kapı noktası ve ana yoldaki kavşak.
+// Ana yollar: x=0 (kuzey-güney) ve z=0 (doğu-batı).
+const YAN_YOL: Record<Rol, { kapi: [number, number]; kavsak: [number, number] }> = {
+  ciftlik: { kapi: [-9, -6.2], kavsak: [-9, 0] },
+  belediye: { kapi: [6, -3.4], kavsak: [6, 0] },
+  depo: { kapi: [-4.6, 6], kavsak: [0, 6] },
+  market: { kapi: [-4.4, 12], kavsak: [0, 12] },
+  restoran: { kapi: [3.4, 6], kavsak: [0, 6] },
+  eglence: { kapi: [13.5, 10], kavsak: [13.5, 0] },
+};
+type Nokta = [number, number];
+const KENAR: { kapi: Nokta; kavsak: Nokta } = { kapi: [-21, 0], kavsak: [-21, 0] };
+
+/** İki nokta arasında sadece yolları kullanan güzergah */
+function guzergah(a: { kapi: Nokta; kavsak: Nokta }, b: { kapi: Nokta; kavsak: Nokta }): Nokta[] {
+  const yol: Nokta[] = [a.kapi, a.kavsak];
+  const ayniDikey = a.kavsak[0] === 0 && b.kavsak[0] === 0; // ikisi de x=0 yolunda
+  const ayniYatay = a.kavsak[1] === 0 && b.kavsak[1] === 0; // ikisi de z=0 yolunda
+  if (!ayniDikey && !ayniYatay) yol.push([0, 0]);
+  yol.push(b.kavsak, b.kapi);
+  return yol.filter((n, i) => i === 0 || n[0] !== yol[i - 1][0] || n[1] !== yol[i - 1][1]);
+}
+
+/** Sağ şeritte giden, uzunluğa göre eşit hızlı konum */
+function yoldaKonum(yol: Nokta[], oran: number): { x: number; z: number; aci: number } {
+  const boy = yol.slice(1).map((n, i) => Math.hypot(n[0] - yol[i][0], n[1] - yol[i][1]));
+  let kalan = Math.max(0, Math.min(1, oran)) * boy.reduce((a, b) => a + b, 0);
+  for (let i = 0; i < boy.length; i++) {
+    if (kalan <= boy[i] || i === boy.length - 1) {
+      const [ax, az] = yol[i], [bx, bz] = yol[i + 1];
+      const f = boy[i] ? Math.min(1, kalan / boy[i]) : 1;
+      const dx = (bx - ax) / (boy[i] || 1), dz = (bz - az) / (boy[i] || 1);
+      return { x: ax + (bx - ax) * f - dz * 0.5, z: az + (bz - az) * f + dx * 0.5, aci: -Math.atan2(bz - az, bx - ax) };
+    }
+    kalan -= boy[i];
+  }
+  return { x: yol[0][0], z: yol[0][1], aci: 0 };
+}
+
 const TARLA_YER: [number, number][] = [
   [-16, -16.5], [-12.6, -16.5], [-9.2, -16.5], [-5.8, -16.5], [-16, -13.7], [-12.6, -13.7], [-9.2, -13.7], [-5.8, -13.7],
   [-16, -10.9], [-12.9, -10.9], [-16, -8.1], [-12.9, -8.1],
@@ -70,6 +109,12 @@ export class KasabaSahne {
     for (const [w, d] of [[42, 2.2], [2.2, 42]]) {
       const y = new THREE.Mesh(new THREE.BoxGeometry(w, 0.06, d), M.mat(M.R.yol));
       y.position.y = 0.03; y.receiveShadow = true; this.scene.add(y);
+    }
+    // işletmelere giden yan yollar
+    for (const { kapi, kavsak } of Object.values(YAN_YOL)) {
+      const w = Math.abs(kapi[0] - kavsak[0]) || 1.4, dd = Math.abs(kapi[1] - kavsak[1]) || 1.4;
+      const y = new THREE.Mesh(new THREE.BoxGeometry(w + 0.7, 0.05, dd + 0.7), M.mat(M.R.yol));
+      y.position.set((kapi[0] + kavsak[0]) / 2, 0.025, (kapi[1] + kavsak[1]) / 2); y.receiveShadow = true; this.scene.add(y);
     }
     for (let i = -19; i <= 19; i += 2.5) {
       if (Math.abs(i) < 2) continue;
@@ -239,24 +284,27 @@ export class KasabaSahne {
     const yoldaSiparis = d.siparisler.filter((s) => s.durum === "yolda");
     const bosKamyon = Math.max(0, I.depo.seviye - yoldaSiparis.filter((s) => s.nakliye === "depo").length);
     for (let i = 0; i < Math.min(bosKamyon, 5); i++) {
-      const k = M.kamyon(); k.position.set(-3.6, 0, 3.5 + i * 1.1); this.dinamik.add(k);
+      const k = M.kamyon(); k.position.set(-2.4 - i * 1.3, 0, 4.3); k.rotation.y = Math.PI / 2; this.dinamik.add(k);
     }
-    // Yoldaki kamyonlar: Depo'dan alıcıya, yollar üzerinden
-    const kamyonSure = (d.ayar.kamyon_dk ?? 20) * 60000;
+    // Yoldaki kamyonlar: Depo'dan çıkar, malı satıcıdan alır, alıcıya götürür — hep yollardan.
+    // Dış nakliye ve Gümrük malları kasabaya batıdaki yoldan girer.
+    const kamyonSure = (d.ayar.kamyon_dk ?? 20) * 60000 / d.kasaba.hiz;
     yoldaSiparis.slice(0, 6).forEach((s, i) => {
       const k = M.kamyon(s.nakliye === "depo" ? M.R.mavi : M.R.kirmizi);
-      const hedef = ARSA[s.alici] ?? [0, 0];
-      const yol: [number, number][] = [[-4, 6], [-0.6, 6], [-0.6, hedef[1]], [hedef[0] + (hedef[0] > 0 ? -2.6 : 2.6), hedef[1]]];
+      const alici = YAN_YOL[s.alici] ?? YAN_YOL.market;
+      const satici = s.satici && s.kaynak === "kasaba" ? YAN_YOL[s.satici] : KENAR;
+      let yol: Nokta[];
+      if (s.nakliye === "depo" && satici !== YAN_YOL.depo && satici !== KENAR) yol = [...guzergah(YAN_YOL.depo, satici), ...guzergah(satici, alici).slice(1)];
+      else yol = guzergah(s.nakliye === "depo" ? YAN_YOL.depo : satici, alici);
+      const toplam = s.nakliye === "depo" ? kamyonSure : Math.max(kamyonSure, new Date(s.teslim_zaman!).getTime() - new Date(s.hazir_zaman ?? s.teslim_zaman!).getTime());
       this.dinamik.add(k);
       this.hareketliler.push({
         obj: k,
         guncelle: () => {
           const kalan = new Date(s.teslim_zaman!).getTime() - simdi();
-          const p = Math.max(0, Math.min(1, 1 - kalan / kamyonSure)) * (yol.length - 1);
-          const j = Math.min(Math.floor(p), yol.length - 2), f = p - j;
-          const [ax, az] = yol[j], [bx, bz] = yol[j + 1];
-          k.position.set(ax + (bx - ax) * f + i * 0.05, 0, az + (bz - az) * f);
-          k.rotation.y = -Math.atan2(bz - az, bx - ax);
+          const p = yoldaKonum(yol, 1 - kalan / toplam - i * 0.01);
+          k.position.set(p.x, 0, p.z);
+          k.rotation.y = p.aci;
         },
       });
     });

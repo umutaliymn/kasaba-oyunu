@@ -1,21 +1,28 @@
 import { useState } from "preact/hooks";
 import type { Ctx } from "../app";
 import type { Mal, Rol, Siparis } from "../api";
-import { Adet, Kutu, MALLAR, ROLLER, ROL_EMOJI, ROL_KISA, TABAN, kalanYazi, mal, oncekiZaman, sayi, tl, useSaniye } from "../ui";
+import { Adet, Kutu, ROLLER, ROL_EMOJI, ROL_KISA, TABAN, kalanYazi, mal, oncekiZaman, sayi, tl, useSaniye } from "../ui";
 
 const DURUM: Record<Siparis["durum"], string> = { acik: "Satıcı bekleniyor", hazir: "Depo bekleniyor", yolda: "Yolda", teslim: "Teslim edildi", iptal: "İptal" };
 const kaynakAd = (s: Siparis) => (s.kaynak === "kasaba" ? `${ROL_EMOJI[s.satici!]} ${ROL_KISA[s.satici!]}` : s.kaynak === "gumruk" ? "🛃 Gümrük" : "✈️ Acil ithalat");
 
-// Kim kimden ne alabilir
+// Kim kimden ne alabilir (sunucudaki oyun.tedarik_gecerli ile aynı):
+// mallar üreticisinden (Çiftlik: ham, Restoran atölyesi: ekmek/peynir) ya da toptancı Depo'dan alınır. Market perakendedir, kimseye satmaz.
+const HAM: Mal[] = ["bugday", "sebze", "sut", "yumurta"];
+const HEPSI: Mal[] = [...HAM, "ekmek", "peynir"];
+export const SATAR: Partial<Record<Rol, Mal[]>> = { ciftlik: HAM, restoran: ["ekmek", "peynir"], depo: HEPSI };
 export const SATICILAR: Record<Rol, Rol[]> = {
-  market: ["ciftlik", "restoran", "depo"],
-  restoran: ["ciftlik", "market", "depo"],
-  eglence: ["market", "restoran", "depo"],
+  market: ["depo", "ciftlik", "restoran"],
+  restoran: ["depo", "ciftlik"],
+  eglence: ["depo", "restoran"],
   depo: ["ciftlik", "restoran"],
-  ciftlik: ["depo", "market"],
+  ciftlik: [],
   belediye: [],
 };
-const satisTabani = (satici: Rol, m: Mal, markup: number) => TABAN[m] * (satici === "market" ? markup : 1);
+export const IHTIYAC: Record<Rol, Mal[]> = { market: HEPSI, restoran: HAM, eglence: ["ekmek", "peynir"], depo: HEPSI, ciftlik: [], belediye: [] };
+export const alinabilir = (alici: Rol, satici: Rol): Mal[] => IHTIYAC[alici].filter((m) => SATAR[satici]?.includes(m));
+const satisTabani = (satici: Rol, m: Mal, markup: number, depoMarkup = 1.2) =>
+  TABAN[m] * (satici === "market" ? markup : satici === "depo" ? depoMarkup : 1);
 
 export function SiparisSatiri({ s, c }: { s: Siparis; c: Ctx }) {
   const benim = c.d.ben.roller;
@@ -62,9 +69,11 @@ export function SiparisFormu({ c, alici: sabitAlici, mal: ilkMal }: { c: Ctx; al
   const [carpan, setCarpan] = useState(1);
   if (!alici) return null;
   const s = saticilar.includes(satici) ? satici : saticilar[0];
-  const birim = Math.round(satisTabani(s, m, c.d.ayar.kar_markup) * carpan * 100) / 100;
-  const depoUcret = m && s ? TABAN[m] * c.d.ayar.depo_ucret * miktar : 0;
-  const saticiStok = c.d.isletmeler[s]?.stok[m] ?? 0;
+  const mallar = alinabilir(alici, s);
+  const mm: Mal = mallar.includes(m) ? m : mallar[0];
+  const birim = Math.round(satisTabani(s, mm, c.d.ayar.kar_markup, c.d.ayar.depo_markup) * carpan * 100) / 100;
+  const depoUcret = mm && s ? TABAN[mm] * c.d.ayar.depo_ucret * miktar : 0;
+  const saticiStok = c.d.isletmeler[s]?.stok[mm] ?? 0;
   return (
     <div class="form">
       {alicilar.length > 1 && (
@@ -75,16 +84,16 @@ export function SiparisFormu({ c, alici: sabitAlici, mal: ilkMal }: { c: Ctx; al
       <label>Kimden<select value={s} onChange={(e) => setSatici((e.target as HTMLSelectElement).value as Rol)}>
         {saticilar.map((r) => <option key={r} value={r}>{ROL_EMOJI[r]} {ROL_KISA[r]} {c.d.isletmeler[r].oyuncu ? `(${c.d.isletmeler[r].oyuncu})` : "(NPC)"}</option>)}
       </select></label>
-      <label>Ne<select value={m} onChange={(e) => setM((e.target as HTMLSelectElement).value as Mal)}>
-        {MALLAR.map((x) => <option key={x} value={x}>{mal(x)}</option>)}
+      <label>Ne<select value={mm} onChange={(e) => setM((e.target as HTMLSelectElement).value as Mal)}>
+        {mallar.map((x) => <option key={x} value={x}>{mal(x)}</option>)}
       </select></label>
-      <small class="soluk">{ROL_KISA[s]} stoğunda {sayi(saticiStok)} adet var.</small>
+      <small class="soluk">{s === "depo" ? "Depo toptancıdır, %20 pahalı ama stoktan hemen çıkar. " : ""}{ROL_KISA[s]} stoğunda {sayi(saticiStok)} adet var.</small>
       <label>Kaç adet<Adet deger={miktar} set={setMiktar} max={2000} /></label>
-      <label>Teklif fiyatı: {tl(birim)}/adet <small class="soluk">(taban {tl(satisTabani(s, m, c.d.ayar.kar_markup))})</small>
+      <label>Teklif fiyatı: {tl(birim)}/adet <small class="soluk">(taban {tl(satisTabani(s, mm, c.d.ayar.kar_markup, c.d.ayar.depo_markup))})</small>
         <input type="range" min={0.8} max={1.2} step={0.05} value={carpan} onInput={(e) => setCarpan(Number((e.target as HTMLInputElement).value))} />
       </label>
       <p class="soluk kucuk-yazi">Toplam: {tl(birim * miktar)} + taşıma {tl(depoUcret)}. Para teslimde ödenir.</p>
-      <button class="ana" onClick={() => c.e("siparis_ac", { alici, satici: s, mal: m, miktar, fiyat: birim }, "Sipariş verildi")}>Sipariş ver</button>
+      <button class="ana" onClick={() => c.e("siparis_ac", { alici, satici: s, mal: mm, miktar, fiyat: birim }, "Sipariş verildi")}>Sipariş ver</button>
     </div>
   );
 }
@@ -131,7 +140,12 @@ export function Kurallar({ c, rol }: { c: Ctx; rol: Rol }) {
   const [degisti, setDegisti] = useState(false);
   const limit = 4 + i.seviye;
   const guncelle = (n: number, alan: string, deger: any) => {
-    const y = kurallar.map((k, j) => (j === n ? { ...k, [alan]: deger } : k));
+    const y = kurallar.map((k, j) => {
+      if (j !== n) return k;
+      const yeni = { ...k, [alan]: deger };
+      if (!SATAR[yeni.satici as Rol]?.includes(yeni.mal)) yeni.satici = SATICILAR[rol].find((r) => SATAR[r]?.includes(yeni.mal));
+      return yeni;
+    });
     setKurallar(y); setDegisti(true);
   };
   return (
@@ -140,20 +154,20 @@ export function Kurallar({ c, rol }: { c: Ctx; rol: Rol }) {
       {kurallar.map((k, n) => (
         <div key={n} class="kural">
           <select value={k.mal} onChange={(e) => guncelle(n, "mal", (e.target as HTMLSelectElement).value)}>
-            {MALLAR.map((x) => <option key={x} value={x}>{mal(x)}</option>)}
+            {IHTIYAC[rol].map((x) => <option key={x} value={x}>{mal(x)}</option>)}
           </select>
           <span>{"<"}</span>
           <input type="number" value={k.esik} onInput={(e) => guncelle(n, "esik", Number((e.target as HTMLInputElement).value))} />
           <span>ise</span>
           <input type="number" value={k.miktar} onInput={(e) => guncelle(n, "miktar", Number((e.target as HTMLInputElement).value))} />
           <select value={k.satici} onChange={(e) => guncelle(n, "satici", (e.target as HTMLSelectElement).value)}>
-            {SATICILAR[rol].map((r) => <option key={r} value={r}>{ROL_KISA[r]}</option>)}
+            {SATICILAR[rol].filter((r) => SATAR[r]?.includes(k.mal)).map((r) => <option key={r} value={r}>{ROL_KISA[r]}</option>)}
           </select>
           <button class="kucuk ikincil" onClick={() => { setKurallar(kurallar.filter((_, j) => j !== n)); setDegisti(true); }}>✕</button>
         </div>
       ))}
       <div class="dugmeler">
-        {kurallar.length < limit && <button class="kucuk ikincil" onClick={() => { setKurallar([...kurallar, { mal: "sut", esik: 20, miktar: 40, satici: SATICILAR[rol][0] }]); setDegisti(true); }}>+ Kural ekle</button>}
+        {kurallar.length < limit && <button class="kucuk ikincil" onClick={() => { setKurallar([...kurallar, { mal: IHTIYAC[rol][0], esik: 20, miktar: 40, satici: SATICILAR[rol].find((r) => SATAR[r]?.includes(IHTIYAC[rol][0])) }]); setDegisti(true); }}>+ Kural ekle</button>}
         {degisti && <button class="kucuk" onClick={async () => { if (await c.e("kurallar", { rol, kurallar }, "Kurallar kaydedildi")) setDegisti(false); }}>Kaydet</button>}
       </div>
       <small class="soluk">{kurallar.length}/{limit} kural</small>
