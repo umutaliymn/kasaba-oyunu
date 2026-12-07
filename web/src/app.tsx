@@ -30,6 +30,26 @@ export function App() {
   const [mesgul, setMesgul] = useState(false);
   const [sekme, setSekme] = useState<string>(localStorage.getItem("kasaba_sekme") ?? "kasaba");
   const zamanlayici = useRef<number | undefined>(undefined);
+  const [yeniSurum, setYeniSurum] = useState<string | null>(null);
+
+  // Yeni sürüm kontrolü (GitHub Pages sayfayı önbellekte tutabildiği için)
+  useEffect(() => {
+    const kontrol = async () => {
+      try {
+        const r = await fetch(`./surum.json?t=${Date.now()}`, { cache: "no-store" });
+        const { surum } = await r.json();
+        if (surum && surum !== __SURUM__) setYeniSurum(surum);
+      } catch { /* sessiz */ }
+    };
+    kontrol();
+    const i = setInterval(kontrol, 60000);
+    return () => clearInterval(i);
+  }, []);
+  const surumBandi = yeniSurum && (
+    <div class="surum-bandi" onClick={() => location.replace(`${location.pathname}?v=${yeniSurum}`)}>
+      ✨ Oyunun yeni sürümü var. <b>Yenilemek için dokun</b>
+    </div>
+  );
 
   const goster = (m: string, tur: "hata" | "bilgi") => {
     (tur === "hata" ? setHata : setBilgi)(m);
@@ -97,6 +117,7 @@ export function App() {
 
   return (
     <div class="uygulama">
+      {surumBandi}
       <header class="ust">
         <div class="ust-ad">{d.kasaba.ad} <span class="soluk">· {d.kasaba.gun}. gün</span></div>
         <div class="ust-sayilar">
