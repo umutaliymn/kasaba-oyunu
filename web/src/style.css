@@ -335,3 +335,4 @@ label > input, label > select, label > .adet { margin-top: 4px; }
 .ana.kucuk { padding: 6px 12px; font-size: 14px; }
 .s3-kucuk { font-size: 13px; padding: 2px 6px; }
 .s3-ist-etiket { font-size: 10px; line-height: 1.15; text-align: center; padding: 1px 3px; transform-origin: top; }
+.s3-ist-etiket.bitti { background: #ffd6cf; color: #a3261a; }

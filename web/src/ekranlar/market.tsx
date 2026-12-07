@@ -1,6 +1,7 @@
-import { useState } from "preact/hooks";
 import type { Ctx } from "../app";
-import { MarketKasa } from "../oyunlar/MarketKasa";
+import { marketKur } from "../sahne3d/market";
+import { OyunEkrani } from "../sahne3d/OyunEkrani";
+import { GelisimPaneli } from "./gelisim";
 import type { Mal } from "../api";
 import { Cubuk, Kutu, MALLAR, TABAN, mal, sayi, tl, useSaniye } from "../ui";
 import { GelenSiparisler, Kurallar, SiparisFormu, Yukselt } from "./siparisler";
@@ -15,20 +16,15 @@ export function Market({ c }: { c: Ctx }) {
   const kasaKap: number = d.ayar.market_kasa[i.seviye];
   const satis = d.kasaba.gunluk ?? {};
   const SEPET: Partial<Record<Mal, number>> = Object.fromEntries((d.ayar.mallar ?? []).filter((m: any) => m.sepet > 0).map((m: any) => [m.mal, Number(m.sepet)]));
-  const [oynuyor, setOynuyor] = useState(false);
-  const vardiya: number = d.ayar.market_canli?.[i.seviye] ?? 30;
-  const canli = satis.canli_musteri ?? 0;
-  if (oynuyor) return <div class="sayfa"><MarketKasa c={c} bitir={() => { setOynuyor(false); window.scrollTo(0, 0); }} /></div>;
   return (
     <div class="sayfa">
+      <OyunEkrani c={c} kur={marketKur} ayar={{ boy: 9.6, merkez: [0, 0.4], aci: 0, egim: 0.98, gok: 0x9fc98a }} />
+      <p class="soluk kucuk-yazi oyun-ipucu">Müşteriler raflardan alır, kasaya gelir. Kasada bekleyene dokun → okut. Fırına dokun → ekmek pişir / topla. Kasiyer tutarsan diğer kasalar kendi çalışır.</p>
       <Kutu baslik="🛒 Market" sag={<b>{tl(i.para)}</b>}>
-        <p class="soluk kucuk-yazi">Halk her gün ekmek, süt, yumurta, domates, patates, yoğurt, simit ve biraz peynir, bal, tereyağı alır. Kasan günde {sayi(kasaKap)} müşteriye yetiyor, nüfus {nufus}.</p>
+        <p class="soluk kucuk-yazi">Sen yokken de halk alışverişe gelir: kasaların günde {sayi(kasaKap)} kişiye yetiyor, nüfus {nufus}.</p>
         <Cubuk deger={Math.min(1, kasaKap / Math.max(nufus, 1))} />
-        <button class="ana servis-ac" disabled={canli >= vardiya} onClick={() => { setOynuyor(true); window.scrollTo(0, 0); }}>
-          {canli >= vardiya ? "Bugünkü kasa vardiyan bitti" : "🧾 Kasaya geç, müşterilere bak"}
-        </button>
-        <small class="soluk">Sen kasada değilken kasiyerin satar. Kendin baktığın müşteriler ek satış demek. Bugün {sayi(canli)}/{vardiya}.</small>
       </Kutu>
+      <GelisimPaneli c={c} rol="market" baslik="⬆️ Marketi geliştir" />
 
       <Kutu baslik="🏷️ Raflar ve fiyatlar">
         {MALLAR.filter((m) => SEPET[m]).map((m) => {
