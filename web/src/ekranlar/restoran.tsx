@@ -5,6 +5,7 @@ import { GelenSiparisler, Kurallar, SiparisFormu, Yukselt } from "./siparisler";
 import { YEMEK_EMOJI, restoranKur } from "../sahne3d/restoran";
 import { OyunEkrani } from "../sahne3d/OyunEkrani";
 import { GelisimPaneli } from "./gelisim";
+import { GunlukGorevler } from "./gorevler";
 
 export function Restoran({ c }: { c: Ctx }) {
   useSaniye();
@@ -22,6 +23,7 @@ export function Restoran({ c }: { c: Ctx }) {
         <Stok stok={i.stok} bos="Mutfak boş! Depo ya da Çiftlik'ten malzeme iste." />
         <p class="soluk kucuk-yazi">Sen yokken de kasaba halkı gelir, garsonlar servis yapar. Bugün {sayi(d.kasaba.gunluk?.porsiyon)} porsiyon satıldı.</p>
       </Kutu>
+      <GunlukGorevler c={c} rol="restoran" />
       <GelisimPaneli c={c} rol="restoran" baslik="⬆️ Restoranı geliştir" />
 
       <Kutu baslik={`📜 Menü (${menu.length}/${1 + i.seviye})`}>

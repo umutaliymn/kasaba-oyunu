@@ -344,3 +344,23 @@ label > input, label > select, label > .adet { margin-top: 4px; }
 .s3-hayvan-al { display: flex; gap: 4px; padding: 3px; border-radius: 10px; }
 .s3-hayvan-al button { border: 0; background: #2f6b3a; color: #fff; border-radius: 8px; padding: 4px 6px; font: 700 12px system-ui; }
 .s3-hayvan-al button:disabled { background: #9aa0a6; }
+
+/* Kasabada bina bilgi kartı */
+.bina-karti { position: absolute; left: 10px; right: 10px; bottom: 34px; background: rgba(255,253,247,0.97); border-radius: 14px; padding: 10px 12px; box-shadow: 0 4px 16px rgba(0,0,0,0.18); z-index: 3; }
+.bina-karti .satir { padding: 0 0 2px; }
+.bina-bilgi { display: flex; flex-wrap: wrap; gap: 6px; margin-top: 8px; }
+.bina-bilgi span { background: var(--yesil-acik); color: var(--yesil); border-radius: 12px; padding: 3px 9px; font-size: 0.85rem; font-weight: 600; }
+/* Görevler ve haftalık hedef */
+.gorev { margin-bottom: 6px; }
+.gorev .satir { padding: 3px 0; }
+.bayram-yazi { background: #fff1c9; border-radius: 10px; padding: 8px 10px; font-weight: 600; }
+/* Eğitim turu */
+.egitim-arka { position: fixed; inset: 0; background: rgba(20,30,20,0.55); z-index: 50; display: flex; align-items: flex-end; justify-content: center; padding: 16px; }
+.egitim { background: var(--kart); border-radius: 18px; padding: 18px; max-width: 460px; width: 100%; box-shadow: 0 8px 30px rgba(0,0,0,0.25); }
+.egitim h3 { margin: 0 0 6px; }
+.egitim .noktalar { display: flex; gap: 6px; justify-content: center; margin: 10px 0; }
+.egitim .noktalar i { width: 8px; height: 8px; border-radius: 50%; background: #d5d0c2; }
+.egitim .noktalar i.on { background: var(--yesil); }
+.egitim .dugmeler { display: flex; gap: 8px; }
+.egitim .dugmeler button { flex: 1; }
+.ses-dugme { background: none; border: none; color: inherit; font-size: 18px; padding: 0 4px; cursor: pointer; }

@@ -2,6 +2,7 @@ import type { Ctx } from "../app";
 import { marketKur } from "../sahne3d/market";
 import { OyunEkrani } from "../sahne3d/OyunEkrani";
 import { GelisimPaneli } from "./gelisim";
+import { GunlukGorevler } from "./gorevler";
 import type { Mal } from "../api";
 import { Cubuk, Kutu, MALLAR, TABAN, mal, sayi, tl, useSaniye } from "../ui";
 import { GelenSiparisler, Kurallar, SiparisFormu, Yukselt } from "./siparisler";
@@ -24,6 +25,7 @@ export function Market({ c }: { c: Ctx }) {
         <p class="soluk kucuk-yazi">Sen yokken de halk alışverişe gelir: kasaların günde {sayi(kasaKap)} kişiye yetiyor, nüfus {nufus}.</p>
         <Cubuk deger={Math.min(1, kasaKap / Math.max(nufus, 1))} />
       </Kutu>
+      <GunlukGorevler c={c} rol="market" />
       <GelisimPaneli c={c} rol="market" baslik="⬆️ Marketi geliştir" />
 
       <Kutu baslik="🏷️ Raflar ve fiyatlar">

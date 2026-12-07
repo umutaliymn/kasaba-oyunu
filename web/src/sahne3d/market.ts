@@ -6,7 +6,7 @@ import type { Ctx } from "../app";
 import type { Mal } from "../api";
 import { MAL_AD, MAL_EMOJI, TABAN, kalanYazi, hazirMi, tl } from "../ui";
 import { gelisimSeviye } from "../ekranlar/gelisim";
-import { Balon, Karakter, Sahne3D, V, model, onyukle, rastgele } from "./motor";
+import { Balon, Karakter, Sahne3D, V, model, onyukle, rastgele, simitModel } from "./motor";
 import { Gonderici, type RolOyunu } from "./OyunEkrani";
 
 const MS = 1.4; // Kenney mini market ölçeği
@@ -62,7 +62,7 @@ export async function marketKur(s: Sahne3D, c0: Ctx, uyar: (m: string) => void):
     if (um) {
       const tepe = yol === "freezers-standing" ? 1.28 : yol === "shelf-boxes" ? 1.22 : 0.72;
       for (let n = 0; n < 4; n++) {
-        const u = await model(um[0], um[1], 0.32);
+        const u = m === "simit" ? simitModel() : await model(um[0], um[1], 0.32);
         u.position.set(-0.36 + n * 0.24, tepe, yol.startsWith("display") ? 0 : 0.05); u.rotation.y = n * 0.7;
         kok.add(u); urunler.push(u);
       }

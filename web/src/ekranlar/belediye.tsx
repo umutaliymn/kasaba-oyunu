@@ -5,6 +5,7 @@ import { Adet, Cubuk, Kutu, ROL_KISA, tl } from "../ui";
 import { belediyeKur } from "../sahne3d/belediye";
 import { OyunEkrani } from "../sahne3d/OyunEkrani";
 import { GelisimPaneli } from "./gelisim";
+import { GunlukGorevler } from "./gorevler";
 
 export function Belediye({ c }: { c: Ctx }) {
   const { d, e } = c;
@@ -20,6 +21,7 @@ export function Belediye({ c }: { c: Ctx }) {
         <p class="soluk kucuk-yazi">Gelirin her satıştan alınan vergi. Dün {tl(k.dun?.vergi ?? 0)} vergi toplandı. Hizmet binaları günde {tl(k.hizmet * 6)} bakım ister.</p>
       </Kutu>
 
+      <GunlukGorevler c={c} rol="belediye" />
       <GelisimPaneli c={c} rol="belediye" baslik="⬆️ Belediye hizmetleri" />
 
       {d.kartlar.length > 0 && (

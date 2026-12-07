@@ -2,6 +2,7 @@ import type { Ctx } from "../app";
 import { eglenceKur } from "../sahne3d/eglence";
 import { OyunEkrani } from "../sahne3d/OyunEkrani";
 import { GelisimPaneli } from "./gelisim";
+import { GunlukGorevler } from "./gorevler";
 import { Cubuk, Kutu, Stok, sayi, tl } from "../ui";
 import { GelenSiparisler, Kurallar, SiparisFormu, Yukselt } from "./siparisler";
 
@@ -61,6 +62,7 @@ export function Eglence({ c }: { c: Ctx }) {
         <Stok stok={i.stok} bos="Büfe boş! Market'ten ekmek, Restoran'dan peynir iste." />
       </Kutu>
 
+      <GunlukGorevler c={c} rol="eglence" />
       <GelisimPaneli c={c} rol="eglence" baslik="⬆️ Mekanı geliştir" />
       <GelenSiparisler c={c} rol="eglence" />
       <Kutu baslik="📦 Büfe malı sipariş et"><SiparisFormu c={c} alici="eglence" mal="misir" /></Kutu>

@@ -5,6 +5,7 @@ import { GelenSiparisler, Kurallar, Yukselt } from "./siparisler";
 import { depoKur } from "../sahne3d/depo";
 import { OyunEkrani } from "../sahne3d/OyunEkrani";
 import { GelisimPaneli } from "./gelisim";
+import { GunlukGorevler } from "./gorevler";
 
 export function Depo({ c }: { c: Ctx }) {
   useSaniye();
@@ -48,6 +49,7 @@ export function Depo({ c }: { c: Ctx }) {
         <button class="ikincil tam" onClick={() => c.git("gumruk")}>Gümrük fiyatlarına bak</button>
       </Kutu>
 
+      <GunlukGorevler c={c} rol="depo" />
       <GelisimPaneli c={c} rol="depo" baslik="⬆️ Depoyu geliştir" />
       <GelenSiparisler c={c} rol="depo" />
       <Kurallar c={c} rol="depo" />

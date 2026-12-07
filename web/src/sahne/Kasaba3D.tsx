@@ -1,15 +1,14 @@
 import { useEffect, useRef, useState } from "preact/hooks";
 import type { Durum, Rol } from "../api";
-import { ROL_AD } from "../ui";
+import { ROL_AD, ROL_EMOJI, mal, sayi, tl } from "../ui";
+import type { Mal } from "../api";
 import type { KasabaSahne } from "./kasaba3d";
 
-export function Kasaba3D({ d, sec }: { d: Durum; sec: (r: Rol) => void }) {
+export function Kasaba3D({ d, git }: { d: Durum; git: (s: string) => void }) {
   const canvas = useRef<HTMLCanvasElement>(null);
   const sahne = useRef<KasabaSahne | null>(null);
-  const [etiket, setEtiket] = useState<string | null>(null);
+  const [secili, setSecili] = useState<Rol | null>(null);
   const [hata, setHata] = useState(false);
-  const secRef = useRef(sec);
-  secRef.current = sec;
 
   useEffect(() => {
     let iptal = false;
@@ -17,11 +16,7 @@ export function Kasaba3D({ d, sec }: { d: Durum; sec: (r: Rol) => void }) {
     import("./kasaba3d").then(({ KasabaSahne }) => {
       if (iptal || !canvas.current) return;
       try {
-        sahne.current = new KasabaSahne(canvas.current, (r) => {
-          setEtiket(ROL_AD[r]);
-          setTimeout(() => setEtiket(null), 1500);
-          secRef.current(r);
-        });
+        sahne.current = new KasabaSahne(canvas.current, (r) => setSecili(r));
         sahne.current.guncelle(d);
       } catch { setHata(true); }
     });
@@ -43,8 +38,36 @@ export function Kasaba3D({ d, sec }: { d: Durum; sec: (r: Rol) => void }) {
         <button class="kucuk ikincil" onClick={() => sahne.current?.yakinlas(1.25)}>＋</button>
         <button class="kucuk ikincil" onClick={() => sahne.current?.yakinlas(0.8)}>－</button>
       </div>
-      {etiket && <div class="sahne-etiket">{etiket}</div>}
+      {secili && <BinaKarti d={d} rol={secili} kapat={() => setSecili(null)} git={git} />}
       <small class="sahne-ipucu">Kaydırarak döndür · binaya dokun</small>
+    </div>
+  );
+}
+
+/** Kasabada bir binaya dokununca: kimin, hangi seviyede, elinde ne var, bugün ne kazandı */
+function BinaKarti({ d, rol, kapat, git }: { d: Durum; rol: Rol; kapat: () => void; git: (s: string) => void }) {
+  const i = d.isletmeler[rol];
+  const k = d.kasaba;
+  const stok = (Object.entries(i.stok) as [Mal, number][]).filter(([, v]) => v >= 1).sort((a, b) => b[1] - a[1]).slice(0, 5);
+  const benim = d.ben.roller.includes(rol);
+  const sahip = i.oyuncu ? (i.aktif ? i.oyuncu : `${i.oyuncu} (uzakta, NPC idare ediyor)`) : "NPC işletiyor";
+  const gelir = k.gunluk?.["gelir_" + rol] ?? 0;
+  return (
+    <div class="bina-karti" onClick={(e) => e.stopPropagation()}>
+      <div class="satir"><b>{ROL_EMOJI[rol]} {ROL_AD[rol]} <small class="soluk">Sv{i.seviye}</small></b><button class="kucuk ikincil" onClick={kapat}>✕</button></div>
+      <small>{sahip}</small>
+      {rol === "belediye" ? (
+        <div class="bina-bilgi">
+          <span>👥 {k.nufus}/{k.konut_kap} kişi</span><span>🏠 {k.konut} konut bloğu</span><span>🏥 {k.hizmet} hizmet binası</span><span>💰 Kasa {tl(k.kasa)}</span>
+        </div>
+      ) : (
+        <div class="bina-bilgi">
+          <span>💰 {tl(i.para)}</span><span>📈 Bugün {tl(gelir)} satış</span>
+          {stok.map(([m, v]) => <span key={m}>{mal(m)} {sayi(v)}</span>)}
+          {rol === "eglence" && <span>🎟️ {i.veri.mekan === "lunapark" ? "Lunapark" : i.veri.mekan === "sinema" ? "Sinema" : "Mekan seçilmedi"}</span>}
+        </div>
+      )}
+      {benim && <button class="ana kucuk" onClick={() => { kapat(); git(rol); }}>İşletmeme git</button>}
     </div>
   );
 }

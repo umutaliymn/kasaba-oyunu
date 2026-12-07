@@ -319,3 +319,17 @@ export async function diz(s: Sahne3D | THREE.Object3D, yol: string, yerler: [num
   }
   return out;
 }
+
+/** Simit: hazır modeli olmadığı için küçük bir susamlı halka (yaklaşık 0.3 birim çap) */
+export function simitModel(): THREE.Object3D {
+  const g = new THREE.Group();
+  const halka = new THREE.Mesh(new THREE.TorusGeometry(0.11, 0.045, 8, 16), new THREE.MeshStandardMaterial({ color: 0xb8742f, roughness: 0.8 }));
+  halka.rotation.x = Math.PI / 2; halka.position.y = 0.045; halka.castShadow = true; g.add(halka);
+  const susam = new THREE.MeshStandardMaterial({ color: 0xf3e2b8 });
+  for (let i = 0; i < 14; i++) {
+    const a = (i / 14) * Math.PI * 2, r = 0.11 + (i % 2 ? 0.02 : -0.02);
+    const s = new THREE.Mesh(new THREE.SphereGeometry(0.009, 4, 3), susam);
+    s.position.set(Math.cos(a) * r, 0.085, Math.sin(a) * r); g.add(s);
+  }
+  return g;
+}

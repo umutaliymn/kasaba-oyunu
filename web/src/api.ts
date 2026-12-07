@@ -57,7 +57,7 @@ export interface Durum {
     ad: string; kod: string; gun: number; nufus: number; mutluluk: number; kasa: number; vergi: number; konut: number;
     konut_kap: number; hizmet: number; hizmet_kap: number; hiz: number; konut_maliyet: number; hizmet_maliyet: number;
     gosterge: { ihtiyac: number; fiyat: number; hizmet: number; eglence: number };
-    puan: number; servet: number; gunluk: Record<string, number>; dun: Record<string, number>; gun_bitis: string;
+    puan: number; servet: number; gunluk: Record<string, number>; dun: Record<string, number>; gun_bitis: string; hafta: any;
   };
   oyuncular: { ad: string; son_gorulme: string; roller: Rol[] }[];
   isletmeler: Record<Rol, Isletme>;

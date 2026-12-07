@@ -26,7 +26,7 @@ const SABLON: Record<string, [string, number | undefined, number | undefined]> =
   belediye: [V.sehir("building_B"), undefined, 3.8], sinema: [TIC("c"), undefined, 3.8],
   park: [V.sehir("park_base_decorated_trees"), undefined, 1.8], sutKulesi: [V.sehir("watertower"), 2.4, undefined],
   hiz1: [TIC("d"), undefined, 1.7], hiz2: [TIC("m"), undefined, 1.2], hiz3: [TIC("b"), undefined, 1.7],
-  lamba: [V.sehir("streetlight"), 1.3, undefined], bank: [V.sehir("bench"), undefined, 0.8], cali: [V.sehir("bush_A"), 0.6, undefined],
+  lamba: [V.sehir("streetlight"), 1.3, undefined], fener: [V.bayram("lantern"), 0.6, undefined], bank: [V.sehir("bench"), undefined, 0.8], cali: [V.sehir("bush_A"), 0.6, undefined],
   kamyon: [V.arac("truck"), undefined, 1.7], disKamyon: [V.arac("delivery"), undefined, 1.6],
   araba1: [V.arac("sedan"), undefined, 1.3], araba2: [V.arac("taxi"), undefined, 1.3], araba3: [V.arac("van"), undefined, 1.4],
   ...Object.fromEntries(V.kisi.map((y) => [y, [y, 0.55, undefined]])),
@@ -104,6 +104,11 @@ export class KasabaSahne {
   private hazir = false;
   private sonDurum?: Durum;
   private sonT = 0;
+  private hemi!: THREE.HemisphereLight;
+  private gunes!: THREE.DirectionalLight;
+  private lambaYer: [number, number][] = [];
+  private ortamGrup = new THREE.Group();
+  private ortamImza = "";
 
   /** Şablonun kopyası (yüklenmediyse boş grup) */
   private k(ad: string): THREE.Object3D {
@@ -137,9 +142,9 @@ export class KasabaSahne {
     this.camera = new THREE.OrthographicCamera(-10, 10, 10, -10, 0.1, 200);
     this.scene.background = new THREE.Color(0xbfe3f2);
 
-    const hemi = new THREE.HemisphereLight(0xffffff, 0x8cc66d, 1.6);
+    const hemi = this.hemi = new THREE.HemisphereLight(0xffffff, 0x8cc66d, 1.6);
     this.scene.add(hemi);
-    const gunes = new THREE.DirectionalLight(0xfff2d6, 2.2);
+    const gunes = this.gunes = new THREE.DirectionalLight(0xfff2d6, 2.2);
     gunes.position.set(15, 25, 10);
     gunes.castShadow = true;
     gunes.shadow.mapSize.set(1024, 1024);
@@ -199,8 +204,9 @@ export class KasabaSahne {
       t.scale.setScalar(0.8 + Math.random() * 0.6); g.add(t);
     }
     // ana yol boyunca sokak lambaları
-    for (let x = -13; x <= 13; x += 5.2) { const l = this.k("lamba"); l.position.set(x, 0, 1.45); l.rotation.y = Math.PI; g.add(l); }
-    for (let z = -11; z <= 13; z += 5.2) { const l = this.k("lamba"); l.position.set(1.45, 0, z); l.rotation.y = -Math.PI / 2; g.add(l); }
+    for (let x = -13; x <= 13; x += 5.2) { const l = this.k("lamba"); l.position.set(x, 0, 1.45); l.rotation.y = Math.PI; g.add(l); this.lambaYer.push([x, 1.45]); }
+    for (let z = -11; z <= 13; z += 5.2) { const l = this.k("lamba"); l.position.set(1.45, 0, z); l.rotation.y = -Math.PI / 2; g.add(l); this.lambaYer.push([1.45, z]); }
+    this.scene.add(this.ortamGrup);
     // meydanda banklar ve çalılar
     for (let i = 0; i < 4; i++) {
       const a = Math.PI / 4 + (i * Math.PI) / 2;
@@ -325,6 +331,7 @@ export class KasabaSahne {
   guncelle(d: Durum) {
     this.sonDurum = d;
     if (!this.hazir) return;
+    this.ortam(d);
     const tarlalar = d.isler.filter((i) => i.rol === "ciftlik").map((i) => `${i.yuva}${i.mal}${new Date(i.bitis).getTime() <= simdi() ? "h" : Math.round((new Date(i.bitis).getTime() - simdi()) / 600000)}`).join(",");
     // yoldaki ve yeni teslim edilip dönen kamyonlar; kamyon varken sahne dakikada bir tazelenir (dönüşü biten park eder)
     const kamyonlu = d.siparisler.filter((s) => s.durum === "yolda" || (s.durum === "teslim" && s.teslim_zaman && simdi() - new Date(s.teslim_zaman).getTime() < 3600000));
@@ -523,9 +530,6 @@ export class KasabaSahne {
       this.hareketliler.push({ obj: a, guncelle: (t) => { const q = yoldaKonum(yol, ((t + faz) % sure) / sure); a.position.set(q.x, 0, q.z); a.rotation.y = q.aci; } });
     }
 
-    // Mutluluk havayı etkiler
-    const m = d.kasaba.mutluluk / 100;
-    (this.scene.background as THREE.Color).setRGB(0.55 + 0.2 * m, 0.7 + 0.19 * m, 0.8 + 0.15 * m);
   }
 
   private ciz(t: number) {
@@ -534,6 +538,64 @@ export class KasabaSahne {
     const dt = this.sonT ? Math.min(0.1, (t - this.sonT) / 1000) : 0; this.sonT = t;
     for (const h of this.hareketliler) h.guncelle(t, dt);
     this.renderer.render(this.scene, this.camera);
+  }
+
+  /** Gece/gündüz (telefonun saatine göre), bayram süsleri ve kriz havası */
+  private ortam(d: Durum) {
+    const saat = new Date().getHours() + new Date().getMinutes() / 60;
+    const evre = saat >= 20.5 || saat < 5.5 ? "gece" : saat >= 18.5 || saat < 7 ? "aksam" : "gun";
+    const bayram = !!d.kasaba.hafta?.bayram_bitis && new Date(d.kasaba.hafta.bayram_bitis).getTime() > simdi();
+    const kriz = d.kasaba.gosterge.ihtiyac < 0.7 || d.kasaba.mutluluk < 40;
+    const imza = [evre, bayram, kriz, Math.round(d.kasaba.mutluluk / 10)].join();
+    if (imza === this.ortamImza) return;
+    this.ortamImza = imza;
+    const m = d.kasaba.mutluluk / 100;
+    const gok = this.scene.background as THREE.Color;
+    if (evre === "gece") { gok.setHex(0x1d2747); this.hemi.intensity = 0.55; this.hemi.color.setHex(0x9fb2e8); this.gunes.intensity = 0.35; this.gunes.color.setHex(0xa8b8ff); }
+    else if (evre === "aksam") { gok.setHex(0xf0b383); this.hemi.intensity = 1.2; this.hemi.color.setHex(0xffe2c4); this.gunes.intensity = 1.5; this.gunes.color.setHex(0xffb37a); }
+    else { gok.setRGB(0.55 + 0.2 * m, 0.7 + 0.19 * m, 0.8 + 0.15 * m); this.hemi.intensity = 1.6; this.hemi.color.setHex(0xffffff); this.gunes.intensity = 2.2; this.gunes.color.setHex(0xfff2d6); }
+    if (kriz) { gok.lerp(new THREE.Color(0x7d8589), 0.6); this.gunes.intensity *= 0.6; }
+    this.ortamGrup.clear();
+    // gece ve akşam sokak lambaları yanar
+    if (evre !== "gun") {
+      const isik = new THREE.MeshBasicMaterial({ color: 0xffe08a });
+      for (const [x, z] of this.lambaYer) {
+        const k = new THREE.Mesh(new THREE.SphereGeometry(0.13, 8, 6), isik); k.position.set(x, 1.25, z); this.ortamGrup.add(k);
+        const hale = new THREE.Mesh(new THREE.CircleGeometry(0.9, 16), new THREE.MeshBasicMaterial({ color: 0xffd27a, transparent: true, opacity: evre === "gece" ? 0.28 : 0.12 }));
+        hale.rotation.x = -Math.PI / 2; hale.position.set(x, 0.07, z); this.ortamGrup.add(hale);
+      }
+      if (evre === "gece") for (const [x, z] of [[0, 0], [-7, 9], [6, 6], [13.5, 13.5]]) {
+        const p = new THREE.PointLight(0xffc870, 6, 9, 1.6); p.position.set(x, 2, z); this.ortamGrup.add(p);
+      }
+    }
+    // bayram: ana yollar boyunca renkli bayraklar ve meydanda ışıklar
+    if (bayram) {
+      const renk = [0xe94b3c, 0xf5c242, 0x3b8ed0, 0x4caf50, 0xffffff];
+      const ip = (a: [number, number], b: [number, number]) => {
+        for (let i = 0; i <= 14; i++) {
+          const t = i / 14, x = a[0] + (b[0] - a[0]) * t, z = a[1] + (b[1] - a[1]) * t, y = 1.35 - Math.sin(Math.PI * t) * 0.25;
+          const bay = new THREE.Mesh(new THREE.ConeGeometry(0.09, 0.22, 3), new THREE.MeshStandardMaterial({ color: renk[i % renk.length] }));
+          bay.position.set(x, y - 0.1, z); bay.rotation.x = Math.PI; this.ortamGrup.add(bay);
+        }
+      };
+      for (let i = 0; i < this.lambaYer.length - 1; i++) {
+        const a = this.lambaYer[i], b = this.lambaYer[i + 1];
+        if (Math.hypot(a[0] - b[0], a[1] - b[1]) < 6) ip(a, b);
+      }
+      for (let i = 0; i < 8; i++) {
+        const a = (i / 8) * Math.PI * 2;
+        const f = this.k("fener"); f.position.set(Math.cos(a) * 2.9, 0, Math.sin(a) * 2.9); this.ortamGrup.add(f);
+      }
+    }
+    // kriz: kasabanın üstünde kara bulutlar
+    if (kriz) {
+      const bm = new THREE.MeshStandardMaterial({ color: 0x5f6468, flatShading: true });
+      for (let i = 0; i < 6; i++) {
+        const b = new THREE.Group();
+        for (let j = 0; j < 4; j++) { const kure = new THREE.Mesh(new THREE.IcosahedronGeometry(0.9 + Math.random() * 0.6, 0), bm); kure.position.set(j * 1.1 - 1.6, Math.random() * 0.4, Math.random() * 0.8); b.add(kure); }
+        b.position.set(-14 + i * 5.5, 9 + (i % 2), -8 + ((i * 7) % 16)); this.ortamGrup.add(b);
+      }
+    }
   }
 
   kapat() {

@@ -1,5 +1,6 @@
 -- Şema eklemeleri ve mal listesi (kurallardan önce; tekrar çalıştırılabilir)
 alter table oyun.isler add column if not exists sulama int not null default 0;
+alter table oyun.kasabalar add column if not exists hafta jsonb not null default '{}'::jsonb;
 
 -- Mallar: (kod, ad, üretici taban fiyatı, kişi başı günlük tüketim, saatlik bozulma, sıra)
 insert into oyun.mallar (mal, ad, taban, sepet, bozulma, sira) values

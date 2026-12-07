@@ -1,6 +1,11 @@
 import type { Ctx } from "../app";
 import type { Rol } from "../api";
 import { Kasaba3D } from "../sahne/Kasaba3D";
+import { HaftaKarti } from "./gorevler";
+import { egitimSifirla } from "./egitim";
+import { bildirimAcik, bildirimDestek, bildirimIzni, bildirimKapat } from "../bildirim";
+import { muzikBaslat, muzikDurdur, sesAyar } from "../ses";
+import { useState } from "preact/hooks";
 import { Cubuk, Kutu, MAL_AD, MALLAR, ROLLER, ROL_AD, ROL_EMOJI, kalanYazi, oncekiZaman, sayi, tl, useSaniye } from "../ui";
 
 export function KasabaEkrani({ c }: { c: Ctx }) {
@@ -12,7 +17,8 @@ export function KasabaEkrani({ c }: { c: Ctx }) {
   const dun = k.dun ?? {};
   return (
     <div class="sayfa">
-      <Kasaba3D d={d} sec={(r) => { if (d.ben.roller.includes(r)) git(r); }} />
+      <Kasaba3D d={d} git={git} />
+      <HaftaKarti d={d} />
       <Kutu baslik={`⭐ Kasaba puanı: ${k.puan.toLocaleString("tr-TR")}`} sag={<small class="soluk">Gün bitimine {kalanYazi(k.gun_bitis)}</small>}>
         <div class="izgara-2">
           <div><small class="soluk">Nüfus</small><b>{k.nufus} / {k.konut_kap}</b></div>
@@ -92,6 +98,7 @@ export function KasabaEkrani({ c }: { c: Ctx }) {
           {[1, 2, 4, 8].map((h) => <button key={h} class={"kucuk" + (k.hiz === h ? "" : " ikincil")} onClick={() => e("hiz", { hiz: h }, `Hız ${h}x`)}>{h}x</button>)}
         </div>
       </Kutu>
+      <Ayarlar />
     </div>
   );
 }
@@ -114,5 +121,32 @@ function Grafik({ veriler }: { veriler: number[] }) {
     <svg viewBox={`0 0 ${w} ${h}`} class="grafik" preserveAspectRatio="none">
       <polyline points={nok} fill="none" stroke="#2f6b3a" stroke-width="3" stroke-linejoin="round" />
     </svg>
+  );
+}
+
+export function Ayarlar() {
+  const [, yenile] = useState(0);
+  const bAcik = bildirimAcik();
+  return (
+    <Kutu baslik="⚙️ Ayarlar">
+      <div class="satir">
+        <span>🔔 Bildirimler<br /><small class="soluk">Sipariş gelince, tarla hazır olunca haber verir. Uygulama açık ya da arka planda çalışırken gelir.</small></span>
+        {bildirimDestek() ? (
+          <button class="kucuk ikincil" onClick={async () => { if (bAcik) bildirimKapat(); else if (!(await bildirimIzni())) alert("Bildirim izni verilmedi. iPhone'da önce oyunu Ana Ekrana ekle."); yenile((x) => x + 1); }}>{bAcik ? "Kapat" : "Aç"}</button>
+        ) : <small class="soluk">Bu tarayıcı desteklemiyor</small>}
+      </div>
+      <div class="satir">
+        <span>🎵 Arka plan müziği</span>
+        <button class="kucuk ikincil" onClick={() => { sesAyar.muzik = !sesAyar.muzik; if (sesAyar.muzik) muzikBaslat(); else muzikDurdur(); yenile((x) => x + 1); }}>{sesAyar.muzik ? "Kapat" : "Aç"}</button>
+      </div>
+      <div class="satir">
+        <span>🔊 Ses efektleri <small class="soluk">(üstteki hoparlörden de)</small></span>
+        <button class="kucuk ikincil" onClick={() => { sesAyar.efekt = !sesAyar.efekt; yenile((x) => x + 1); }}>{sesAyar.efekt ? "Kapat" : "Aç"}</button>
+      </div>
+      <div class="satir">
+        <span>🎓 Tanıtımları tekrar göster</span>
+        <button class="kucuk ikincil" onClick={() => { egitimSifirla(); location.reload(); }}>Göster</button>
+      </div>
+    </Kutu>
   );
 }

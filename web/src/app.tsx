@@ -11,6 +11,9 @@ import { Market } from "./ekranlar/market";
 import { Restoran } from "./ekranlar/restoran";
 import { Eglence } from "./ekranlar/eglence";
 import { Belediye } from "./ekranlar/belediye";
+import { Egitim } from "./ekranlar/egitim";
+import { cal, muzikBaslat, sesAyar } from "./ses";
+import { bildirimAcik, bildirimKontrol, swKaydet } from "./bildirim";
 
 export interface Ctx {
   d: Durum;
@@ -65,6 +68,7 @@ export function App() {
       const yeni = await durumAl(jeton);
       saatAyarla(yeni.simdi);
       setD(yeni);
+      bildirimKontrol(yeni);
     } catch (err: any) {
       if (/Oturum bulunamadı/.test(err.message)) { jetonSil(); setJeton(null); setD(null); }
       else goster(err.message, "hata");
@@ -73,10 +77,19 @@ export function App() {
 
   useEffect(() => {
     yukle();
-    const i = setInterval(() => { if (document.visibilityState === "visible") yukle(); }, 15000);
+    // görünürken 15 sn'de bir; bildirim açıksa arka planda da dakikada bir bakar
+    let son = 0;
+    const i = setInterval(() => {
+      const gorunur = document.visibilityState === "visible";
+      if (gorunur || (bildirimAcik() && Date.now() - son > 60000)) { son = Date.now(); yukle(); }
+    }, 15000);
+    if (bildirimAcik()) void swKaydet();
+    // müzik tarayıcı kuralı gereği ilk dokunuşta başlar
+    const ilkDokunus = () => muzikBaslat();
+    document.addEventListener("pointerdown", ilkDokunus, { once: true });
     const g = () => { if (document.visibilityState === "visible") yukle(); };
     document.addEventListener("visibilitychange", g);
-    return () => { clearInterval(i); document.removeEventListener("visibilitychange", g); };
+    return () => { clearInterval(i); document.removeEventListener("visibilitychange", g); document.removeEventListener("pointerdown", ilkDokunus); };
   }, [jeton]);
 
   const e: Ctx["e"] = async (eylem, arg = {}, basari) => {
@@ -86,9 +99,11 @@ export function App() {
       const yeni = await eylemYap(jeton, eylem, arg);
       saatAyarla(yeni.simdi);
       setD(yeni);
+      cal(basari ? "basari" : "tik");
       if (basari) goster(basari, "bilgi");
       return true;
     } catch (err: any) {
+      cal("hata");
       goster(err.message, "hata");
       return false;
     } finally {
@@ -101,6 +116,7 @@ export function App() {
     const yeni = await eylemYap(jeton, eylem, arg);
     saatAyarla(yeni.simdi);
     setD(yeni);
+    cal(/servis|kasa|sat|topla|hasat|tur|etkinlik/.test(eylem) ? "para" : eylem === "gonder" ? "kamyon" : "tik");
   };
 
   const git = (s: string) => { setSekme(s); localStorage.setItem("kasaba_sekme", s); window.scrollTo(0, 0); };
@@ -134,10 +150,12 @@ export function App() {
           <span title="Mutluluk">{yuz(d.kasaba.mutluluk)} {Math.round(d.kasaba.mutluluk)}</span>
           <span title="Kasaba puanı">⭐ {d.kasaba.puan.toLocaleString("tr-TR")}</span>
           {roller.filter((r) => r !== "belediye").slice(0, 1).map((r) => <span key={r} title="İşletme paran">💰 {tl(d.isletmeler[r].para)}</span>)}
+          <SesDugmesi />
         </div>
       </header>
 
       <main>
+        <Egitim key={aktifSekme} ekran={aktifSekme} />
         {aktifSekme === "kasaba" && <KasabaEkrani c={c} />}
         {aktifSekme === "siparis" && <Siparisler c={c} />}
         {aktifSekme === "gumruk" && <Gumruk c={c} />}
@@ -176,4 +194,9 @@ function bekleyenIs(d: Durum): Record<string, boolean> {
   for (const i of d.isler) if (benim.has(i.rol) && new Date(i.bitis).getTime() <= simdi) r[i.rol] = true;
   if (benim.has("belediye") && d.kartlar.some((k) => k.secilen === null)) r.belediye = true;
   return r;
+}
+
+function SesDugmesi() {
+  const [acik, setAcik] = useState(sesAyar.efekt);
+  return <button class="ses-dugme" title="Ses efektleri" onClick={() => { sesAyar.efekt = !acik; setAcik(!acik); if (!acik) cal("tik"); }}>{acik ? "🔊" : "🔇"}</button>;
 }
