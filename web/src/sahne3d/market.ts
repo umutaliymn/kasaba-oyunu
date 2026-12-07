@@ -21,7 +21,7 @@ const RAFLAR: [Mal, string, number, number, number][] = [
 const URUN_MODEL: Partial<Record<Mal, [string, number]>> = {
   sut: [V.yemek("carton"), 0.3], yogurt: [V.ciftlik("yaourt"), 0.2], peynir: [V.yemek("cheese"), 0.12], tereyag: [V.yemek("cheese"), 0.1],
   un: [V.ciftlik("woodenbox"), 0.22], bal: [V.yemek("honey"), 0.2], yumurta: [V.yemek("egg"), 0.12], domates: [V.yemek("tomato"), 0.14],
-  patates: [V.ciftlik("tomato"), 0.14], ekmek: [V.yemek("loaf"), 0.16], simit: [V.yemek("pancakes"), 0.08],
+  patates: [V.r("crate_potatoes"), 0.2], ekmek: [V.yemek("loaf"), 0.16], simit: [V.yemek("pancakes"), 0.08],
 };
 const KASA_YER: [number, number][] = [[2.9, 1.0], [2.9, 2.7], [2.9, 4.4]];
 

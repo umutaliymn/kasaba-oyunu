@@ -4,7 +4,9 @@ import type { Mal, Rol, Siparis } from "../api";
 import { Adet, Kutu, ROLLER, ROL_EMOJI, ROL_KISA, TABAN, kalanYazi, mal, oncekiZaman, sayi, tl, useSaniye } from "../ui";
 
 const DURUM: Record<Siparis["durum"], string> = { acik: "Satıcı bekleniyor", hazir: "Depo bekleniyor", yolda: "Yolda", teslim: "Teslim edildi", iptal: "İptal" };
-const kaynakAd = (s: Siparis) => (s.kaynak === "kasaba" ? `${ROL_EMOJI[s.satici!]} ${ROL_KISA[s.satici!]}` : s.kaynak === "gumruk" ? "🛃 Gümrük" : "✈️ Acil ithalat");
+const kaynakAd = (s: Siparis) =>
+  s.satici ? `${ROL_EMOJI[s.satici]} ${ROL_KISA[s.satici]}` : s.kaynak === "gumruk" ? "🛃 Bölge pazarı (kapıdan)" : "✈️ Acil ithalat";
+const hedefAd = (s: Siparis) => (s.alici === "gumruk" ? "🛃 kapıya, bölge pazarında satışa" : `${ROL_EMOJI[s.alici]} ${ROL_KISA[s.alici]}`);
 
 // Kim kimden ne alabilir (sunucudaki oyun.tedarik_gecerli ile aynı):
 // mallar üreticisinden (Çiftlik: tarla, ahır, mandıra, değirmen; Market fırını: ekmek, simit) ya da toptancı Depo'dan alınır.
@@ -21,7 +23,7 @@ export const SATICILAR: Record<Rol, Rol[]> = {
 };
 export const IHTIYAC: Record<Rol, Mal[]> = {
   market: ["domates", "patates", "sut", "yumurta", "bal", "un", "peynir", "yogurt", "tereyag", "ekmek", "simit"],
-  restoran: ["domates", "patates", "yumurta", "peynir", "yogurt", "tereyag", "bal", "un", "ekmek"],
+  restoran: ["domates", "patates", "sut", "yumurta", "peynir", "yogurt", "tereyag", "bal", "un", "ekmek"],
   eglence: ["misir", "ekmek", "peynir", "yogurt"],
   depo: HEPSI, ciftlik: [], belediye: [],
 };
@@ -41,7 +43,7 @@ export function SiparisSatiri({ s, c }: { s: Siparis; c: Ctx }) {
         <small>{s.kaynak === "kasaba" ? `${tl(s.birim_fiyat)}/adet` : ""}</small>
       </div>
       <div class="satir">
-        <small>{kaynakAd(s)} → {ROL_EMOJI[s.alici]} {ROL_KISA[s.alici]}</small>
+        <small>{kaynakAd(s)} → {hedefAd(s)}</small>
         <small class="soluk">
           {DURUM[s.durum]}
           {s.durum === "yolda" && s.teslim_zaman ? ` · ${kalanYazi(s.teslim_zaman)}` : ""}

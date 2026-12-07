@@ -8,11 +8,12 @@ import { gelisimBilgi, gelisimSeviye } from "../ekranlar/gelisim";
 import { Balon, Karakter, Sahne3D, V, model, onyukle, rastgele } from "./motor";
 import { Gonderici, type RolOyunu } from "./OyunEkrani";
 
-export const YEMEK_EMOJI: Record<string, string> = { menemen: "🍳", tost: "🥪", kahvalti: "🍽️", corba: "🥣", ayran: "🥛", patates: "🍟", pide: "🫓" };
-const PISME_SN: Record<string, number> = { ayran: 2.5, tost: 4, menemen: 6, patates: 6, corba: 7, kahvalti: 8, pide: 9 };
+export const YEMEK_EMOJI: Record<string, string> = { menemen: "🍳", tost: "🥪", kahvalti: "🍽️", corba: "🥣", ayran: "🥛", patates: "🍟", pide: "🫓", muhallebi: "🍮" };
+const PISME_SN: Record<string, number> = { ayran: 2.5, tost: 4, menemen: 6, patates: 6, corba: 7, kahvalti: 8, pide: 9, muhallebi: 5 };
 const YEMEK_MODEL: Record<string, [string, number, number]> = {
   menemen: [V.yemek("egg-cooked"), 0.05, 0.42], tost: [V.yemek("sandwich"), 0.14, 0.36], corba: [V.yemek("bowl-soup"), 0.16, 0.4],
   ayran: [V.yemek("glass"), 0.26, 0.2], kahvalti: [V.yemek("pancakes"), 0.1, 0.4], patates: [V.yemek("fries"), 0.28, 0.25], pide: [V.yemek("pizza"), 0.04, 0.5],
+  muhallebi: [V.yemek("cup-tea"), 0.14, 0.3],
 };
 const KS = 0.45; // KayKit ölçeği (insan boyu 1)
 const SABIR = 45;
@@ -21,8 +22,8 @@ const MASA_YER: [number, number][] = [];
 for (const z of [-0.4, 1.7, 3.8, 5.9, 8.0]) for (const x of [-2.8, 0.4, 3.6]) MASA_YER.push([x, z]);
 const KAPI: [number, number] = [3.9, 10.3];
 const KORIDOR = 9.25; // kapıdan masalara giden koridor
-const IST_ARA = 1.3;
-const istX = (n: number) => -3.9 + n * IST_ARA;
+const IST_ARA = 1.12;
+const istX = (n: number) => -3.92 + n * IST_ARA;
 const ISTASYON_Z = -4.55;
 const MUTFAK_ON = -3.55;
 
@@ -118,6 +119,7 @@ export async function restoranKur(s: Sahne3D, c0: Ctx, uyar: (m: string) => void
       if (y === "menemen") { await ekle(V.r("stove_single_countertop"), 0.45); await ekle(V.r("pan_A"), 0.58, KS * 0.6); }
       if (y === "patates") await ekle(V.r("stove_multi_countertop"), 0.45);
       if (y === "corba") await ekle(V.r("pot_A_stew"), 0.45, KS * 0.9);
+      if (y === "muhallebi") { await ekle(V.r("stove_single_countertop"), 0.45); const k = await model(V.yemek("cup-tea"), 0.14); k.position.set(0, 0.62, 0); kok.add(k); }
       if (y === "tost") { const p = await model(V.yemek("frying-pan"), 0.08); p.position.set(0, 0.46, 0); kok.add(p); }
     }
     const etiketYer = new THREE.Object3D(); etiketYer.position.set(0, 0, 0.55); kok.add(etiketYer);

@@ -3,6 +3,34 @@ import * as THREE from "three";
 import type { Durum, Rol } from "../api";
 import { simdi } from "../ui";
 import * as M from "./modeller";
+import { model, V } from "../sahne3d/motor";
+import { clone as iskeletKlonla } from "three/examples/jsm/utils/SkeletonUtils.js";
+
+// Hazır CC0 modeller (Kenney City Kit, KayKit City Builder, Cozy Farm, Car Kit, Nature Kit)
+const SUB = (c: string) => `kenney-city-kit-suburban/building-type-${c}.glb`;
+const TIC = (c: string) => `kenney-city-kit-commercial/building-${c}.glb`;
+const SAN = (c: string) => `kenney-city-kit-industrial/building-${c}.glb`;
+const EVLER = "abcdefghijklmnorstu".split("").map(SUB);
+const APARTLAR = [V.sehir("building_C"), V.sehir("building_D"), V.sehir("building_G"), V.sehir("building_H"), TIC("f"), TIC("g")];
+const AGACLAR = [V.doga("tree_oak"), V.doga("tree_default"), V.doga("tree_fat"), V.sehir("tree_A"), V.sehir("tree_B")];
+// [yol, yükseklik, genişlik] — hepsi kasaba ölçeğine (ev ≈ 2 birim) normalize edilir
+const SABLON: Record<string, [string, number | undefined, number | undefined]> = {
+  ...Object.fromEntries(EVLER.map((y) => [y, [y, undefined, 2.0]])),
+  ...Object.fromEntries(APARTLAR.map((y) => [y, [y, undefined, 2.1]])),
+  ...Object.fromEntries(AGACLAR.map((y) => [y, [y, 1.5, undefined]])),
+  ahir1: [V.ciftlik("barnlvl1"), undefined, 3.2], ahir2: [V.ciftlik("barnlvl2"), undefined, 3.4], ahir3: [V.ciftlik("barnlvl3"), undefined, 3.6],
+  kule: [V.ciftlik("towerlvl1"), 2.2, undefined], saman: [V.ciftlik("haystackround"), 0.6, undefined], samanK: [V.ciftlik("haystackcube"), 0.5, undefined],
+  traktor: [V.arac("tractor"), undefined, 1.2], inek: [V.hayvan("cow"), 0.55, undefined], tavuk: [V.hayvan("chick"), 0.28, undefined],
+  depo: [SAN("s"), undefined, 4.2], depo2: [SAN("h"), undefined, 3.0], tank: ["kenney-city-kit-industrial/detail-tank.glb", undefined, 1.4],
+  market: [V.sehir("building_A"), undefined, 3.6], restoran: [V.sehir("building_E"), undefined, 3.6], semsiye: ["kenney-city-kit-commercial/detail-parasol-a.glb", 0.9, undefined],
+  belediye: [V.sehir("building_B"), undefined, 3.8], sinema: [TIC("c"), undefined, 3.8],
+  park: [V.sehir("park_base_decorated_trees"), undefined, 1.8], sutKulesi: [V.sehir("watertower"), 2.4, undefined],
+  hiz1: [TIC("d"), undefined, 1.7], hiz2: [TIC("m"), undefined, 1.2], hiz3: [TIC("b"), undefined, 1.7],
+  lamba: [V.sehir("streetlight"), 1.3, undefined], bank: [V.sehir("bench"), undefined, 0.8], cali: [V.sehir("bush_A"), 0.6, undefined],
+  kamyon: [V.arac("truck"), undefined, 1.7], disKamyon: [V.arac("delivery"), undefined, 1.6],
+  araba1: [V.arac("sedan"), undefined, 1.3], araba2: [V.arac("taxi"), undefined, 1.3], araba3: [V.arac("van"), undefined, 1.4],
+  ...Object.fromEntries(V.kisi.map((y) => [y, [y, 0.55, undefined]])),
+};
 
 // İşletme arsaları (x, z merkezleri) — yollar x=0 ve z=0 boyunca
 const ARSA: Record<Rol, [number, number]> = {
@@ -56,7 +84,7 @@ const TARLA_YER: [number, number][] = [
   [-16, -10.9], [-12.9, -10.9], [-16, -8.1], [-12.9, -8.1],
 ];
 
-interface Hareketli { obj: THREE.Object3D; guncelle: (t: number) => void }
+interface Hareketli { obj: THREE.Object3D; guncelle: (t: number, dt: number) => void }
 
 export class KasabaSahne {
   renderer: THREE.WebGLRenderer;
@@ -72,13 +100,40 @@ export class KasabaSahne {
   calisiyor = true;
   private kare = 0;
   private tik?: (r: Rol) => void;
+  private sablonlar = new Map<string, THREE.Object3D>();
+  private hazir = false;
+  private sonDurum?: Durum;
+  private sonT = 0;
+
+  /** Şablonun kopyası (yüklenmediyse boş grup) */
+  private k(ad: string): THREE.Object3D {
+    const t = this.sablonlar.get(ad);
+    if (!t) return new THREE.Group();
+    const c = iskeletKlonla(t);
+    c.userData.animasyonlar = t.userData.animasyonlar; // klonlama userData'yı JSON ile kopyalar, klipler bozulur
+    return c;
+  }
+  /** Araç modelleri +z'ye bakar; kasabada araçlar +x yönünde ilerler */
+  private arac(ad: string) {
+    const g = new THREE.Group(); const m = this.k(ad); m.rotation.y = Math.PI / 2; g.add(m); return g;
+  }
+  private async yukle() {
+    await Promise.all(Object.entries(SABLON).map(async ([ad, [yol, h, w]]) => {
+      try { this.sablonlar.set(ad, await model(yol, h, w)); } catch (e) { console.warn("model yok", yol, e); }
+    }));
+    if (!this.calisiyor) return;
+    this.hazir = true;
+    this.sabitModeller();
+    this.sonImza = "";
+    if (this.sonDurum) this.guncelle(this.sonDurum);
+  }
 
   constructor(private canvas: HTMLCanvasElement, tik?: (r: Rol) => void) {
     this.tik = tik;
     this.renderer = new THREE.WebGLRenderer({ canvas, antialias: true });
     this.renderer.setPixelRatio(Math.min(window.devicePixelRatio, 2));
     this.renderer.shadowMap.enabled = true;
-    this.renderer.shadowMap.type = THREE.PCFSoftShadowMap;
+    this.renderer.shadowMap.type = THREE.PCFShadowMap;
     this.camera = new THREE.OrthographicCamera(-10, 10, 10, -10, 0.1, 200);
     this.scene.background = new THREE.Color(0xbfe3f2);
 
@@ -97,6 +152,7 @@ export class KasabaSahne {
     this.boyutla();
     this.kontroller();
     this.renderer.setAnimationLoop((t) => this.ciz(t));
+    void this.yukle();
   }
 
   private sabitleriKur() {
@@ -128,15 +184,30 @@ export class KasabaSahne {
     meydan.position.y = 0.05; this.scene.add(meydan);
     this.scene.add(M.silindir(0.5, 0.5, M.R.gri, 0, 0, 0, 8));
     this.scene.add(M.silindir(0.35, 0.3, M.R.mavi, 0, 0.5, 0, 8));
-    // kenardaki ağaçlar
-    for (let i = 0; i < 46; i++) {
+  }
+
+  /** Modeller yüklenince: kenar ağaçları, sokak lambaları, banklar */
+  private sabitModeller() {
+    const g = new THREE.Group();
+    for (let i = 0; i < 70; i++) {
       const a = Math.random() * Math.PI * 2;
-      const r = 19 + Math.random() * 1.2;
-      const x = Math.max(-20.3, Math.min(20.3, Math.cos(a) * r * 1.2));
-      const z = Math.max(-20.3, Math.min(20.3, Math.sin(a) * r * 1.2));
+      const r = 19 + Math.random() * 1.3;
+      const x = Math.max(-20.4, Math.min(20.4, Math.cos(a) * r * 1.2));
+      const z = Math.max(-20.4, Math.min(20.4, Math.sin(a) * r * 1.2));
       if (x < -14 && Math.abs(z) < 6) continue; // kapı ve gümrük alanı
-      this.scene.add(M.agac(x, z, 0.8 + Math.random() * 0.5));
+      const t = this.k(AGACLAR[i % AGACLAR.length]); t.position.set(x, 0, z); t.rotation.y = Math.random() * 6;
+      t.scale.setScalar(0.8 + Math.random() * 0.6); g.add(t);
     }
+    // ana yol boyunca sokak lambaları
+    for (let x = -13; x <= 13; x += 5.2) { const l = this.k("lamba"); l.position.set(x, 0, 1.45); l.rotation.y = Math.PI; g.add(l); }
+    for (let z = -11; z <= 13; z += 5.2) { const l = this.k("lamba"); l.position.set(1.45, 0, z); l.rotation.y = -Math.PI / 2; g.add(l); }
+    // meydanda banklar ve çalılar
+    for (let i = 0; i < 4; i++) {
+      const a = Math.PI / 4 + (i * Math.PI) / 2;
+      const b = this.k("bank"); b.position.set(Math.cos(a) * 2.6, 0, Math.sin(a) * 2.6); b.rotation.y = -a - Math.PI / 2; g.add(b);
+      const c = this.k("cali"); c.position.set(Math.cos(a) * 3.3, 0, Math.sin(a) * 3.3); g.add(c);
+    }
+    this.scene.add(g);
   }
 
   /** Kasabanın tek giriş kapısı ve yanındaki Gümrük binası (bölge pazarına giden/gelen mallar buradan geçer) */
@@ -252,6 +323,8 @@ export class KasabaSahne {
 
   // Oyun durumu değişince dinamik nesneleri yeniden kur
   guncelle(d: Durum) {
+    this.sonDurum = d;
+    if (!this.hazir) return;
     const tarlalar = d.isler.filter((i) => i.rol === "ciftlik").map((i) => `${i.yuva}${i.mal}${new Date(i.bitis).getTime() <= simdi() ? "h" : Math.round((new Date(i.bitis).getTime() - simdi()) / 600000)}`).join(",");
     // yoldaki ve yeni teslim edilip dönen kamyonlar; kamyon varken sahne dakikada bir tazelenir (dönüşü biten park eder)
     const kamyonlu = d.siparisler.filter((s) => s.durum === "yolda" || (s.durum === "teslim" && s.teslim_zaman && simdi() - new Date(s.teslim_zaman).getTime() < 3600000));
@@ -276,7 +349,14 @@ export class KasabaSahne {
     };
 
     // Çiftlik: ahır, tarlalar, hayvanlar
-    yerlestir("ciftlik", M.ahir(I.ciftlik.seviye), 0);
+    const ciftlik = new THREE.Group();
+    const ahir = this.k("ahir" + Math.min(3, I.ciftlik.seviye)); ciftlik.add(ahir);
+    const kule = this.k("kule"); kule.position.set(2.3, 0, -0.6); ciftlik.add(kule);
+    const tr = this.arac("traktor"); tr.position.set(-2.2, 0, 1.6); tr.rotation.y = 0.4; ciftlik.add(tr);
+    for (let i = 0; i < Math.min(2 + I.ciftlik.seviye, 6); i++) {
+      const sm = this.k(i % 2 ? "samanK" : "saman"); sm.position.set(-2.3 + (i % 3) * 0.7, 0, -1.6 - Math.floor(i / 3) * 0.7); sm.rotation.y = i; ciftlik.add(sm);
+    }
+    yerlestir("ciftlik", ciftlik, 0);
     const tarlaGrup = new THREE.Group();
     for (let n = 0; n < Math.min(d.ayar.tarla_sayi, TARLA_YER.length); n++) {
       const is = d.isler.find((i) => i.rol === "ciftlik" && i.tur === "tarla" && i.yuva === n);
@@ -306,11 +386,15 @@ export class KasabaSahne {
       this.dinamik.add(obj);
       this.hareketliler.push({ obj, guncelle: (t) => { obj.position.x = ox + Math.sin(t / 3000 + faz) * 0.3; obj.rotation.y = Math.sin(t / 3000 + faz) > 0 ? 0 : Math.PI; } });
     };
-    for (let i = 0; i < Math.min(hayvan.inek ?? 0, 8); i++) hayvanEkle(M.inek(), i);
-    for (let i = 0; i < Math.min(hayvan.tavuk ?? 0, 14); i++) hayvanEkle(M.tavuk(), i + 10);
+    for (let i = 0; i < Math.min(hayvan.inek ?? 0, 8); i++) hayvanEkle(this.k("inek"), i);
+    for (let i = 0; i < Math.min(hayvan.tavuk ?? 0, 14); i++) hayvanEkle(this.k("tavuk"), i + 10);
 
     // Depo ve park halindeki kamyonlar
-    yerlestir("depo", M.depoBinasi(I.depo.seviye), Math.PI / 2);
+    const depo = new THREE.Group();
+    depo.add(this.k("depo"));
+    if (I.depo.seviye >= 2) { const t = this.k("tank"); t.position.set(-1.4, 0, -2.6); depo.add(t); }
+    if (I.depo.seviye >= 3) { const e = this.k("depo2"); e.position.set(1.0, 0, -3.2); depo.add(e); }
+    yerlestir("depo", depo, Math.PI / 2);
     // Kamyonlar: aynı anda yola çıkan siparişler aynı kamyondadır (teslim zamanı aynı).
     // Depo'dan çıkar → satıcılardan malı alır → alıcılara bırakır → boş olarak Depo'ya döner. Hep yollardan.
     // Dış nakliye ve Gümrük malları kasabaya batıdaki yoldan girer, sonra geri çıkar.
@@ -336,7 +420,7 @@ export class KasabaSahne {
     }
     let disaridaDepo = 0;
     [...seferler.values()].slice(0, 8).forEach((sf, i) => {
-      const k = M.kamyon(sf.depo ? M.R.mavi : M.R.kirmizi);
+      const k = this.arac(sf.depo ? "kamyon" : "disKamyon");
       const baslangic = sf.depo ? YAN_YOL.depo : sf.kaynaklar[0];
       const duraklar = [baslangic, ...sf.kaynaklar.filter((x) => x !== baslangic), ...sf.alicilar];
       const gidis: Nokta[] = [duraklar[0].kapi];
@@ -359,14 +443,17 @@ export class KasabaSahne {
     });
     const bosKamyon = Math.max(0, I.depo.seviye - disaridaDepo);
     for (let i = 0; i < Math.min(bosKamyon, 5); i++) {
-      const k = M.kamyon(); k.position.set(-2.4 - i * 1.3, 0, 4.3); k.rotation.y = Math.PI / 2; this.dinamik.add(k);
+      const k = this.arac("kamyon"); k.position.set(-2.4 - i * 1.3, 0, 4.0); k.rotation.y = Math.PI / 2; this.dinamik.add(k);
     }
 
     // Market, Restoran, Eğlence
-    yerlestir("market", M.market(I.market.seviye), Math.PI / 2);
-    yerlestir("restoran", M.restoran(I.restoran.seviye), -Math.PI / 2 + Math.PI);
+    const buyut = (o: THREE.Object3D, sv: number) => { o.scale.setScalar(0.85 + Math.min(sv, 5) * 0.06); return o; };
+    yerlestir("market", buyut(this.k("market"), I.market.seviye), Math.PI / 2);
+    const rest = new THREE.Group(); rest.add(buyut(this.k("restoran"), I.restoran.seviye));
+    for (let i = 0; i < Math.min(1 + I.restoran.seviye, 4); i++) { const p = this.k("semsiye"); p.position.set(-1.3 + i * 0.9, 0, 2.4); rest.add(p); }
+    yerlestir("restoran", rest, -Math.PI / 2);
     const mekan = I.eglence.veri.mekan;
-    const eg = yerlestir("eglence", mekan === "lunapark" ? M.lunapark(I.eglence.seviye) : mekan === "sinema" ? M.sinema(I.eglence.seviye) : M.insaat(), Math.PI);
+    const eg = yerlestir("eglence", mekan === "lunapark" ? M.lunapark(I.eglence.seviye) : mekan === "sinema" ? buyut(this.k("sinema"), I.eglence.seviye) : M.insaat(), Math.PI);
     eg.traverse((o) => {
       if (o.userData.doner) this.hareketliler.push({ obj: o, guncelle: (t) => {
         o.rotation.z = t / 4000;
@@ -376,9 +463,12 @@ export class KasabaSahne {
     });
 
     // Belediye ve hizmet binaları
-    yerlestir("belediye", M.belediyeBinasi(), Math.PI);
+    const bel = new THREE.Group(); bel.add(this.k("belediye"));
+    bel.add(M.silindir(0.05, 3.4, M.R.gri, 2.3, 0, 1.8, 6), M.kutu(0.04, 0.5, 0.8, M.R.kirmizi, 2.3, 2.9, 2.2));
+    yerlestir("belediye", bel, 0);
+    const HIZMET = ["hiz1", "park", "hiz2", "sutKulesi", "hiz3", "park"];
     for (let i = 0; i < Math.min(d.kasaba.hizmet, 12); i++) {
-      const h = M.hizmetBinasi(i);
+      const h = this.k(HIZMET[i % HIZMET.length]);
       h.position.set(3.5 + (i % 4) * 1.9, 0, -9.5 - Math.floor(i / 4) * 2.2 + 0);
       if (i >= 4) h.position.set(12 + ((i - 4) % 4) * 1.9, 0, -4 - Math.floor((i - 4) / 4) * 2.4);
       this.dinamik.add(h);
@@ -388,36 +478,49 @@ export class KasabaSahne {
     // Konutlar: her konut bloğu 70 kişilik; nüfus doluluğuna göre ev sayısı
     const evSayisi = Math.min(this.evYerleri.length, d.kasaba.konut * 3);
     const dolu = Math.ceil(evSayisi * Math.min(1, d.kasaba.nufus / Math.max(d.kasaba.konut_kap, 1)));
-    const renkler = [M.R.krem, M.R.beyaz, 0xf0d9b5, 0xe8c9a8, 0xd8e2dc];
-    const catilar = [M.R.kirmizi, M.R.turuncu, M.R.kahve, M.R.kirmizi];
     for (let i = 0; i < evSayisi; i++) {
       const [x, z] = this.evYerleri[i];
-      const e = i > 18 && i % 3 === 0 ? M.apartman(2 + (i % 2), renkler[i % renkler.length]) : M.ev(renkler[i % renkler.length], catilar[i % catilar.length]);
+      const e = this.k(i > 18 && i % 3 === 0 ? APARTLAR[(i * 7) % APARTLAR.length] : EVLER[(i * 5) % EVLER.length]);
       e.position.set(x, 0, z);
       e.rotation.y = Math.abs(x) > Math.abs(z) ? (x > 0 ? -Math.PI / 2 : Math.PI / 2) : z > 0 ? Math.PI : 0;
-      if (i >= dolu) e.traverse((o) => { if ((o as THREE.Mesh).isMesh) (o as THREE.Mesh).material = M.mat(0xcfc6b4); });
+      // boş evler soluk görünür (henüz taşınan yok)
+      if (i >= dolu) e.traverse((o) => {
+        const me = o as THREE.Mesh;
+        if (me.isMesh) { const m = (me.material as THREE.MeshStandardMaterial).clone(); m.color.setHex(0x8a8a8a); m.transparent = true; m.opacity = 0.75; me.material = m; }
+      });
       this.dinamik.add(e);
       this.tiklanabilir.push({ obj: e, rol: "belediye" });
     }
 
-    // Yürüyen vatandaşlar
-    const kisi = Math.min(36, Math.round(d.kasaba.nufus / 10));
-    const giysi = [M.R.kirmizi, M.R.mavi, M.R.sari, M.R.yesil, M.R.mor, M.R.turuncu, M.R.pembe];
+    // Yürüyen vatandaşlar (kaldırımda, yürüme animasyonuyla)
+    const kisi = Math.min(24, Math.round(d.kasaba.nufus / 12));
     for (let i = 0; i < kisi; i++) {
-      const p = M.insan(giysi[i % giysi.length]);
-      const yatay = i % 2 === 0, serit = (i % 4 < 2 ? 1 : -1) * 1.4, hiz = 0.0006 + Math.random() * 0.0005, faz = Math.random() * 1000;
+      const p = this.k(V.kisi[i % V.kisi.length]);
+      const mix = new THREE.AnimationMixer(p);
+      const klip = (p.userData.animasyonlar as THREE.AnimationClip[] | undefined)?.find((c) => c.name === "walk");
+      if (klip) mix.clipAction(klip).play();
+      const yatay = i % 2 === 0, serit = (i % 4 < 2 ? 1 : -1) * 1.35, hiz = 0.0005 + Math.random() * 0.0004, faz = Math.random() * 1000;
       this.dinamik.add(p);
       this.hareketliler.push({
         obj: p,
-        guncelle: (t) => {
-          const u = ((t * hiz + faz) % 36) - 18;
-          const yon = Math.floor((t * hiz + faz) / 36) % 2 === 0 ? 1 : -1;
+        guncelle: (t, dt) => {
+          mix.update(dt);
+          const u = ((t * hiz + faz) % 34) - 17;
+          const yon = Math.floor((t * hiz + faz) / 34) % 2 === 0 ? 1 : -1;
           const v = yon * u;
-          if (yatay) { p.position.set(v, 0, serit); p.rotation.y = yon > 0 ? Math.PI / 2 : -Math.PI / 2; }
-          else { p.position.set(serit, 0, v); p.rotation.y = yon > 0 ? 0 : Math.PI; }
-          p.position.y = Math.abs(Math.sin(t / 120 + faz)) * 0.04;
+          if (yatay) { p.position.set(Math.max(-17, v), 0, serit); p.rotation.y = yon > 0 ? Math.PI / 2 : -Math.PI / 2; }
+          else { p.position.set(serit, 0, Math.min(13.5, v)); p.rotation.y = yon > 0 ? 0 : Math.PI; }
         },
       });
+    }
+    // Kasaba içinde dolaşan arabalar (nüfusa göre)
+    const arabalar = Math.min(4, Math.floor(d.kasaba.nufus / 50));
+    for (let i = 0; i < arabalar; i++) {
+      const a = this.arac(["araba1", "araba2", "araba3"][i % 3]);
+      const yol: Nokta[] = i % 2 ? [[-16, 0], [0, 0], [0, 13.5], [0, 0], [-16, 0]] : [[0, -12.5], [0, 0], [14, 0], [0, 0], [0, -12.5]];
+      const sure = 50000 + i * 9000, faz = i * 7000;
+      this.dinamik.add(a);
+      this.hareketliler.push({ obj: a, guncelle: (t) => { const q = yoldaKonum(yol, ((t + faz) % sure) / sure); a.position.set(q.x, 0, q.z); a.rotation.y = q.aci; } });
     }
 
     // Mutluluk havayı etkiler
@@ -428,7 +531,8 @@ export class KasabaSahne {
   private ciz(t: number) {
     if (!this.calisiyor || document.visibilityState !== "visible") return;
     this.kare++;
-    for (const h of this.hareketliler) h.guncelle(t);
+    const dt = this.sonT ? Math.min(0.1, (t - this.sonT) / 1000) : 0; this.sonT = t;
+    for (const h of this.hareketliler) h.guncelle(t, dt);
     this.renderer.render(this.scene, this.camera);
   }
 

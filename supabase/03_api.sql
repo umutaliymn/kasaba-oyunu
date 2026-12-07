@@ -302,7 +302,7 @@ begin
     -- Mal önce kasabanın giriş kapısındaki Gümrük'e taşınır (Depo kamyonu ya da dış nakliye); varınca ilan açılır
     insert into oyun.siparisler (kasaba_id, alici, satici, kaynak, mal, miktar, birim_fiyat, durum, olusturma, hazir_zaman)
     values (k.id, 'gumruk', v_rol, 'gumruk', v_mal, v_miktar, v_fiyat, 'hazir', v_simdi, v_simdi);
-    perform oyun.akis_ekle(k.id, v_rol, format('%s %s %s''ı Gümrük''e gönderiyor (%s ₺). Depo kapıya taşıyınca ilan açılır.', oyun.rol_ad(v_rol), v_miktar, oyun.mal_ad(v_mal), v_fiyat));
+    perform oyun.akis_ekle(k.id, v_rol, format('%s %s %s''ı bölge pazarında satmak için kapıya yolluyor (%s ₺). Kamyon kapıya varınca satışa çıkar.', oyun.rol_ad(v_rol), v_miktar, oyun.mal_ad(v_mal), v_fiyat));
   when 'ilan_geri' then
     select * into il from oyun.ilanlar where id = (p_arg->>'ilan')::bigint and kasaba_id = k.id for update;
     if il.id is null then raise exception 'İlan bulunamadı.'; end if;

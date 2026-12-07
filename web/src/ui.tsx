@@ -7,7 +7,7 @@ export const ROL_AD: Record<Rol, string> = {
   ciftlik: "Çiftlik", depo: "Depo ve Nakliye", market: "Market", restoran: "Restoran", eglence: "Eğlence", belediye: "Belediye",
 };
 export const ROL_KISA: Record<Rol | "gumruk", string> = {
-  ciftlik: "Çiftlik", depo: "Depo", market: "Market", restoran: "Restoran", eglence: "Eğlence", belediye: "Belediye", gumruk: "Gümrük kapısı",
+  ciftlik: "Çiftlik", depo: "Depo", market: "Market", restoran: "Restoran", eglence: "Eğlence", belediye: "Belediye", gumruk: "Kapı (satışa)",
 };
 export const ROL_EMOJI: Record<Rol | "gumruk", string> = {
   ciftlik: "🚜", depo: "🚚", market: "🛒", restoran: "🍽️", eglence: "🎡", belediye: "🏛️", gumruk: "🛃",

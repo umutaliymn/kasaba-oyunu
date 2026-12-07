@@ -13,7 +13,7 @@ export function Gumruk({ c }: { c: Ctx }) {
   return (
     <div class="sayfa">
       <Kutu baslik="🛃 Gümrük: bölge pazarı">
-        <p class="soluk">Bölgedeki diğer kasabaların sattığı mallar. Pahalıdır: ilan fiyatına gümrük farkı (taban fiyat kadar) ve taşıma eklenir. Arkadaşından almak her zaman daha ucuzdur.</p>
+        <p class="soluk">Gümrük bir işletme değil, kasabanın dış dünyaya açılan kapısı: kimseden mal almaz, satmaz. Burada bölgedeki diğer kasabaların satışa koyduğu mallar görünür. Pahalıdır: ilan fiyatına gümrük farkı (taban fiyat kadar) ve taşıma eklenir. Arkadaşından almak her zaman daha ucuzdur.</p>
         {alicilar.length > 1 && (
           <label>Kim için alıyorsun<select value={alici} onChange={(e) => setAlici((e.target as HTMLSelectElement).value as Rol)}>
             {alicilar.map((r) => <option key={r} value={r}>{ROL_KISA[r]}</option>)}
@@ -32,8 +32,8 @@ export function Gumruk({ c }: { c: Ctx }) {
       })}
       {alicilar.length > 0 && <IlanVer c={c} />}
       {kapiya.length > 0 && (
-        <Kutu baslik="🚚 Gümrük kapısına giden yükler">
-          <p class="soluk kucuk-yazi">Satılacak mal önce kasabanın giriş kapısındaki Gümrük'e taşınır. Depo kamyonu götürür (Depo yoksa 45 dk sonra dış nakliye). Kapıya varınca ilan açılır.</p>
+        <Kutu baslik="🚚 Satışa çıkmak için kapıya giden yükler">
+          <p class="soluk kucuk-yazi">Satılacak mal önce kasabanın giriş kapısındaki Gümrük'e taşınır. Depo kamyonu götürür (Depo yoksa 45 dk sonra dış nakliye). Kapıya varınca bölge pazarında satışa çıkar; başka bir kasaba alınca parası sana gelir.</p>
           {kapiya.map((s) => (
             <div key={s.id} class="satir">
               <span>{mal(s.mal)} × {s.miktar} · {tl(s.birim_fiyat)} <small class="soluk">({s.satici ? ROL_KISA[s.satici] : ""})</small></span>
