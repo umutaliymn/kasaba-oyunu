@@ -1,6 +1,7 @@
-import { useState } from "preact/hooks";
 import type { Ctx } from "../app";
-import { EglenceOyun } from "../oyunlar/EglenceOyun";
+import { eglenceKur } from "../sahne3d/eglence";
+import { OyunEkrani } from "../sahne3d/OyunEkrani";
+import { GelisimPaneli } from "./gelisim";
 import { Cubuk, Kutu, Stok, sayi, tl } from "../ui";
 import { GelenSiparisler, Kurallar, SiparisFormu, Yukselt } from "./siparisler";
 
@@ -8,7 +9,6 @@ export function Eglence({ c }: { c: Ctx }) {
   const { d, e } = c;
   const i = d.isletmeler.eglence;
   const mekanlar: Record<string, any> = d.ayar.mekanlar;
-  const [oynuyor, setOynuyor] = useState(false);
   if (!i.veri.mekan) {
     return (
       <div class="sayfa">
@@ -28,7 +28,6 @@ export function Eglence({ c }: { c: Ctx }) {
       </div>
     );
   }
-  if (oynuyor) return <div class="sayfa"><EglenceOyun c={c} bitir={() => { setOynuyor(false); window.scrollTo(0, 0); }} /></div>;
   const m = mekanlar[i.veri.mekan];
   const kapasite = Math.floor(m.kapasite * d.ayar.eglence_sv[i.seviye]);
   const canli = d.kasaba.gunluk?.canli_ziyaretci ?? 0;
@@ -37,12 +36,10 @@ export function Eglence({ c }: { c: Ctx }) {
   const tamir = Math.round((100 - durum) * 4 * i.seviye);
   return (
     <div class="sayfa">
+      <OyunEkrani c={c} kur={eglenceKur} ayar={{ boy: 10.4, merkez: [0, 1.0], aci: 0, egim: 0.95, gok: 0x9fd4ef }} />
+      <p class="soluk kucuk-yazi oyun-ipucu">Ziyaretçiler istedikleri {i.veri.mekan === "sinema" ? "salonun" : "oyuncağın"} sırasına girer. Dokun → tur başlar; tam dolu tur %25 fazla kazandırır. Bozulan oyuncağa dokunup tamir et. Görevli tutarsan turları kendileri başlatır.</p>
       <Kutu baslik={`${i.veri.mekan === "sinema" ? "🎬" : "🎢"} ${m.ad}`} sag={<b>{tl(i.para)}</b>}>
-        <p>Bugün {sayi(d.kasaba.gunluk?.ziyaretci)} ziyaretçi geldi. Sen yokken görevliler idare ediyor.</p>
-        <button class="ana servis-ac" disabled={canli >= kapasite} onClick={() => { setOynuyor(true); window.scrollTo(0, 0); }}>
-          {canli >= kapasite ? "Bugünkü kapasite doldu, yarın gel" : i.veri.mekan === "sinema" ? "🎬 Gişeye geç, seansları yönet" : "🎢 Parka gir, oyuncakları çalıştır"}
-        </button>
-        <small class="soluk">Tam dolu başlattığın tur %25 fazla kazandırır. Bugün {sayi(canli)}/{kapasite} misafiri sen ağırladın.</small>
+        <p>Bugün {sayi(d.kasaba.gunluk?.ziyaretci)} ziyaretçi geldi, {sayi(canli)}/{kapasite} misafiri sen ağırladın. Sen yokken görevliler idare ediyor.</p>
         <div class="satir"><span>🔧 Bakım durumu</span><b>%{Math.round(durum)}</b></div>
         <Cubuk deger={durum / 100} />
         <small class="soluk">Bakım düştükçe daha az ziyaretçi alırsın.</small>
@@ -64,6 +61,7 @@ export function Eglence({ c }: { c: Ctx }) {
         <Stok stok={i.stok} bos="Büfe boş! Market'ten ekmek, Restoran'dan peynir iste." />
       </Kutu>
 
+      <GelisimPaneli c={c} rol="eglence" baslik="⬆️ Mekanı geliştir" />
       <GelenSiparisler c={c} rol="eglence" />
       <Kutu baslik="📦 Büfe malı sipariş et"><SiparisFormu c={c} alici="eglence" mal="misir" /></Kutu>
       <Kurallar c={c} rol="eglence" />
