@@ -10,3 +10,6 @@ update oyun.siparisler set durum = 'iptal'
 insert into oyun.stok (kasaba_id, rol, mal, miktar)
 select k.id, 'restoran', x.mal, x.n from oyun.kasabalar k, (values ('sut', 15), ('bal', 3)) x(mal, n)
 where not exists (select 1 from oyun.stok s where s.kasaba_id = k.id and s.rol = 'restoran' and s.mal = x.mal);
+
+-- Otomatik sipariş kuralları nüfusa göre kendini ayarlasın (oyuncu elle kaydedince kapanır)
+update oyun.isletmeler set veri = veri || '{"kural_oto": true}' where rol in ('market', 'restoran', 'eglence') and not veri ? 'kural_oto';

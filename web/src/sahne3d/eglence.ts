@@ -128,7 +128,7 @@ export async function eglenceKur(s: Sahne3D, c0: Ctx, uyar: (m: string) => void)
   let yolda = 0;
   type Etkinlik = { kisi: number; bufe: number; urun: string; bonus: number };
   const gonderici = new Gonderici<Etkinlik>((e) => c.sessiz("etkinlik", e), /yetişemiyor/, (m) => uyar(m), 2500);
-  const kapasite = () => Math.floor(c.d.ayar.mekanlar[mekan].kapasite * c.d.ayar.eglence_sv[isl().seviye] * (1 + 0.1 * gv("koltuk")));
+  const kapasite = () => c.d.ayar.eglence_canli ?? Math.floor(c.d.ayar.mekanlar[mekan].kapasite * c.d.ayar.eglence_sv[isl().seviye] * (1 + 0.1 * gv("koltuk")));
   const kalanBugun = () => Math.max(0, kapasite() - (c.d.kasaba.gunluk?.canli_ziyaretci ?? 0) - yolda - gonderici.ogeler.reduce((t, e) => t + e.kisi, 0));
   const bilet = () => c.d.ayar.mekanlar[mekan].bilet * (isl().veri.bilet ?? 1);
   const stok = (m: string) => ((isl().stok as Record<string, number>)[m] ?? 0);

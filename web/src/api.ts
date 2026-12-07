@@ -44,7 +44,7 @@ export type Mal = "bugday" | "misir" | "domates" | "patates" | "sut" | "yumurta"
 
 export interface Kural { mal: Mal; esik: number; miktar: number; satici: Rol }
 export interface Isletme {
-  oyuncu: string | null; benim: boolean; aktif: boolean; para: number; seviye: number; yukseltme: number | null;
+  oyuncu: string | null; benim: boolean; aktif: boolean; para: number; seviye: number; yukseltme: number | null; yukseltme_nufus?: number | null;
   veri: any; stok: Partial<Record<Mal, number>>;
 }
 export interface Siparis {
@@ -58,7 +58,7 @@ export interface Kart { id: number; baslik: string; secenekler: { etiket: string
 export interface Durum {
   simdi: string;
   ben: { id: string; ad: string; roller: Rol[] };
-  kasaba: {
+  kasaba: { yetisiyor?: boolean; 
     ad: string; kod: string; gun: number; nufus: number; mutluluk: number; kasa: number; vergi: number; konut: number;
     konut_kap: number; hizmet: number; hizmet_kap: number; hiz: number; konut_maliyet: number; hizmet_maliyet: number;
     gosterge: { ihtiyac: number; fiyat: number; hizmet: number; eglence: number };

@@ -41,7 +41,7 @@ export function Lig({ d }: { d: Durum }) {
           <span class="sag-yazi">⭐ {sayi(x.puan)} <small class="soluk">· 👥 {sayi(x.nufus)}</small></span>
         </div>
       ))}
-      <p class="soluk kucuk-yazi">Puan = nüfus × mutluluk ÷ 10 + servet ÷ 50. Sezon sonunda ilk üç kasaba kupayı alır.</p>
+      <p class="soluk kucuk-yazi">Puan = nüfus × mutluluk ÷ 10 + servet ÷ 50. Sezon sonunda ilk üç kasaba altın, gümüş ve bronz kupa alır.</p>
     </Kutu>
   );
 }
@@ -71,7 +71,7 @@ export function Sohbet({ c }: { c: Ctx }) {
     if (liste.current) liste.current.scrollTop = liste.current.scrollHeight;
   }, [sonId]);
   const gonder = async (m: string) => { if (m.trim() && (await c.e("mesaj", { metin: m.trim() }))) setMetin(""); };
-  const hazir = [...d.ben.roller.flatMap((r) => HAZIR[r] ?? []), ...HAZIR.genel];
+  const hazir = [...new Set([...d.ben.roller.flatMap((r) => HAZIR[r] ?? []), ...HAZIR.genel])];
   return (
     <Kutu baslik="💬 Kasaba sohbeti">
       <div class="sohbet" ref={liste}>
@@ -156,17 +156,17 @@ export function Sezon({ d }: { d: Durum }) {
   const enKalabalik = Math.max(...g.map((x) => x.nufus), k.nufus);
   const sira = d.lig.findIndex((x) => x.ben) + 1;
   const toplam = (o: Durum["oyuncular"][number]) => Object.values(o.istatistik ?? {}).reduce((a, b) => a + b, 0);
-  const oyuncular = [...d.oyuncular].sort((a, b) => toplam(b) - toplam(a));
+  const oyuncular = [...d.oyuncular].filter((o) => toplam(o) > 0).sort((a, b) => toplam(b) - toplam(a));
   return (
     <Kutu baslik="🏁 Sezon bitti!">
-      <p class="sezon-baslik">{k.ad} bölgede <b>{sira}. oldu</b>{sira && sira <= 3 ? " ve kupayı aldı! 🏆" : "."}</p>
+      <p class="sezon-baslik">{k.ad} bölgede <b>{sira}. oldu</b>{sira === 1 ? " ve altın kupayı aldı! 🏆" : sira === 2 ? " ve gümüş kupayı aldı! 🥈" : sira === 3 ? " ve bronz kupayı aldı! 🥉" : "."}</p>
       <div class="izgara-2">
         <div><small class="soluk">Son puan</small><b>⭐ {sayi(k.puan)}</b></div>
         <div><small class="soluk">En iyi gün</small><b>{enIyi?.gun}. gün · {sayi(enIyi?.puan)}</b></div>
         <div><small class="soluk">Nüfus</small><b>{ilk?.nufus ?? 50} → {sayi(enKalabalik)}</b></div>
         <div><small class="soluk">Mutluluk</small><b>{Math.round(k.mutluluk)}</b></div>
       </div>
-      <h4>Kasabanın kahramanları</h4>
+      {oyuncular.length > 0 && <h4>Kasabanın kahramanları</h4>}
       {oyuncular.map((o, i) => (
         <div key={o.ad} class="satir"><span>{i === 0 ? "🥇" : i === 1 ? "🥈" : i === 2 ? "🥉" : "•"} {o.ad}</span>
           <small>{rozetler(o.istatistik).filter((r) => r.var).map((r) => r.emoji).join("")} · {sayi(toplam(o))} iş</small></div>

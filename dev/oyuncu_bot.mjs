@@ -1,0 +1,194 @@
+// Uzun oyuncu testi: 3 oyuncu 6 rolü insan gibi oynar (gündüz aralıklı girer, gece uyur).
+// Kullanım: node dev/oyuncu_bot.mjs <gun> <kasaba_adi> [tembel_rol,...]
+import pg from "pg";
+const GUN = +(process.argv[2] || 14), AD = process.argv[3] || "Bot Test " + Date.now() % 10000;
+const TEMBEL = new Set((process.argv[4] || "").split(",").filter(Boolean));
+const c = new pg.Client({ host: "127.0.0.1", user: "postgres", password: "yerel", database: "kasaba" });
+await c.connect();
+const bas = Date.now() + 60_000; // simülasyon başlangıcı (gerçek zaman)
+let simdi = bas;
+const hatalar = new Map(), sayac = new Map(), sureler = [];
+const say = (k, n = 1) => sayac.set(k, (sayac.get(k) || 0) + n);
+async function zaman(t) { await c.query("select set_config('kasaba.simdi', $1, false)", [new Date(t).toISOString()]); }
+async function durum(j) {
+  await zaman(simdi);
+  const t0 = Date.now();
+  const r = (await c.query("select public.durum($1) r", [j])).rows[0].r;
+  sureler.push(Date.now() - t0);
+  return r;
+}
+async function e(j, eylem, arg = {}) {
+  await zaman(simdi);
+  try {
+    await c.query("select public.eylem($1, $2, $3::jsonb)", [j, eylem, JSON.stringify(arg)]);
+    say("ok:" + eylem); return true;
+  } catch (x) {
+    const m = eylem + ": " + String(x.message).replace(/\d+(\.\d+)?/g, "#").slice(0, 90);
+    hatalar.set(m, (hatalar.get(m) || 0) + 1); return false;
+  }
+}
+const ileri = (sn) => { simdi += sn * 1000; };
+const rnd = (a) => a[Math.floor(Math.random() * a.length)];
+
+// kasaba ve oyuncular
+await zaman(simdi);
+const kur = (await c.query("select public.kasaba_kur($1, 'Ali') r", [AD])).rows[0].r;
+const ali = kur.jeton, kod = kur.kod;
+const ayse = (await c.query("select public.kasabaya_katil($1, 'Ayşe') r", [kod])).rows[0].r.jeton;
+const mehmet = (await c.query("select public.kasabaya_katil($1, 'Mehmet') r", [kod])).rows[0].r.jeton;
+const oyuncular = [
+  { ad: "Ali", j: ali, roller: ["ciftlik", "depo"], sonraki: simdi },
+  { ad: "Ayşe", j: ayse, roller: ["market", "restoran"], sonraki: simdi },
+  { ad: "Mehmet", j: mehmet, roller: ["eglence", "belediye"], sonraki: simdi },
+];
+for (const o of oyuncular) for (const r of o.roller) await e(o.j, "rol_al", { rol: r });
+
+const gelisimDene = async (j, d, rol) => {
+  const g = d.ayar.gelisim?.[rol]; if (!g) return;
+  const para = d.isletmeler[rol].para;
+  const anahtarlar = Object.keys(g).sort(() => Math.random() - 0.5);
+  for (const k of anahtarlar.slice(0, 2)) if (para > 1500) await e(j, "gelistir", { rol, anahtar: k });
+};
+
+async function ortak(o, d, rol) {
+  for (const g of d.ayar.gorevler?.[rol] || []) await e(o.j, "gorev_al", { rol, id: g.id });
+  const is = d.isletmeler[rol];
+  if (is.para > is.yukseltme * 1.4) await e(o.j, "yukselt", { rol });
+  await gelisimDene(o.j, d, rol);
+  // gelen siparişler
+  for (const s of d.siparisler.filter((s) => s.satici === rol && s.durum === "acik")) {
+    if ((is.stok[s.mal] || 0) >= s.miktar) await e(o.j, "siparis_kabul", { id: s.id });
+    else if (Math.random() < 0.3) await e(o.j, "siparis_reddet", { id: s.id });
+  }
+}
+
+async function ciftlik(o, d) {
+  const sv = d.isletmeler.ciftlik.seviye;
+  const isler = d.isler.filter((x) => x.rol === "ciftlik");
+  for (const x of isler.filter((x) => x.tur === "tarla" && new Date(x.bitis) <= simdi)) await e(o.j, "hasat", { id: x.id });
+  for (const x of isler.filter((x) => x.tur === "tarla" && new Date(x.bitis) > simdi)) await e(o.j, "sula", { id: x.id });
+  for (const x of isler.filter((x) => x.tur === "atolye" && new Date(x.bitis) <= simdi)) await e(o.j, "atolye_topla", { id: x.id });
+  const d2 = await durum(o.j);
+  const dolu = new Set(d2.isler.filter((x) => x.rol === "ciftlik" && x.tur === "tarla").map((x) => x.yuva));
+  const stok = d2.isletmeler.ciftlik.stok;
+  const urunler = Object.entries(d.ayar.tarla).filter(([, v]) => v.sv <= sv).map(([k]) => k).sort((a, b) => (stok[a] || 0) - (stok[b] || 0));
+  for (let y = 0; y < 3 + 2 * (sv - 1) + 2; y++) if (!dolu.has(y)) await e(o.j, "ek", { yuva: y, urun: urunler[y % urunler.length] });
+  await e(o.j, "hayvan_topla", {});
+  for (const u of ["un", "peynir", "yogurt", "tereyag"]) {
+    const a = d.ayar.atolye[u]; const girdi = Object.entries(a.girdi)[0];
+    const n = Math.min(a.parti * sv, Math.floor((stok[girdi[0]] || 0) * 0.6 / girdi[1]));
+    if (n >= 5) await e(o.j, "atolye", { urun: u, miktar: n });
+  }
+  if (d2.isletmeler.ciftlik.para > 2500) await e(o.j, "hayvan_al", { tur: rnd(["inek", "tavuk", "tavuk", "ari"]) });
+  // fazlası bölge pazarına
+  for (const m of ["bugday", "misir", "bal"]) if ((stok[m] || 0) > 250) await e(o.j, "gumruk_sat", { rol: "ciftlik", mal: m, miktar: 100, fiyat: d.ayar.mallar?.[m]?.taban });
+  await ortak(o, d2, "ciftlik");
+}
+
+async function depo(o, d) {
+  await ortak(o, d, "depo");
+  const d2 = await durum(o.j);
+  const v = d2.isletmeler.depo; const sv = v.seviye;
+  const kap = 60 + 40 * (sv - 1);
+  let hazir = d2.siparisler.filter((s) => s.durum === "hazir").sort((a, b) => a.miktar - b.miktar);
+  for (let k = 0; k < 4 && hazir.length; k++) {
+    const sec = []; let top = 0;
+    for (const s of hazir) if (top + s.miktar <= kap) { sec.push(s.id); top += s.miktar; }
+    if (!sec.length) { sec.push(hazir[0].id); say("depo:buyuk_siparis_cok_sefer"); } // kasadan büyük tek sipariş: birkaç sefer
+    if (!(await e(o.j, "gonder", { siparisler: sec }))) break;
+    hazir = hazir.filter((s) => !sec.includes(s.id));
+  }
+}
+
+async function market(o, d) {
+  const sv = d.isletmeler.market.seviye;
+  for (const x of d.isler.filter((x) => x.rol === "market" && x.tur === "atolye" && new Date(x.bitis) <= simdi)) await e(o.j, "atolye_topla", { id: x.id });
+  const stok = d.isletmeler.market.stok;
+  if ((stok.un || 0) >= 10) await e(o.j, "atolye", { urun: "ekmek", miktar: Math.min(20 * sv, Math.floor(stok.un * 0.7)) });
+  if (sv >= 2 && (stok.un || 0) >= 20 && (stok.tereyag || 0) >= 2) await e(o.j, "atolye", { urun: "simit", miktar: Math.min(20 * sv, Math.floor(stok.un * 0.3), Math.floor(stok.tereyag / 0.1)) });
+  // canlı kasa: birkaç müşteri
+  const mallar = Object.entries(stok).filter(([, n]) => n >= 2).map(([m]) => m);
+  for (let i = 0; i < 12 && mallar.length; i++) {
+    const sepet = {}; for (let k = 0; k < 3; k++) sepet[rnd(mallar)] = 1;
+    if (!(await e(o.j, "kasa", { sepet, yanlis: Math.random() < 0.1 }))) break;
+    ileri(5);
+  }
+  await ortak(o, d, "market");
+}
+
+async function restoran(o, d) {
+  const sv = d.isletmeler.restoran.seviye;
+  const stok = d.isletmeler.restoran.stok;
+  const acik = Object.entries(d.ayar.yemekler).filter(([, y]) => y.sv <= sv);
+  const yapilir = acik.filter(([, y]) => Object.entries(y.malzeme).every(([m, n]) => (stok[m] || 0) >= n * 5)).map(([k]) => k);
+  const menu = (yapilir.length ? yapilir : acik.map(([k]) => k)).slice(0, 1 + sv);
+  if (JSON.stringify(menu) !== JSON.stringify(d.isletmeler.restoran.veri.menu)) await e(o.j, "menu", { menu });
+  for (let i = 0; i < 8; i++) {
+    const tabaklar = [rnd(menu), rnd(menu), rnd(menu)].map((y) => ({ yemek: y, bahsis: Math.random() * 0.3 }));
+    const yanik = Math.random() < 0.1 ? [rnd(menu)] : [];
+    if (!(await e(o.j, "servis", { tabaklar, yanik }))) break;
+    ileri(15);
+  }
+  await ortak(o, d, "restoran");
+}
+
+async function eglence(o, d) {
+  const v = d.isletmeler.eglence.veri;
+  if (!v.mekan) await e(o.j, "mekan_sec", { mekan: "lunapark" });
+  if ((v.durum ?? 100) < 60) await e(o.j, "tamir", {});
+  const stok = d.isletmeler.eglence.stok;
+  const bufe = Object.entries(d.ayar.bufe).filter(([, b]) => Object.entries(b.malzeme).every(([m, n]) => (stok[m] || 0) >= n * 4)).map(([k]) => k);
+  for (let i = 0; i < 10; i++) {
+    const urun = bufe.length ? rnd(bufe) : "tost";
+    if (!(await e(o.j, "etkinlik", { kisi: 8, bufe: bufe.length ? 3 : 0, urun, bonus: Math.random() * 0.25 }))) break;
+    ileri(12);
+  }
+  await ortak(o, d, "eglence");
+}
+
+async function belediye(o, d) {
+  const k = d.kasaba;
+  for (let i = 0; i < 6; i++) { if (!(await e(o.j, "sikayet", {}))) break; ileri(6); }
+  if (k.nufus > k.konut_kap * 0.85) await e(o.j, "konut", {});
+  if (k.nufus > k.hizmet_kap * 0.9) await e(o.j, "hizmet", { bina: rnd(["okul", "saglik", "park"]) });
+  for (const kart of d.kartlar.filter((x) => x.secilen == null)) {
+    const en = kart.secenekler.reduce((b, s, i) => ((s.mutluluk || 0) * 50 + (s.para || 0) > (kart.secenekler[b].mutluluk || 0) * 50 + (kart.secenekler[b].para || 0) ? i : b), 0);
+    await e(o.j, "kart", { id: kart.id, secim: en });
+  }
+  if (k.mutluluk > 85 && k.vergi < 0.15) await e(o.j, "vergi", { oran: Math.round((k.vergi + 0.01) * 100) / 100 });
+  if (k.mutluluk < 70 && k.vergi > 0.08) await e(o.j, "vergi", { oran: Math.round((k.vergi - 0.01) * 100) / 100 });
+  await ortak(o, d, "belediye");
+}
+const OYNA = { ciftlik, depo, market, restoran, eglence, belediye };
+
+// ana döngü
+const gunluk = [];
+const bitis = bas + GUN * 24 * 3600_000;
+let sonGun = 0;
+while (simdi < bitis) {
+  const saat = (new Date(simdi).getUTCHours() + 3) % 24;
+  for (const o of oyuncular) {
+    if (simdi < o.sonraki) continue;
+    if (saat < 8 || saat >= 24) { o.sonraki = simdi + 30 * 60_000; continue; }
+    const d = await durum(o.j);
+    for (const r of o.roller) if (!TEMBEL.has(r)) { await OYNA[r](o, await durum(o.j)); }
+    if (Math.random() < 0.15) await e(o.j, "mesaj", { metin: rnd(["Süt lazım!", "Kamyon yola çıkıyor", "Ekmek bitti", "Harika gidiyoruz"]) });
+    o.sonraki = simdi + (60 + Math.random() * 120) * 60_000; // 1-3 saatte bir girer
+  }
+  ileri(30 * 60);
+  const gun = Math.floor((simdi - bas) / 86_400_000);
+  if (gun > sonGun) {
+    sonGun = gun;
+    const d = await durum(ali);
+    const k = d.kasaba;
+    gunluk.push({ gun, nufus: k.nufus, mutluluk: Math.round(k.mutluluk), gida: k.gosterge.ihtiyac, eg: k.gosterge.eglence, hz: k.gosterge.hizmet,
+      kasa: k.kasa, olay: k.olay?.ad ? k.olay.ad + ":" + (k.olay.sonuc || "sürüyor") : "", hava: k.hava,
+      hafta: (k.hafta?.no || 0) + (k.hafta?.tamam ? "✓" : ""), roller: Object.entries(d.isletmeler).map(([r, v]) => `${r.slice(0, 4)}:${v.seviye}:${v.para}`).join(" "),
+      ms_max: Math.max(...sureler.splice(0)) });
+    console.log(JSON.stringify(gunluk.at(-1)));
+  }
+}
+console.log("\nEN SIK HATALAR:");
+for (const [m, n] of [...hatalar].sort((a, b) => b[1] - a[1]).slice(0, 40)) console.log(n, m);
+console.log("\nBAŞARILI EYLEMLER:", JSON.stringify(Object.fromEntries([...sayac].sort())));
+await c.end();

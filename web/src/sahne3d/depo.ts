@@ -103,7 +103,8 @@ export async function depoKur(s: Sahne3D, c0: Ctx, uyar: (m: string) => void): P
       p.yuklendi = false; kasayiCiz(); return;
     }
     if (bosKamyon() < 1) return uyar("Tüm kamyonlar yolda.");
-    if (yuk() + p.s.miktar > kapasite()) return uyar(`Kamyon kasası ${kapasite()} adet alır, bu sandık sığmaz.`);
+    if (yuk() > 0 && yuk() + p.s.miktar > kapasite()) return uyar(`Kamyon kasası ${kapasite()} adet alır, bu sandık sığmaz.`);
+    if (p.s.miktar > kapasite()) uyar(`Büyük sipariş: kamyon ${Math.ceil(p.s.miktar / kapasite())} sefer yapacak, süre uzar.`);
     if (aktifKamyon < 0) aktifKamyon = 0;
     p.yuklendi = true; yukleniyor.push(p.s.id);
     const hedef = kamyonlar[aktifKamyon];

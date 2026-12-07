@@ -70,6 +70,8 @@ export function App() {
       saatAyarla(yeni.simdi);
       setD(yeni);
       bildirimKontrol(yeni);
+      // uzun aradan sonra kasaba parça parça yetişir: bitene kadar 3 sn'de bir sor
+      if (yeni.kasaba.yetisiyor) window.setTimeout(() => void yukle(), 3000);
     } catch (err: any) {
       if (/Oturum bulunamadı/.test(err.message)) { jetonSil(); setJeton(null); setD(null); }
       else goster(err.message, "hata");
@@ -157,6 +159,7 @@ export function App() {
       </header>
 
       <OlayBandi d={d} />
+      {d.kasaba.yetisiyor && <div class="olay-bandi">⏳ Sen yokken geçen zaman yetiştiriliyor, birkaç saniyede tamamlanır…</div>}
       <main>
         <Egitim key={aktifSekme} ekran={aktifSekme} />
         {aktifSekme === "kasaba" && <KasabaEkrani c={c} />}

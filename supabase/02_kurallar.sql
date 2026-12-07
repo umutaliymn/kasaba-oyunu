@@ -26,7 +26,7 @@ select '{
   "npc_nakliye_dk": 30,
   "otomatik_kabul_dk": 60,
   "npc_verim": 0.6,
-  "npc_devral_saat": 48,
+  "npc_devral_saat": 8,
   "konut_kisi": 70,
   "konut_maliyet": 900,
   "konut_artis": 1.12,
@@ -35,7 +35,7 @@ select '{
   "hizmet_bakim": 6,
   "yukseltme_taban": 1500,
   "yukseltme_artis": 1.7,
-  "max_seviye": 5,
+  "max_seviye": 5, "seviye_nufus": [0, 0, 70, 110, 160, 220],
   "mutluluk_agirlik": {"I": 35, "F": 15, "H": 25, "E": 25},
   "gida_kapisi": 0.7,
   "gorevler": {
@@ -127,7 +127,7 @@ select '{
     "lunapark": {"ad": "Lunapark", "kapasite": 80, "bilet": 32, "yipranma": 2.5}
   },
   "eglence_sv": [0, 1, 1.8, 3, 4.8, 7.5],
-  "eglence_cevre": 35,
+  "eglence_cevre": 20,
   "gelisim": {
     "restoran": {
       "istasyon": {"ad": "Ocak", "taban": 60, "artis": 1.16, "max": 60},
@@ -331,6 +331,15 @@ $$;
 -- Yollardaki gecikme: kar yağışı ve kamyoncu grevi
 create or replace function oyun.yol_carpan(p_k oyun.kasabalar) returns numeric language sql stable as $$
   select (case when p_k.hava = 'kar' then 1.3 else 1 end) * (case when oyun.olay_var(p_k, 'grev') then 1.8 else 1 end)
+$$;
+
+-- Eğlence canlı etkinlik günlük sınırı: mekan kapasitesi ama kasabanın nüfusu ve çevreden gelenlerle sınırlı
+create or replace function oyun.eglence_canli_kap(p_k oyun.kasabalar) returns int language sql stable as $$
+  select floor(least(
+    (oyun.aj('mekanlar', coalesce(i.veri->>'mekan', 'sinema'), 'kapasite') #>> '{}')::numeric * (oyun.aj('eglence_sv')->>i.seviye)::numeric
+      * (1 + 0.1 * coalesce((i.veri->'gelisim'->>'koltuk')::int, 0)),
+    (20 + 0.25 * p_k.nufus + 10 * i.seviye) * (1 + 0.1 * coalesce((i.veri->'gelisim'->>'koltuk')::int, 0))))::int
+  from oyun.isletmeler i where i.kasaba_id = p_k.id and i.rol = 'eglence'
 $$;
 
 -- Kriz olayı başlat: herkesin birlikte çözeceği bir ortak hedefle
@@ -573,7 +582,8 @@ begin
       update oyun.isletmeler set veri = jsonb_set(veri, '{durum}', '100') where kasaba_id = p_k.id and rol = 'eglence';
     end if;
     -- Para iyice birikince işletmesini büyütür (temkinli: maliyetin 3 katı kasada olmalı)
-    if r.seviye < oyun.a('max_seviye') and r.para > 1.6 * oyun.yukseltme_maliyet(r.seviye) then
+    if r.seviye < oyun.a('max_seviye') and r.para > 1.6 * oyun.yukseltme_maliyet(r.seviye)
+       and p_k.nufus >= (oyun.aj('seviye_nufus')->>(r.seviye + 1))::numeric then
       perform oyun.para(p_k.id, r.rol, -oyun.yukseltme_maliyet(r.seviye));
       update oyun.isletmeler set seviye = seviye + 1, yatirim = yatirim + oyun.yukseltme_maliyet(r.seviye) where kasaba_id = p_k.id and rol = r.rol;
       perform oyun.akis_ekle(p_k.id, r.rol, format('%s %s. seviyeye büyüdü.', oyun.rol_ad(r.rol), r.seviye + 1), p_zaman);
@@ -601,14 +611,14 @@ begin
   if not oyun.aktif(p_k.id, 'ciftlik', p_zaman) then
     -- kasaba büyüdükçe NPC çiftçi de ekip dikimi artırır (en az seviyesi kadar, ~60 kişi başına bir ölçek)
     v_olcek := greatest(oyun.seviye(p_k.id, 'ciftlik'), p_k.nufus / 60.0);
-    for r in select * from (values ('bugday', 460), ('misir', 50), ('domates', 80), ('patates', 60), ('sut', 400), ('yumurta', 100), ('bal', 35)) t(mal, gunluk) loop
+    for r in select * from (values ('bugday', 460), ('misir', 50), ('domates', 80), ('patates', 60), ('sut', 400), ('yumurta', 100), ('bal', 12)) t(mal, gunluk) loop
       v := r.gunluk * v_olcek * v_verim * p_f
            * (case when r.mal in ('bugday', 'misir', 'domates', 'patates') then (case when oyun.olay_var(p_k, 'kuraklik') then 0.6 when p_k.hava = 'yagmur' then 1.1 else 1 end) else 1 end);
       perform oyun.stok_ekle(p_k.id, 'ciftlik', r.mal, v);
       perform oyun.sayac(p_k.id, 'uretim_' || r.mal, v);
       perform oyun.para(p_k.id, 'ciftlik', -v * oyun.taban(r.mal) * oyun.a('yem_orani'));
     end loop;
-    for r in select * from (values ('peynir', 'sut', 3, 30), ('yogurt', 'sut', 2, 70), ('tereyag', 'sut', 5, 15), ('un', 'bugday', 2, 220)) t(urun, girdi, oran, gunluk) loop
+    for r in select * from (values ('peynir', 'sut', 3, 30), ('yogurt', 'sut', 2, 70), ('tereyag', 'sut', 5, 15), ('un', 'bugday', 2, 180)) t(urun, girdi, oran, gunluk) loop
       v := least(oyun.stok(p_k.id, 'ciftlik', r.girdi) / r.oran * 0.3, r.gunluk * v_olcek * v_verim * p_f);
       if v > 0 then perform oyun.stok_ekle(p_k.id, 'ciftlik', r.girdi, -v * r.oran); perform oyun.stok_ekle(p_k.id, 'ciftlik', r.urun, v); end if;
     end loop;
@@ -688,7 +698,7 @@ begin
   end loop;
 end $$;
 
-create or replace function oyun.npc_kurallari(p_rol text, p_nufus numeric) returns jsonb language sql stable as $$
+create or replace function oyun.npc_kurallari_ham(p_rol text, p_nufus numeric) returns jsonb language sql stable as $$
   select case p_rol
     -- Market: halkın sepetindeki her malı (ekmek ve simit hariç, onları kendi fırını yapar) ve fırın için unu ister
     when 'market' then (
@@ -713,10 +723,18 @@ create or replace function oyun.npc_kurallari(p_rol text, p_nufus numeric) retur
     else '[]'::jsonb end
 $$;
 
+-- Önerilen (otomatik) kurallar: Restoran ve Eğlence'nin sabit listesi kasaba büyüdükçe ölçeklenir
+create or replace function oyun.npc_kurallari(p_rol text, p_nufus numeric) returns jsonb language sql stable as $$
+  select case when p_rol = 'market' then oyun.npc_kurallari_ham(p_rol, p_nufus)
+    else coalesce((select jsonb_agg(x || jsonb_build_object('esik', ceil((x->>'esik')::numeric * greatest(1, p_nufus / 60.0)),
+                                                          'miktar', ceil((x->>'miktar')::numeric * greatest(1, p_nufus / 60.0))))
+                   from jsonb_array_elements(oyun.npc_kurallari_ham(p_rol, p_nufus)) x), '[]'::jsonb) end
+$$;
+
 create or replace function oyun.otomatik_siparis(p_k oyun.kasabalar, p_rol text, p_veri jsonb, p_zaman timestamptz, p_npc boolean) returns void language plpgsql as $$
 declare kural jsonb; v_kurallar jsonb; v_yolda numeric; v_mal text; v_satici text;
 begin
-  v_kurallar := case when p_npc then oyun.npc_kurallari(p_rol, p_k.nufus) else coalesce(p_veri->'kurallar', '[]'::jsonb) end;
+  v_kurallar := case when p_npc or coalesce((p_veri->>'kural_oto')::boolean, false) then oyun.npc_kurallari(p_rol, p_k.nufus) else coalesce(p_veri->'kurallar', '[]'::jsonb) end;
   for kural in select * from jsonb_array_elements(v_kurallar) loop
     v_mal := kural->>'mal'; v_satici := kural->>'satici';
     -- yakın zamanda "yok" dendiyse: 1 saat bekler, sonra müdür başka tedarikçiye (çoğunlukla Depo'ya) yönelir
@@ -811,7 +829,7 @@ begin
               * (1 + 0.1 * coalesce((v_veri->'gelisim'->>'koltuk')::int, 0));
   v_carpan := coalesce((v_veri->>'bilet')::numeric, 1);
   -- çevre kasabalardan gelenler: kasaba küçükken de mekan dolsun (seviyeyle artar)
-  v_eg_ziyaret := least(v_eg_kap * f, ((k.nufus * 0.25 * (k.mutluluk / 60) + oyun.a('eglence_cevre') * v_sv * (1 + 0.15 * coalesce((v_veri->'gelisim'->>'reklam')::int, 0))) * greatest(0.2, 1.6 - v_carpan * 0.6)
+  v_eg_ziyaret := least(v_eg_kap * f, ((k.nufus * 0.25 * (k.mutluluk / 60) + oyun.a('eglence_cevre') * v_sv * (1 + 0.1 * coalesce((v_veri->'gelisim'->>'reklam')::int, 0))) * greatest(0.2, 1.6 - v_carpan * 0.6)
                   + k.nufus * 0.08) * f);
   -- bayramda herkes eğlenceye çıkar (kapasite yine sınır)
   if (k.hafta->>'bayram_bitis')::timestamptz > p_zaman then v_eg_ziyaret := least(v_eg_kap * f, v_eg_ziyaret * 1.4); end if;
@@ -1018,7 +1036,9 @@ begin
   update oyun.kasabalar set hava = (select h.key from jsonb_each_text(oyun.aj('hava_olasilik')) h
       order by -ln(random()) / greatest((h.value)::numeric, 0.001) limit 1) where id = k.id;
   select * into k from oyun.kasabalar where id = p_kid;
-  if k.gun >= 3 and coalesce((k.olay->>'bitti')::boolean, true) and random() < oyun.a('olay_olasilik') then
+  -- kriz uzun süre gelmediyse ihtimal artar (her sakin gün +%10)
+  if k.gun >= 3 and coalesce((k.olay->>'bitti')::boolean, true)
+     and random() < oyun.a('olay_olasilik') + 0.1 * greatest(0, extract(epoch from (p_zaman - coalesce((k.olay->>'bitis')::timestamptz, p_zaman))) / extract(epoch from oyun.sure(k, 1440)) - 1) then
     perform oyun.olay_baslat(k.id, p_zaman);
   end if;
 
@@ -1057,16 +1077,20 @@ end $$;
 create or replace function oyun.ilerlet(p_kid uuid) returns void language plpgsql as $$
 declare
   k oyun.kasabalar; v_simdi timestamptz := oyun.simdi(); v_t timestamptz; v_dk numeric; v_hedef timestamptz;
-  v_gun_uzunluk interval; v_bolge_yenileme timestamptz; v_kisa interval; v_uzun interval;
+  v_gun_uzunluk interval; v_bolge_yenileme timestamptz; v_kisa interval; v_uzun interval; v_bas timestamptz := clock_timestamp();
 begin
   select * into k from oyun.kasabalar where id = p_kid for update;
   v_kisa := oyun.sure(k, oyun.a('adim_dk'));
   v_uzun := oyun.sure(k, oyun.a('adim_dk') * 3);
   v_gun_uzunluk := oyun.sure(k, 1440);
   v_t := greatest(k.son_tick, v_simdi - oyun.sure(k, oyun.a('max_adim') * oyun.a('adim_dk')));
-  -- Uzun aradan sonra hız için 30 dakikalık, son 6 saatte 10 dakikalık adımlar
+  -- Uzun aradan sonra hız için 60 dakikalık, son 6 saatte 30, son saatte 10 dakikalık adımlar (Supabase 3 sn sınırı)
   while v_t + v_kisa <= v_simdi loop
-    if v_simdi - v_t > oyun.sure(k, 360) then v_t := v_t + v_uzun; v_dk := oyun.a('adim_dk') * 3;
+    -- Supabase'in 3 sn sınırı: bir çağrıda en fazla ~1,2 sn yetiştir, kalanı sonraki yoklamada (15 sn) devam eder
+    exit when clock_timestamp() - v_bas > interval '1200 milliseconds';
+    if v_simdi - v_t > oyun.sure(k, 1440) then v_t := v_t + v_uzun * 4; v_dk := oyun.a('adim_dk') * 12;
+    elsif v_simdi - v_t > oyun.sure(k, 360) then v_t := v_t + v_uzun * 2; v_dk := oyun.a('adim_dk') * 6;
+    elsif v_simdi - v_t > oyun.sure(k, 60) then v_t := v_t + v_uzun; v_dk := oyun.a('adim_dk') * 3;
     else v_t := v_t + v_kisa; v_dk := oyun.a('adim_dk'); end if;
     select son_yenileme into v_bolge_yenileme from oyun.bolgeler where bolge = 'ic-anadolu' for update;
     if v_bolge_yenileme <= v_t - interval '3 hours' then perform oyun.bot_ilanlari_yenile('ic-anadolu', v_t); end if;

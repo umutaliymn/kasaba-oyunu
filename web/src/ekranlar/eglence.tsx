@@ -30,7 +30,7 @@ export function Eglence({ c }: { c: Ctx }) {
     );
   }
   const m = mekanlar[i.veri.mekan];
-  const kapasite = Math.floor(m.kapasite * d.ayar.eglence_sv[i.seviye]);
+  const kapasite = d.ayar.eglence_canli ?? Math.floor(m.kapasite * d.ayar.eglence_sv[i.seviye]);
   const canli = d.kasaba.gunluk?.canli_ziyaretci ?? 0;
   const durum = i.veri.durum ?? 100;
   const bilet = i.veri.bilet ?? 1;

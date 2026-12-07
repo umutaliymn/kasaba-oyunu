@@ -143,7 +143,9 @@ export function GelenSiparisler({ c, rol }: { c: Ctx; rol: Rol }) {
 
 export function Kurallar({ c, rol }: { c: Ctx; rol: Rol }) {
   const i = c.d.isletmeler[rol];
-  const [kurallar, setKurallar] = useState<any[]>(i.veri.kurallar ?? []);
+  const oto: boolean = !!i.veri.kural_oto;
+  const otoListe: any[] = c.d.ayar.oto_kurallar?.[rol] ?? [];
+  const [kurallar, setKurallar] = useState<any[]>(oto ? otoListe : i.veri.kurallar ?? []);
   const [degisti, setDegisti] = useState(false);
   const limit = 8 + 2 * i.seviye;
   const guncelle = (n: number, alan: string, deger: any) => {
@@ -158,6 +160,15 @@ export function Kurallar({ c, rol }: { c: Ctx; rol: Rol }) {
   return (
     <Kutu baslik="🤖 Vardiya müdürü (otomatik sipariş)">
       <p class="soluk kucuk-yazi">Stok eşiğin altına inince müdür kendiliğinden sipariş verir. Sen yokken işler yürür.</p>
+      {oto ? (
+        <>
+          <p class="kucuk-yazi">🧮 <b>Otomatik:</b> müdür miktarları kasabanın nüfusuna göre kendisi ayarlıyor.</p>
+          <ul class="kucuk-yazi soluk">
+            {otoListe.map((k) => <li key={k.mal}>{mal(k.mal)} {k.esik} altına inince {k.miktar} adet ({ROL_KISA[k.satici as Rol]})</li>)}
+          </ul>
+          <button class="kucuk ikincil" onClick={() => c.e("kurallar", { rol, kurallar: otoListe }, "Artık kuralları sen ayarlıyorsun")}>✏️ Elle ayarla</button>
+        </>
+      ) : <>
       {kurallar.map((k, n) => (
         <div key={n} class="kural">
           <select value={k.mal} onChange={(e) => guncelle(n, "mal", (e.target as HTMLSelectElement).value)}>
@@ -177,7 +188,9 @@ export function Kurallar({ c, rol }: { c: Ctx; rol: Rol }) {
         {kurallar.length < limit && <button class="kucuk ikincil" onClick={() => { setKurallar([...kurallar, { mal: IHTIYAC[rol][0], esik: 20, miktar: 40, satici: SATICILAR[rol].find((r) => SATAR[r]?.includes(IHTIYAC[rol][0])) }]); setDegisti(true); }}>+ Kural ekle</button>}
         {degisti && <button class="kucuk" onClick={async () => { if (await c.e("kurallar", { rol, kurallar }, "Kurallar kaydedildi")) setDegisti(false); }}>Kaydet</button>}
       </div>
-      <small class="soluk">{kurallar.length}/{limit} kural</small>
+      <small class="soluk">{kurallar.length}/{limit} kural · </small>
+      <button class="kucuk ikincil" onClick={() => c.e("kurallar", { rol, oto: true }, "Müdür nüfusa göre kendisi ayarlayacak")}>🧮 Otomatiğe dön</button>
+      </>}
     </Kutu>
   );
 }
@@ -188,9 +201,13 @@ export function Yukselt({ c, rol, aciklama }: { c: Ctx; rol: Rol; aciklama: stri
     <Kutu baslik={`⬆️ Seviye ${i.seviye}`}>
       <p class="soluk">{aciklama}</p>
       {i.yukseltme ? (
-        <button class="ana" disabled={i.para < i.yukseltme} onClick={() => c.e("yukselt", { rol }, "Seviye atladın!")}>
-          {i.seviye + 1}. seviyeye çık ({tl(i.yukseltme)})
-        </button>
+        (i.yukseltme_nufus ?? 0) > c.d.kasaba.nufus ? (
+          <p class="kucuk-yazi">👥 Kasaba <b>{i.yukseltme_nufus}</b> kişiye ulaşınca {i.seviye + 1}. seviye açılır (şu an {c.d.kasaba.nufus}). Kasaba birlikte büyüdükçe herkes büyür.</p>
+        ) : (
+          <button class="ana" disabled={i.para < i.yukseltme} onClick={() => c.e("yukselt", { rol }, "Seviye atladın!")}>
+            {i.seviye + 1}. seviyeye çık ({tl(i.yukseltme)})
+          </button>
+        )
       ) : <p>En üst seviyedesin.</p>}
     </Kutu>
   );
