@@ -218,3 +218,81 @@ label > input, label > select, label > .adet { margin-top: 4px; }
 .eglence-oyun .servis-son { background: rgba(231,238,251,0.97); color: var(--yazi); }
 .eglence-oyun.sinema .servis-son { background: rgba(45,42,62,0.97); color: #f4efe4; }
 @keyframes don { to { transform: rotate(360deg); } }
+
+/* ---------- Market kasa mini oyunu */
+.market-oyun { background: #e8f2e4; }
+.kasa-sira { display: flex; gap: 6px; min-height: 46px; align-items: center; padding: 0 4px 8px; }
+.sira-kisi { position: relative; font-size: 1.7rem; width: 42px; text-align: center; }
+.sira-kisi .sabir { position: absolute; left: 4px; bottom: -2px; height: 3px; border-radius: 2px; max-width: 34px; }
+.kasa { background: white; border-radius: 14px; padding: 12px; min-height: 250px; box-shadow: 0 1px 3px rgba(0,0,0,0.12); }
+.kasa-musteri { display: flex; align-items: center; gap: 10px; }
+.kasa-yuz { font-size: 2.6rem; }
+.balon-yazi { background: #f4efe4; border-radius: 12px; padding: 6px 10px; font-weight: 600; font-size: 0.9rem; }
+.bant { display: flex; flex-wrap: wrap; gap: 8px; margin: 12px 0; padding: 10px; background: repeating-linear-gradient(90deg, #3a3f44 0 18px, #33373b 18px 36px); border-radius: 10px; min-height: 76px; }
+.bant-urun { width: 60px; height: 60px; background: #fffdf8; color: var(--yazi); padding: 2px; display: flex; flex-direction: column; align-items: center; justify-content: center; border-radius: 10px; }
+.bant-urun span { font-size: 1.6rem; line-height: 1; }
+.bant-urun small { font-size: 0.65rem; }
+.bant-urun.okundu { opacity: 0.35; transform: scale(0.85); }
+.ekran { background: #13261a; color: #7dff9b; font-family: ui-monospace, monospace; padding: 8px 12px; border-radius: 8px; display: flex; justify-content: space-between; }
+.ekran.bip { background: #1f4a2c; }
+.para-ustu { margin-top: 10px; text-align: center; }
+.para-ustu .dugmeler { justify-content: center; }
+.para-ustu button { min-width: 90px; }
+.kasa-bos { text-align: center; padding: 80px 0; }
+.raflar-mini { display: flex; flex-wrap: wrap; gap: 10px; margin-top: 10px; font-weight: 600; font-size: 0.9rem; }
+.raflar-mini .az { color: var(--kirmizi); }
+.market-oyun .servis-son { background: rgba(232,242,228,0.97); }
+
+/* ---------- Çiftlik */
+.tarla-izgara { display: grid; grid-template-columns: repeat(auto-fill, minmax(140px, 1fr)); gap: 8px; }
+.parsel {
+  position: relative; min-height: 112px; border-radius: 12px; padding: 8px; color: #fff8e6; overflow: hidden;
+  background: repeating-linear-gradient(0deg, #8a5a33 0 9px, #7a4e2b 9px 18px); display: flex; flex-direction: column; justify-content: space-between; align-items: center;
+}
+.parsel.bos { background: repeating-linear-gradient(0deg, #9b6a40 0 9px, #8c5e37 9px 18px); }
+.parsel.susuz { background: repeating-linear-gradient(0deg, #b48a5e 0 9px, #a57d52 9px 18px); }
+.parsel.olgun { box-shadow: 0 0 0 3px #f2c14e; animation: nabiz 1s infinite; }
+.parsel small { font-weight: 600; text-shadow: 0 1px 2px rgba(0,0,0,0.4); }
+.tohumlar { display: flex; gap: 6px; }
+.tohumlar button { background: #fffdf8; color: var(--yazi); }
+.filizler { display: grid; grid-template-columns: repeat(3, 1fr); gap: 2px 10px; font-size: 1.3rem; }
+.filizler span { display: inline-block; transition: transform 1s; }
+.balon-mini { position: absolute; top: 6px; right: 6px; background: white; border-radius: 50%; width: 30px; height: 30px; display: flex; align-items: center; justify-content: center; animation: zipla 0.9s infinite; }
+.parsel-ilerleme { position: absolute; left: 0; bottom: 0; height: 4px; background: #9ccc65; }
+.agil {
+  position: relative; display: block; width: 100%; height: 160px; padding: 0; margin-bottom: 6px;
+  background: #a6d17a; border: 6px solid #9a6b3f; border-radius: 12px;
+}
+.agil:disabled { opacity: 1; }
+.hayvan { position: absolute; font-size: 1.6rem; animation: otla 3s ease-in-out infinite; }
+.urun-balon { position: absolute; top: -16px; left: 50%; transform: translateX(-50%); font-size: 0.9rem; font-style: normal; background: white; border-radius: 50%; padding: 1px 3px; }
+@keyframes zipla { 50% { transform: translateY(-4px); } }
+@keyframes otla { 50% { transform: translateX(8px); } }
+
+/* ---------- Depo yükleme */
+.sandiklar { display: grid; grid-template-columns: repeat(auto-fill, minmax(104px, 1fr)); gap: 8px; }
+.sandik {
+  background: #c8955a; color: #3b2814; border-radius: 6px; padding: 8px 6px; display: flex; flex-direction: column; gap: 2px; align-items: center;
+  box-shadow: inset 0 0 0 3px #a87742, inset 0 -6px 0 #a87742; font-weight: 600;
+}
+.sandik-mal { font-size: 1.15rem; }
+.sandik small { font-size: 0.7rem; }
+.sandik.yuklu { background: #6aa36f; box-shadow: inset 0 0 0 3px #4d8752; color: white; }
+.sandik.acil { outline: 2px dashed var(--kirmizi); }
+.sandik.sigmaz { opacity: 0.45; }
+.kasa-kamyon { display: flex; align-items: center; gap: 4px; margin-top: 12px; }
+.kamyon-burun { font-size: 2rem; transform: scaleX(-1); }
+.kamyon-kasa { flex: 1; display: grid; grid-template-columns: repeat(10, 1fr); gap: 2px; background: #5b6770; padding: 4px; border-radius: 6px; }
+.kamyon-kasa i { height: 22px; background: #2f3539; border-radius: 3px; }
+.kamyon-kasa i.dolu { background: #c8955a; }
+.kamyon-kasa i.yarim { background: #8f6a44; }
+
+/* ---------- Belediye haritası */
+.harita { display: grid; gap: 5px; padding: 6px; background: #a9a39a; border-radius: 12px; }
+.arsa { aspect-ratio: 1; padding: 0; background: #9ccc65; border-radius: 6px; font-size: 1.5rem; position: relative; color: inherit; }
+.arsa.yapili { background: #e8e0cf; }
+.arsa.secili { box-shadow: 0 0 0 3px var(--sari); background: #c5e1a5; }
+.arsa.sikayetli { animation: nabiz 0.8s infinite; }
+.sikayet-balon { position: absolute; top: -8px; right: -6px; background: white; border-radius: 50%; width: 28px; height: 28px; font-size: 1rem; display: flex; align-items: center; justify-content: center; box-shadow: 0 1px 4px rgba(0,0,0,0.3); z-index: 1; animation: zipla 0.9s infinite; }
+.insa-menu { display: flex; flex-direction: column; gap: 6px; margin-top: 10px; }
+.insa-menu button { text-align: left; }

@@ -24,37 +24,57 @@ export function Ciftlik({ c }: { c: Ctx }) {
       <GelenSiparisler c={c} rol="ciftlik" />
 
       <Kutu baslik={`🌱 Tarlalar (${tarlaSayi})`}>
-        <div class="tarlalar">
-          {tarlalar.map((t, n) => (
-            <div key={n} class={"tarla" + (t ? (hazirMi(t.bitis) ? " hazir" : " buyuyor") : "")}>
-              {!t ? (
-                <>
-                  <small class="soluk">Boş tarla</small>
+        <div class="tarla-izgara">
+          {tarlalar.map((t, n) => {
+            if (!t) return (
+              <div key={n} class="parsel bos">
+                <small>Sürülmüş toprak</small>
+                <div class="tohumlar">
                   {Object.entries(d.ayar.tarla).map(([urun, cfg]: [string, any]) => (
-                    <button key={urun} class="kucuk" onClick={() => e("ek", { yuva: n, urun }, "Ekildi")}>
-                      {MAL_EMOJI[urun as Mal]} Ek ({tl(cfg.tohum)})
+                    <button key={urun} class="kucuk" disabled={i.para < cfg.tohum} onClick={() => e("ek", { yuva: n, urun }, "Ekildi 🌱")}>
+                      {MAL_EMOJI[urun as Mal]} {tl(cfg.tohum)}
                     </button>
                   ))}
-                </>
-              ) : hazirMi(t.bitis) ? (
-                <button class="ana" onClick={() => e("hasat", { id: t.id }, `${Math.floor(t.miktar)} ${MAL_EMOJI[t.mal as Mal]} toplandı`)}>
-                  {MAL_EMOJI[t.mal as Mal]} Hasat et ({Math.floor(t.miktar)})
-                </button>
-              ) : (
-                <>
-                  <div class="buyuk-emoji">{MAL_EMOJI[t.mal as Mal]}</div>
-                  <small>{kalanYazi(t.bitis)}</small>
-                </>
-              )}
-            </div>
-          ))}
+                </div>
+              </div>
+            );
+            const toplam = (d.ayar.tarla[t.mal]?.dk ?? 120) * 60000 / d.kasaba.hiz;
+            const kalan = new Date(t.bitis).getTime() - simdi();
+            const ilerleme = Math.max(0, Math.min(1, 1 - kalan / toplam));
+            const sulama = t.sulama ?? 0;
+            const susadi = kalan > 0 && sulama < 2 && ilerleme >= 0.25 + sulama * 0.5;
+            const olgun = hazirMi(t.bitis);
+            const evre = olgun ? (t.mal === "bugday" ? "🌾" : MAL_EMOJI[t.mal as Mal]) : ilerleme < 0.33 ? "🌱" : "🌿";
+            return (
+              <button key={n} class={"parsel" + (olgun ? " olgun" : susadi ? " susuz" : "")}
+                onClick={() => olgun ? e("hasat", { id: t.id }, `${Math.floor(t.miktar)} ${MAL_EMOJI[t.mal as Mal]} toplandı`)
+                  : susadi ? e("sula", { id: t.id }, "Sulandı 💧 daha hızlı büyüyecek") : undefined}>
+                <div class="filizler">{Array.from({ length: 6 }, (_, k) => <span key={k} style={{ transform: `scale(${olgun ? 1 : 0.5 + ilerleme * 0.5})` }}>{evre}</span>)}</div>
+                {susadi && <span class="balon-mini">💧</span>}
+                {olgun && <span class="balon-mini">✋</span>}
+                {!olgun && <i class="parsel-ilerleme" style={{ width: `${ilerleme * 100}%` }} />}
+                <small>{olgun ? `Hasat et (${Math.floor(t.miktar)})` : susadi ? "Susadı, sula!" : kalanYazi(t.bitis)}</small>
+              </button>
+            );
+          })}
         </div>
         <p class="soluk kucuk-yazi">
+          Toprak kuruyunca 💧 çıkar: sularsan kalan süre %25 kısalır, ürün %5 artar (ekim başına 2 kez).{" "}
           {Object.entries(d.ayar.tarla).map(([u, cfg]: [string, any]) => `${mal(u as Mal)}: ${cfg.dk / 60} saatte ${cfg.verim} adet`).join(" · ")}
         </p>
       </Kutu>
 
-      <Kutu baslik="🐄 Hayvanlar">
+      <Kutu baslik="🐄 Ahır ve kümes">
+        <button class="agil" disabled={birikmis("tavuk") + birikmis("inek") < 1} onClick={() => e("hayvan_topla", {}, `Toplandı: ${birikmis("tavuk")} 🥚 ${birikmis("inek")} 🥛`)}>
+          {Object.entries(d.ayar.hayvan).flatMap(([tur]) => Array.from({ length: Math.min(hayvan[tur] ?? 0, 12) }, (_, k) => (
+            <span key={tur + k} class="hayvan" style={{ animationDelay: `${(k * 0.7) % 3}s`, left: `${8 + ((k * 37 + (tur === "inek" ? 13 : 0)) % 80)}%`, top: `${tur === "inek" ? 18 + (k % 2) * 30 : 55 + (k % 3) * 12}%` }}>
+              {tur === "tavuk" ? "🐔" : "🐄"}
+              {birikmis(tur) > 0 && <i class="urun-balon">{tur === "tavuk" ? "🥚" : "🥛"}</i>}
+            </span>
+          )))}
+          {(hayvan.tavuk ?? 0) + (hayvan.inek ?? 0) === 0 && <small class="soluk">Ağıl boş, hayvan al.</small>}
+        </button>
+        <small class="soluk">{birikmis("tavuk") + birikmis("inek") > 0 ? `Ağıla dokun, ${birikmis("tavuk")} 🥚 ve ${birikmis("inek")} 🥛 topla.` : "Hayvanlar ürün veriyor…"} Ürün en fazla {d.ayar.birikim_saat} saat birikir. Yem maliyeti toplarken düşülür.</small>
         {Object.entries(d.ayar.hayvan).map(([tur, cfg]: [string, any]) => (
           <div key={tur} class="satir">
             <span>{tur === "tavuk" ? "🐔" : "🐄"} {hayvan[tur] ?? 0} {tur} <small class="soluk">· saatte {(hayvan[tur] ?? 0) * cfg.saatlik} {MAL_EMOJI[cfg.urun as Mal]}</small></span>
@@ -63,10 +83,6 @@ export function Ciftlik({ c }: { c: Ctx }) {
             </button>
           </div>
         ))}
-        <button class="ana" disabled={birikmis("tavuk") + birikmis("inek") < 1} onClick={() => e("hayvan_topla", {}, "Toplandı")}>
-          Topla: {birikmis("tavuk")} 🥚 {birikmis("inek")} 🥛
-        </button>
-        <small class="soluk">Ürün en fazla {d.ayar.birikim_saat} saat birikir, sonra hayvanlar bekler. Yem maliyeti toplarken düşülür.</small>
       </Kutu>
 
       <Kutu baslik="🧺 Pazar tezgahı">

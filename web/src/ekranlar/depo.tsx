@@ -1,6 +1,6 @@
 import { useState } from "preact/hooks";
 import type { Ctx } from "../app";
-import { Kutu, ROL_EMOJI, ROL_KISA, Stok, TABAN, kalanYazi, mal, oncekiZaman, simdi, tl, useSaniye } from "../ui";
+import { Kutu, MAL_EMOJI, ROL_EMOJI, ROL_KISA, Stok, TABAN, kalanYazi, mal, oncekiZaman, simdi, tl, useSaniye } from "../ui";
 import { GelenSiparisler, Kurallar, Yukselt } from "./siparisler";
 
 export function Depo({ c }: { c: Ctx }) {
@@ -15,6 +15,10 @@ export function Depo({ c }: { c: Ctx }) {
   const bos = d.ayar.kamyon_sayi - kamyonlar.length;
   const yuk = hazir.filter((s) => secili.includes(s.id)).reduce((t, s) => t + s.miktar, 0);
   const kazanc = hazir.filter((s) => secili.includes(s.id)).reduce((t, s) => t + s.miktar * TABAN[s.mal] * (s.kaynak === "kasaba" ? d.ayar.depo_ucret : 0.08), 0);
+  const tamDolu = yuk >= 0.8 * kap && yuk <= kap;
+  const prim = yuk * 1.2 * (d.ayar.tam_sefer_bonus ?? 0.3);
+  const seciliSip = hazir.filter((s) => secili.includes(s.id));
+  const duraklar = [...new Set([...seciliSip.map((s) => (s.kaynak === "kasaba" ? ROL_KISA[s.satici!] : "Gümrük kapısı")), ...seciliSip.map((s) => ROL_KISA[s.alici])])];
   const sec = (id: number) => setSecili(secili.includes(id) ? secili.filter((x) => x !== id) : [...secili, id]);
 
   return (
@@ -28,26 +32,36 @@ export function Depo({ c }: { c: Ctx }) {
         <small class="soluk">Kamyon kapasitesi {kap} adet · Bir sefer {d.ayar.kamyon_dk} dk (+5 dk her ek durak)</small>
       </Kutu>
 
-      <Kutu baslik={`📦 Taşınmayı bekleyenler (${hazir.length})`}>
-        {hazir.length === 0 && <p class="soluk">Şu an taşınacak sipariş yok.</p>}
-        {hazir.map((s) => {
-          const bekleme = (simdi() - new Date(s.hazir_zaman ?? s.olusturma).getTime()) / 60000;
-          return (
-            <label key={s.id} class={"secim" + (secili.includes(s.id) ? " secili" : "")}>
-              <input type="checkbox" checked={secili.includes(s.id)} onChange={() => sec(s.id)} />
-              <span>
-                <b>{mal(s.mal)} × {s.miktar}</b><br />
-                <small>{s.kaynak === "kasaba" ? `${ROL_EMOJI[s.satici!]} ${ROL_KISA[s.satici!]}` : "🛃 Gümrük"} → {ROL_EMOJI[s.alici]} {ROL_KISA[s.alici]}</small><br />
-                <small class={bekleme > 30 ? "hata-yazi" : "soluk"}>{oncekiZaman(s.hazir_zaman ?? s.olusturma)} hazırlandı{bekleme > 30 ? " · acele et, yoksa dış nakliyeci alır!" : ""}</small>
-              </span>
-            </label>
-          );
-        })}
+      <Kutu baslik={`📦 Yükleme alanı (${hazir.length} sandık)`}>
+        {hazir.length === 0 && <p class="soluk">Şu an taşınacak sipariş yok. Hazırlanan siparişler burada sandık olarak birikir.</p>}
+        <div class="sandiklar">
+          {hazir.map((s) => {
+            const bekleme = (simdi() - new Date(s.hazir_zaman ?? s.olusturma).getTime()) / 60000;
+            const yuklu = secili.includes(s.id);
+            const sigmaz = !yuklu && yuk + s.miktar > kap;
+            return (
+              <button key={s.id} class={"sandik" + (yuklu ? " yuklu" : "") + (bekleme > 30 ? " acil" : "") + (sigmaz ? " sigmaz" : "")} onClick={() => sec(s.id)}>
+                <span class="sandik-mal">{MAL_EMOJI[s.mal]} ×{s.miktar}</span>
+                <small>{s.kaynak === "kasaba" ? ROL_EMOJI[s.satici!] : "🛃"} → {ROL_EMOJI[s.alici]} {ROL_KISA[s.alici]}</small>
+                <small class="soluk">{bekleme > 30 ? "⏰ acele!" : oncekiZaman(s.hazir_zaman ?? s.olusturma)}</small>
+              </button>
+            );
+          })}
+        </div>
         {hazir.length > 0 && (
           <>
-            <p class={yuk > kap ? "hata-yazi" : "soluk"}>Yük: {yuk}/{kap} · Kazanç: {tl(kazanc)}</p>
-            <button class="ana" disabled={!secili.length || yuk > kap || bos < 1} onClick={async () => { if (await e("gonder", { siparisler: secili }, "Kamyon yola çıktı!")) setSecili([]); }}>
-              {bos < 1 ? "Tüm kamyonlar yolda" : `Kamyonu gönder (${secili.length} durak)`}
+            <div class="kasa-kamyon">
+              <span class="kamyon-burun">🚚</span>
+              <div class="kamyon-kasa">
+                {Array.from({ length: 10 }, (_, n) => <i key={n} class={(n + 1) * kap / 10 <= yuk + 0.001 ? "dolu" : (n * kap / 10 < yuk ? "yarim" : "")} />)}
+              </div>
+            </div>
+            <p class={yuk > kap ? "hata-yazi" : "soluk"}>
+              Yük {yuk}/{kap} · Taşıma ücreti {tl(kazanc)}{tamDolu ? ` · 🏅 Dolu sefer primi +${tl(prim)}` : yuk ? ` · %80 doldurursan prim alırsın` : ""}
+            </p>
+            {duraklar.length > 0 && <p class="kucuk-yazi">🗺️ Rota: {["Depo", ...duraklar, "Depo"].filter((x, n, a) => n === 0 || x !== a[n - 1]).join(" → ")}</p>}
+            <button class="ana" disabled={!secili.length || yuk > kap || bos < 1} onClick={async () => { if (await e("gonder", { siparisler: secili }, tamDolu ? "Dolu kamyon yola çıktı, prim kazandın! 🏅" : "Kamyon yola çıktı!")) setSecili([]); }}>
+              {bos < 1 ? "Tüm kamyonlar yolda" : `Yola çık (${secili.length} sandık)`}
             </button>
           </>
         )}

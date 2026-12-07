@@ -123,7 +123,8 @@ create table oyun.isler (
   mal text not null,
   miktar numeric not null,
   bitis timestamptz not null,
-  toplandi boolean not null default false
+  toplandi boolean not null default false,
+  sulama int not null default 0
 );
 create index on oyun.isler (kasaba_id, rol, toplandi);
 

@@ -2,6 +2,7 @@ import { useState } from "preact/hooks";
 import type { Ctx } from "../app";
 import type { Rol } from "../api";
 import { Adet, Cubuk, Kutu, ROL_KISA, tl } from "../ui";
+import { BelediyeHarita } from "../oyunlar/BelediyeHarita";
 
 export function Belediye({ c }: { c: Ctx }) {
   const { d, e } = c;
@@ -14,6 +15,8 @@ export function Belediye({ c }: { c: Ctx }) {
       <Kutu baslik="🏛️ Belediye kasası" sag={<b>{tl(k.kasa)}</b>}>
         <p class="soluk kucuk-yazi">Gelirin her satıştan alınan vergi. Dün {tl(k.dun?.vergi ?? 0)} vergi toplandı. Hizmet binaları günde {tl(k.hizmet * 6)} bakım ister.</p>
       </Kutu>
+
+      <Kutu baslik="🗺️ Kasaba haritası"><BelediyeHarita c={c} /></Kutu>
 
       {d.kartlar.length > 0 && (
         <Kutu baslik="📨 Vatandaş kartları">

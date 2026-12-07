@@ -1,6 +1,8 @@
+import { useState } from "preact/hooks";
 import type { Ctx } from "../app";
+import { MarketKasa } from "../oyunlar/MarketKasa";
 import type { Mal } from "../api";
-import { Cubuk, Kutu, MALLAR, TABAN, kalanYazi, mal, sayi, simdi, tl, useSaniye } from "../ui";
+import { Cubuk, Kutu, MALLAR, TABAN, mal, sayi, tl, useSaniye } from "../ui";
 import { GelenSiparisler, Kurallar, SiparisFormu, Yukselt } from "./siparisler";
 
 const SEPET: Partial<Record<Mal, number>> = { sut: 1, sebze: 1, yumurta: 1, ekmek: 1, peynir: 0.2 };
@@ -11,16 +13,20 @@ export function Market({ c }: { c: Ctx }) {
   const i = d.isletmeler.market;
   const nufus = d.kasaba.nufus;
   const kasaKap: number = d.ayar.market_kasa[i.seviye];
-  const hizli = i.veri.hizli_bitis && new Date(i.veri.hizli_bitis).getTime() > simdi();
   const satis = d.kasaba.gunluk ?? {};
+  const [oynuyor, setOynuyor] = useState(false);
+  const vardiya: number = d.ayar.market_canli?.[i.seviye] ?? 30;
+  const canli = satis.canli_musteri ?? 0;
+  if (oynuyor) return <div class="sayfa"><MarketKasa c={c} bitir={() => { setOynuyor(false); window.scrollTo(0, 0); }} /></div>;
   return (
     <div class="sayfa">
       <Kutu baslik="🛒 Market" sag={<b>{tl(i.para)}</b>}>
         <p class="soluk kucuk-yazi">Halk her gün kişi başı 1 süt, 1 ekmek, 1 yumurta, 1 sebze ve biraz peynir alır. Kasan günde {sayi(kasaKap)} müşteriye yetiyor, nüfus {nufus}.</p>
         <Cubuk deger={Math.min(1, kasaKap / Math.max(nufus, 1))} />
-        <button class="ana" disabled={!!hizli} onClick={() => e("kasaya_gec", {}, "Kasadasın! 30 dk boyunca %50 hızlı")}>
-          {hizli ? `Kasadasın · ${kalanYazi(i.veri.hizli_bitis)}` : "🧾 Kasaya geç (30 dk %50 hızlı)"}
+        <button class="ana servis-ac" disabled={canli >= vardiya} onClick={() => { setOynuyor(true); window.scrollTo(0, 0); }}>
+          {canli >= vardiya ? "Bugünkü kasa vardiyan bitti" : "🧾 Kasaya geç, müşterilere bak"}
         </button>
+        <small class="soluk">Sen kasada değilken kasiyerin satar. Kendin baktığın müşteriler ek satış demek. Bugün {sayi(canli)}/{vardiya}.</small>
       </Kutu>
 
       <Kutu baslik="🏷️ Raflar ve fiyatlar">

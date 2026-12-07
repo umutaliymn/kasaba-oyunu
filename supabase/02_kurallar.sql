@@ -70,6 +70,10 @@ select '{
   "eglence_sv": [0, 1, 1.8, 3, 4.8, 7.5],
   "eglence_cevre": 35,
   "depo_markup": 1.2,
+  "market_canli": [0, 30, 45, 60, 80, 100],
+  "sikayet_gunluk": 12, "sikayet_maliyet": 25, "sikayet_mutluluk": 0.4,
+  "sulama_hizlanma": 0.25, "sulama_verim": 0.05,
+  "tam_sefer_bonus": 0.3,
   "tedarik": {
     "satar": {"ciftlik": ["bugday", "sebze", "sut", "yumurta"], "restoran": ["ekmek", "peynir"],
               "depo": ["bugday", "sebze", "sut", "yumurta", "ekmek", "peynir"]},
