@@ -278,7 +278,7 @@ export class KasabaSahne {
     // Çiftlik: ahır, tarlalar, hayvanlar
     yerlestir("ciftlik", M.ahir(I.ciftlik.seviye), 0);
     const tarlaGrup = new THREE.Group();
-    for (let n = 0; n < d.ayar.tarla_sayi; n++) {
+    for (let n = 0; n < Math.min(d.ayar.tarla_sayi, TARLA_YER.length); n++) {
       const is = d.isler.find((i) => i.rol === "ciftlik" && i.tur === "tarla" && i.yuva === n);
       let durum = "bos", ilerleme = 0;
       if (is) {
