@@ -9,7 +9,7 @@ const ARSA: Record<Rol, [number, number]> = {
   ciftlik: [-9, -9], belediye: [6, -6], depo: [-7, 6], market: [-7, 12], restoran: [6, 6], eglence: [13.5, 13.5],
 };
 const DOLU: [number, number, number, number][] = [ // x1, z1, x2, z2 — ev konmayacak alanlar
-  [-18, -18, -2, -2], [2, -10, 10, -2], [-11, 3, -2, 16], [2, 2, 9, 10], [8, 8, 17, 17], [-1.5, -20, 1.5, 20], [-20, -1.5, 20, 1.5],
+  [-18, -18, -2, -2], [2, -10, 10, -2], [-11, 3, -2, 16], [2, 2, 9, 10], [8, 8, 17, 17], [-1.5, -20, 1.5, 20], [-20, -1.5, 20, 1.5], [-20, -6.5, -14, 6.5],
 ];
 
 // Her işletmenin ana yola bağlanan yan yolu: kapı noktası ve ana yoldaki kavşak.
@@ -23,7 +23,7 @@ const YAN_YOL: Record<Rol, { kapi: [number, number]; kavsak: [number, number] }>
   eglence: { kapi: [13.5, 10], kavsak: [13.5, 0] },
 };
 type Nokta = [number, number];
-const KENAR: { kapi: Nokta; kavsak: Nokta } = { kapi: [-21, 0], kavsak: [-21, 0] };
+const KENAR: { kapi: Nokta; kavsak: Nokta } = { kapi: [-17.5, 0], kavsak: [-17.5, 0] }; // kasaba kapısındaki Gümrük
 
 /** İki nokta arasında sadece yolları kullanan güzergah */
 function guzergah(a: { kapi: Nokta; kavsak: Nokta }, b: { kapi: Nokta; kavsak: Nokta }): Nokta[] {
@@ -106,10 +106,12 @@ export class KasabaSahne {
     const kenar = new THREE.Mesh(new THREE.BoxGeometry(42.4, 1.6, 42.4), M.mat(M.R.toprak));
     kenar.position.y = -1.3; this.scene.add(kenar);
     // yollar
-    for (const [w, d] of [[42, 2.2], [2.2, 42]]) {
+    // tek giriş: doğu-batı yolu batıdaki kasaba kapısından girer; diğer uçlar kasabanın içinde biter
+    for (const [w, d, x, z] of [[36.5, 2.2, -3, 0], [2.2, 27, 0, 0.5]]) {
       const y = new THREE.Mesh(new THREE.BoxGeometry(w, 0.06, d), M.mat(M.R.yol));
-      y.position.y = 0.03; y.receiveShadow = true; this.scene.add(y);
+      y.position.set(x, 0.03, z); y.receiveShadow = true; this.scene.add(y);
     }
+    this.kapiKur();
     // işletmelere giden yan yollar
     for (const { kapi, kavsak } of Object.values(YAN_YOL)) {
       const w = Math.abs(kapi[0] - kavsak[0]) || 1.4, dd = Math.abs(kapi[1] - kavsak[1]) || 1.4;
@@ -118,8 +120,8 @@ export class KasabaSahne {
     }
     for (let i = -19; i <= 19; i += 2.5) {
       if (Math.abs(i) < 2) continue;
-      this.scene.add(M.kutu(1, 0.01, 0.12, M.R.yolCizgi, i, 0.06, 0));
-      this.scene.add(M.kutu(0.12, 0.01, 1, M.R.yolCizgi, 0, 0.06, i));
+      if (i < 14) this.scene.add(M.kutu(1, 0.01, 0.12, M.R.yolCizgi, i, 0.06, 0));
+      if (Math.abs(i - 0.5) < 13) this.scene.add(M.kutu(0.12, 0.01, 1, M.R.yolCizgi, 0, 0.06, i));
     }
     // meydan
     const meydan = new THREE.Mesh(new THREE.CylinderGeometry(2.2, 2.2, 0.08, 16), M.mat(M.R.krem));
@@ -132,9 +134,35 @@ export class KasabaSahne {
       const r = 19 + Math.random() * 1.2;
       const x = Math.max(-20.3, Math.min(20.3, Math.cos(a) * r * 1.2));
       const z = Math.max(-20.3, Math.min(20.3, Math.sin(a) * r * 1.2));
-      if (Math.abs(x) < 2 || Math.abs(z) < 2) continue;
+      if (x < -14 && Math.abs(z) < 6) continue; // kapı ve gümrük alanı
       this.scene.add(M.agac(x, z, 0.8 + Math.random() * 0.5));
     }
+  }
+
+  /** Kasabanın tek giriş kapısı ve yanındaki Gümrük binası (bölge pazarına giden/gelen mallar buradan geçer) */
+  private kapiKur() {
+    const g = new THREE.Group();
+    // kemer
+    g.add(M.kutu(0.7, 3.2, 0.7, M.R.krem, -19.6, 0, -1.8), M.kutu(0.7, 3.2, 0.7, M.R.krem, -19.6, 0, 1.8));
+    g.add(M.kutu(0.9, 0.6, 4.4, M.R.kirmizi, -19.6, 3.1, 0));
+    g.add(M.kutu(0.2, 0.5, 2.6, M.R.beyaz, -19.1, 3.15, 0));
+    // bariyer
+    g.add(M.kutu(0.3, 0.9, 0.3, M.R.koyuGri, -18.4, 0, 1.3));
+    const bar = M.kutu(0.12, 0.12, 2.4, M.R.kirmizi, -18.4, 0.85, 0.1); g.add(bar);
+    for (let i = 0; i < 4; i++) g.add(M.kutu(0.14, 0.14, 0.25, M.R.beyaz, -18.4, 0.84, -0.8 + i * 0.6));
+    // Gümrük binası
+    g.add(M.kutu(4, 2.2, 3, M.R.beyaz, -17.2, 0, -4.2));
+    g.add(M.cati(4.4, 1.1, 3.4, M.R.lacivert, -17.2, 2.2, -4.2));
+    g.add(M.kutu(1, 1.4, 0.1, M.R.kahve, -17.2, 0, -2.65));
+    for (const x of [-18.5, -15.9]) g.add(M.kutu(0.8, 0.7, 0.1, M.R.cam, x, 1.0, -2.65));
+    g.add(M.kutu(2.6, 0.5, 0.12, M.R.lacivert, -17.2, 2.35, -2.6));
+    // bayrak direği
+    g.add(M.silindir(0.06, 4, M.R.gri, -14.9, 0, -2.6, 6));
+    g.add(M.kutu(0.05, 0.6, 0.9, M.R.kirmizi, -14.9, 3.3, -2.15));
+    // kapı önü yük alanı ve konteynerler
+    g.add(M.kutu(3.6, 0.04, 2.4, M.R.gri, -16.8, 0, 3.4));
+    g.add(M.kutu(2.2, 1.1, 1, M.R.turuncu, -17.6, 0.02, 3.0), M.kutu(2.2, 1.1, 1, M.R.mavi, -17.6, 0.02, 4.1), M.kutu(2.2, 1.1, 1, M.R.yesil, -17.6, 1.12, 3.5));
+    this.scene.add(g);
   }
 
   private evYerleriniHesapla() {
@@ -300,9 +328,9 @@ export class KasabaSahne {
       const depo = s.nakliye === "depo";
       const anahtar = (depo ? "d" : "x" + s.id) + s.teslim_zaman;
       const sf = seferler.get(anahtar) ?? { depo, teslim, hazir: new Date(s.hazir_zaman ?? s.teslim_zaman).getTime(), saticilar: [], alicilar: [], kaynaklar: [] };
-      const kaynak = s.satici && s.kaynak === "kasaba" ? YAN_YOL[s.satici] : KENAR;
+      const kaynak = s.satici ? YAN_YOL[s.satici] : KENAR;
       if (!sf.kaynaklar.includes(kaynak)) sf.kaynaklar.push(kaynak);
-      const alici = YAN_YOL[s.alici] ?? YAN_YOL.market;
+      const alici = s.alici === "gumruk" ? KENAR : YAN_YOL[s.alici] ?? YAN_YOL.market;
       if (!sf.alicilar.includes(alici)) sf.alicilar.push(alici);
       seferler.set(anahtar, sf);
     }

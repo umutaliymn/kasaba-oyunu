@@ -43,7 +43,7 @@ export interface Isletme {
   veri: any; stok: Partial<Record<Mal, number>>;
 }
 export interface Siparis {
-  id: number; alici: Rol; satici: Rol | null; kaynak: "kasaba" | "gumruk" | "acil"; mal: Mal; miktar: number;
+  id: number; alici: Rol | "gumruk"; satici: Rol | null; kaynak: "kasaba" | "gumruk" | "acil"; mal: Mal; miktar: number;
   birim_fiyat: number; durum: "acik" | "hazir" | "yolda" | "teslim" | "iptal"; olusturma: string;
   hazir_zaman: string | null; teslim_zaman: string | null; nakliye: string | null;
 }

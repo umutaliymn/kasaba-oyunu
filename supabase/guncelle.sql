@@ -244,7 +244,7 @@ $$;
 
 create or replace function oyun.rol_ad(p_rol text) returns text language sql immutable as $$
   select case p_rol when 'ciftlik' then 'Çiftlik' when 'depo' then 'Depo' when 'market' then 'Market'
-    when 'restoran' then 'Restoran' when 'eglence' then 'Eğlence' when 'belediye' then 'Belediye' else coalesce(p_rol, 'Gümrük') end
+    when 'restoran' then 'Restoran' when 'eglence' then 'Eğlence' when 'belediye' then 'Belediye' when 'gumruk' then 'Gümrük' else coalesce(p_rol, 'Gümrük') end
 $$;
 
 -- =====================================================================
@@ -360,6 +360,19 @@ create or replace function oyun.teslimleri_isle(p_k uuid, p_zaman timestamptz) r
 declare s record; v_ucret numeric;
 begin
   for s in select * from oyun.siparisler where kasaba_id = p_k and durum = 'yolda' and teslim_zaman <= p_zaman order by teslim_zaman loop
+    if s.alici = 'gumruk' then
+      -- ihracat: mal kapıdaki Gümrük'e ulaştı, bölge pazarında ilan açılır; nakliyeyi satıcı öder
+      insert into oyun.ilanlar (bolge, kasaba_id, satici_rol, bot_ad, mal, miktar, fiyat, olusturma, bitis)
+      select 'ic-anadolu', p_k, s.satici, k.ad, s.mal, s.miktar, s.birim_fiyat, s.teslim_zaman, s.teslim_zaman + oyun.sure(k, 2880)
+        from oyun.kasabalar k where k.id = p_k;
+      v_ucret := s.miktar * oyun.taban(s.mal) * oyun.a('gumruk_ucret');
+      perform oyun.para(p_k, s.satici, -v_ucret);
+      if s.nakliye = 'depo' then perform oyun.gelir(p_k, 'depo', v_ucret); end if;
+      update oyun.siparisler set durum = 'teslim' where id = s.id;
+      perform oyun.sayac(p_k, 'teslim', s.miktar);
+      perform oyun.akis_ekle(p_k, s.satici, format('Gümrük kapısına ulaştı: %s %s ilana çıktı.', s.miktar, oyun.mal_ad(s.mal)), s.teslim_zaman);
+      continue;
+    end if;
     perform oyun.stok_ekle(p_k, s.alici, s.mal, s.miktar);
     if s.kaynak = 'kasaba' then
       perform oyun.para(p_k, s.alici, -s.miktar * s.birim_fiyat);
@@ -430,11 +443,12 @@ begin
     elsif r.rol = 'ciftlik' then
       for m in select * from oyun.mallar where mal in ('bugday', 'misir', 'domates', 'patates', 'sut', 'yumurta', 'bal', 'un', 'peynir', 'yogurt', 'tereyag') loop
         v_fazla := floor(oyun.stok(p_k.id, 'ciftlik', m.mal) - 120 * r.seviye);
-        continue when v_fazla < 20 or exists (select 1 from oyun.ilanlar where kasaba_id = p_k.id and satici_rol = 'ciftlik' and mal = m.mal and miktar > 0);
+        continue when v_fazla < 20 or exists (select 1 from oyun.ilanlar where kasaba_id = p_k.id and satici_rol = 'ciftlik' and mal = m.mal and miktar > 0)
+          or exists (select 1 from oyun.siparisler where kasaba_id = p_k.id and alici = 'gumruk' and satici = 'ciftlik' and mal = m.mal and durum in ('hazir', 'yolda'));
         perform oyun.stok_ekle(p_k.id, 'ciftlik', m.mal, -v_fazla);
-        insert into oyun.ilanlar (bolge, kasaba_id, satici_rol, bot_ad, mal, miktar, fiyat, olusturma, bitis)
-        values ('ic-anadolu', p_k.id, 'ciftlik', p_k.ad, m.mal, v_fazla, round(m.taban * (0.85 + random()::numeric * 0.1), 2), p_zaman, p_zaman + oyun.sure(p_k, 1440));
-        perform oyun.akis_ekle(p_k.id, 'ciftlik', format('Çiftlik fazla %s %s için Gümrük''e ilan verdi.', v_fazla, oyun.mal_ad(m.mal)), p_zaman);
+        insert into oyun.siparisler (kasaba_id, alici, satici, kaynak, mal, miktar, birim_fiyat, durum, olusturma, hazir_zaman)
+        values (p_k.id, 'gumruk', 'ciftlik', 'gumruk', m.mal, v_fazla, round(m.taban * (0.85 + random()::numeric * 0.1), 2), 'hazir', p_zaman, p_zaman);
+        perform oyun.akis_ekle(p_k.id, 'ciftlik', format('Çiftlik fazla %s %s''ı satmak için Gümrük''e gönderiyor.', v_fazla, oyun.mal_ad(m.mal)), p_zaman);
       end loop;
     -- Eğlence: bakım yarıya inince tamir ettirir
     elsif r.rol = 'eglence' and coalesce((r.veri->>'durum')::numeric, 100) < 50 and r.para > (100 - (r.veri->>'durum')::numeric) * 4 * r.seviye * 2 then
@@ -1213,9 +1227,10 @@ begin
     if v_fiyat < oyun.taban(v_mal) * 0.5 or v_fiyat > oyun.taban(v_mal) then raise exception 'İlan fiyatı taban fiyatın %%50 ile %%100 arasında olmalı.'; end if;
     if v_miktar < 1 then raise exception 'Miktar en az 1.'; end if;
     perform oyun.stok_dus(k.id, v_rol, v_mal, v_miktar);
-    insert into oyun.ilanlar (bolge, kasaba_id, satici_rol, bot_ad, mal, miktar, fiyat, olusturma, bitis)
-    values ('ic-anadolu', k.id, v_rol, k.ad, v_mal, v_miktar, v_fiyat, v_simdi, v_simdi + oyun.sure(k, 2880));
-    perform oyun.akis_ekle(k.id, v_rol, format('%s Gümrük''e %s %s ilanı verdi (%s ₺).', oyun.rol_ad(v_rol), v_miktar, oyun.mal_ad(v_mal), v_fiyat));
+    -- Mal önce kasabanın giriş kapısındaki Gümrük'e taşınır (Depo kamyonu ya da dış nakliye); varınca ilan açılır
+    insert into oyun.siparisler (kasaba_id, alici, satici, kaynak, mal, miktar, birim_fiyat, durum, olusturma, hazir_zaman)
+    values (k.id, 'gumruk', v_rol, 'gumruk', v_mal, v_miktar, v_fiyat, 'hazir', v_simdi, v_simdi);
+    perform oyun.akis_ekle(k.id, v_rol, format('%s %s %s''ı Gümrük''e gönderiyor (%s ₺). Depo kapıya taşıyınca ilan açılır.', oyun.rol_ad(v_rol), v_miktar, oyun.mal_ad(v_mal), v_fiyat));
   when 'ilan_geri' then
     select * into il from oyun.ilanlar where id = (p_arg->>'ilan')::bigint and kasaba_id = k.id for update;
     if il.id is null then raise exception 'İlan bulunamadı.'; end if;

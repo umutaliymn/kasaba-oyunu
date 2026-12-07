@@ -9,6 +9,7 @@ export function Gumruk({ c }: { c: Ctx }) {
   const [alici, setAlici] = useState<Rol | undefined>(alicilar[0]);
   const botIlan = d.ilanlar.filter((i) => !i.benim);
   const benim = d.ilanlar.filter((i) => i.benim);
+  const kapiya = d.siparisler.filter((s) => s.alici === "gumruk" && (s.durum === "hazir" || s.durum === "yolda"));
   return (
     <div class="sayfa">
       <Kutu baslik="🛃 Gümrük: bölge pazarı">
@@ -30,6 +31,17 @@ export function Gumruk({ c }: { c: Ctx }) {
         );
       })}
       {alicilar.length > 0 && <IlanVer c={c} />}
+      {kapiya.length > 0 && (
+        <Kutu baslik="🚚 Gümrük kapısına giden yükler">
+          <p class="soluk kucuk-yazi">Satılacak mal önce kasabanın giriş kapısındaki Gümrük'e taşınır. Depo kamyonu götürür (Depo yoksa 45 dk sonra dış nakliye). Kapıya varınca ilan açılır.</p>
+          {kapiya.map((s) => (
+            <div key={s.id} class="satir">
+              <span>{mal(s.mal)} × {s.miktar} · {tl(s.birim_fiyat)} <small class="soluk">({s.satici ? ROL_KISA[s.satici] : ""})</small></span>
+              <small>{s.durum === "hazir" ? "Depo kamyonu bekliyor" : `Yolda, ${kalanYazi(s.teslim_zaman!)}`}</small>
+            </div>
+          ))}
+        </Kutu>
+      )}
       {benim.length > 0 && (
         <Kutu baslik="Senin kasabanın ilanları">
           {benim.map((i) => (
@@ -88,7 +100,7 @@ function IlanVer({ c }: { c: Ctx }) {
   const fiyat = Math.round(TABAN[secili] * oran * 100) / 100;
   return (
     <Kutu baslik="📤 Fazla malını sat (ihracat)">
-      <p class="soluk kucuk-yazi">Bot kasabalar ilanını zamanla alır; ucuz ilan daha hızlı satılır. Satışın %90'ı sana kalır. 2 günde satılmayan geri gelir.</p>
+      <p class="soluk kucuk-yazi">Mal Depo kamyonuyla kasaba kapısındaki Gümrük'e gider, orada ilana çıkar. Bot kasabalar ilanını zamanla alır; ucuz ilan daha hızlı satılır. Satışın %90'ı sana kalır. 2 günde satılmayan geri gelir.</p>
       {saticilar.length > 1 && (
         <label>Hangi işletmeden<select value={rol} onChange={(e) => setRol((e.target as HTMLSelectElement).value as Rol)}>
           {saticilar.map((r) => <option key={r} value={r}>{ROL_KISA[r]}</option>)}
@@ -101,7 +113,7 @@ function IlanVer({ c }: { c: Ctx }) {
       <label>İlan fiyatı: {tl(fiyat)} <small class="soluk">(tabanın %{Math.round(oran * 100)}'i)</small>
         <input type="range" min={0.5} max={1} step={0.05} value={oran} onInput={(e) => setOran(Number((e.target as HTMLInputElement).value))} />
       </label>
-      <button class="ana" onClick={() => c.e("gumruk_sat", { rol, mal: secili, miktar: n, fiyat }, "İlan verildi")}>İlan ver (en fazla {tl(n * fiyat * 0.9)} kazanç)</button>
+      <button class="ana" onClick={() => c.e("gumruk_sat", { rol, mal: secili, miktar: n, fiyat }, "Mal Gümrük'e yola çıkıyor")}>İlan ver (en fazla {tl(n * fiyat * 0.9)} kazanç)</button>
     </Kutu>
   );
 }

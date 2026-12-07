@@ -299,9 +299,10 @@ begin
     if v_fiyat < oyun.taban(v_mal) * 0.5 or v_fiyat > oyun.taban(v_mal) then raise exception 'İlan fiyatı taban fiyatın %%50 ile %%100 arasında olmalı.'; end if;
     if v_miktar < 1 then raise exception 'Miktar en az 1.'; end if;
     perform oyun.stok_dus(k.id, v_rol, v_mal, v_miktar);
-    insert into oyun.ilanlar (bolge, kasaba_id, satici_rol, bot_ad, mal, miktar, fiyat, olusturma, bitis)
-    values ('ic-anadolu', k.id, v_rol, k.ad, v_mal, v_miktar, v_fiyat, v_simdi, v_simdi + oyun.sure(k, 2880));
-    perform oyun.akis_ekle(k.id, v_rol, format('%s Gümrük''e %s %s ilanı verdi (%s ₺).', oyun.rol_ad(v_rol), v_miktar, oyun.mal_ad(v_mal), v_fiyat));
+    -- Mal önce kasabanın giriş kapısındaki Gümrük'e taşınır (Depo kamyonu ya da dış nakliye); varınca ilan açılır
+    insert into oyun.siparisler (kasaba_id, alici, satici, kaynak, mal, miktar, birim_fiyat, durum, olusturma, hazir_zaman)
+    values (k.id, 'gumruk', v_rol, 'gumruk', v_mal, v_miktar, v_fiyat, 'hazir', v_simdi, v_simdi);
+    perform oyun.akis_ekle(k.id, v_rol, format('%s %s %s''ı Gümrük''e gönderiyor (%s ₺). Depo kapıya taşıyınca ilan açılır.', oyun.rol_ad(v_rol), v_miktar, oyun.mal_ad(v_mal), v_fiyat));
   when 'ilan_geri' then
     select * into il from oyun.ilanlar where id = (p_arg->>'ilan')::bigint and kasaba_id = k.id for update;
     if il.id is null then raise exception 'İlan bulunamadı.'; end if;

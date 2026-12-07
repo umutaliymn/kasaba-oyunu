@@ -32,7 +32,7 @@ const satisTabani = (satici: Rol, m: Mal, markup: number, depoMarkup = 1.2) =>
 export function SiparisSatiri({ s, c }: { s: Siparis; c: Ctx }) {
   const benim = c.d.ben.roller;
   const saticiyim = s.satici && benim.includes(s.satici);
-  const aliciyim = benim.includes(s.alici);
+  const aliciyim = benim.includes(s.alici as Rol);
   const stok = s.satici ? c.d.isletmeler[s.satici]?.stok[s.mal] ?? 0 : 0;
   return (
     <div class={"siparis d-" + s.durum}>
@@ -107,7 +107,7 @@ export function Siparisler({ c }: { c: Ctx }) {
   useSaniye();
   const [filtre, setFiltre] = useState<"benim" | "hepsi">("benim");
   const benim = new Set(c.d.ben.roller);
-  const liste = c.d.siparisler.filter((s) => filtre === "hepsi" || benim.has(s.alici) || (s.satici && benim.has(s.satici)) || (benim.has("depo") && s.durum === "hazir"));
+  const liste = c.d.siparisler.filter((s) => filtre === "hepsi" || benim.has(s.alici as Rol) || (s.satici && benim.has(s.satici)) || (benim.has("depo") && s.durum === "hazir"));
   const acik = liste.filter((s) => ["acik", "hazir", "yolda"].includes(s.durum));
   const biten = liste.filter((s) => !["acik", "hazir", "yolda"].includes(s.durum));
   return (
