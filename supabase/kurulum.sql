@@ -1205,7 +1205,7 @@ begin
       'mallar', (select jsonb_agg(to_jsonb(m) order by sira) from oyun.mallar m),
       'tarla', oyun.aj('tarla'), 'hayvan', oyun.aj('hayvan'), 'atolye', oyun.aj('atolye'), 'yemekler', oyun.aj('yemekler'),
       'mekanlar', oyun.aj('mekanlar'), 'kar_markup', oyun.a('kar_markup'), 'depo_ucret', oyun.a('depo_ucret'),
-      'tarla_sayi', 3 + 2 * (oyun.seviye(k.id, 'ciftlik') - 1),
+      'tarla_sayi', 3 + 2 * (oyun.seviye(k.id, 'ciftlik') - 1) + oyun.gelisim(k.id, 'ciftlik', 'ek_tarla'),
       'kamyon_kapasite', 60 + 40 * (oyun.seviye(k.id, 'depo') - 1), 'kamyon_sayi', oyun.seviye(k.id, 'depo'),
       'kamyon_dk', round(oyun.a('kamyon_dk') / k.hiz, 1), 'birikim_saat', oyun.a('birikim_saat'),
       'tezgah_gunluk', oyun.a('tezgah_gunluk') * oyun.seviye(k.id, 'ciftlik'), 'tezgah_fiyat', oyun.a('tezgah_fiyat'),
