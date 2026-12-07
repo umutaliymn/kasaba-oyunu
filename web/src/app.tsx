@@ -1,0 +1,149 @@
+import { useEffect, useRef, useState } from "preact/hooks";
+import { durumAl, eylemYap, jetonAl, jetonKaydet, jetonSil, kasabaKur, kasabayaKatil, type Durum, type Rol } from "./api";
+import { ROL_EMOJI, ROL_KISA, saatAyarla, tl } from "./ui";
+import { Giris, RolSecimi } from "./ekranlar/giris";
+import { KasabaEkrani } from "./ekranlar/kasaba";
+import { Siparisler } from "./ekranlar/siparisler";
+import { Gumruk } from "./ekranlar/gumruk";
+import { Ciftlik } from "./ekranlar/ciftlik";
+import { Depo } from "./ekranlar/depo";
+import { Market } from "./ekranlar/market";
+import { Restoran } from "./ekranlar/restoran";
+import { Eglence } from "./ekranlar/eglence";
+import { Belediye } from "./ekranlar/belediye";
+
+export interface Ctx {
+  d: Durum;
+  e: (eylem: string, arg?: Record<string, unknown>, basari?: string) => Promise<boolean>;
+  git: (sekme: string) => void;
+}
+
+const ROL_EKRAN: Record<Rol, (p: { c: Ctx }) => any> = {
+  ciftlik: Ciftlik, depo: Depo, market: Market, restoran: Restoran, eglence: Eglence, belediye: Belediye,
+};
+
+export function App() {
+  const [jeton, setJeton] = useState<string | null>(jetonAl());
+  const [d, setD] = useState<Durum | null>(null);
+  const [hata, setHata] = useState<string | null>(null);
+  const [bilgi, setBilgi] = useState<string | null>(null);
+  const [mesgul, setMesgul] = useState(false);
+  const [sekme, setSekme] = useState<string>(localStorage.getItem("kasaba_sekme") ?? "kasaba");
+  const zamanlayici = useRef<number | undefined>(undefined);
+
+  const goster = (m: string, tur: "hata" | "bilgi") => {
+    (tur === "hata" ? setHata : setBilgi)(m);
+    clearTimeout(zamanlayici.current);
+    zamanlayici.current = window.setTimeout(() => { setHata(null); setBilgi(null); }, tur === "hata" ? 5000 : 2500);
+  };
+
+  const yukle = async () => {
+    if (!jeton) return;
+    try {
+      const yeni = await durumAl(jeton);
+      saatAyarla(yeni.simdi);
+      setD(yeni);
+    } catch (err: any) {
+      if (/Oturum bulunamadı/.test(err.message)) { jetonSil(); setJeton(null); setD(null); }
+      else goster(err.message, "hata");
+    }
+  };
+
+  useEffect(() => {
+    yukle();
+    const i = setInterval(() => { if (document.visibilityState === "visible") yukle(); }, 15000);
+    const g = () => { if (document.visibilityState === "visible") yukle(); };
+    document.addEventListener("visibilitychange", g);
+    return () => { clearInterval(i); document.removeEventListener("visibilitychange", g); };
+  }, [jeton]);
+
+  const e: Ctx["e"] = async (eylem, arg = {}, basari) => {
+    if (!jeton || mesgul) return false;
+    setMesgul(true);
+    try {
+      const yeni = await eylemYap(jeton, eylem, arg);
+      saatAyarla(yeni.simdi);
+      setD(yeni);
+      if (basari) goster(basari, "bilgi");
+      return true;
+    } catch (err: any) {
+      goster(err.message, "hata");
+      return false;
+    } finally {
+      setMesgul(false);
+    }
+  };
+
+  const git = (s: string) => { setSekme(s); localStorage.setItem("kasaba_sekme", s); window.scrollTo(0, 0); };
+
+  if (!jeton) {
+    return (
+      <Giris
+        hata={hata}
+        kur={async (k, a) => { try { const r = await kasabaKur(k, a); jetonKaydet(r.jeton); setJeton(r.jeton); } catch (err: any) { goster(err.message, "hata"); } }}
+        katil={async (k, a) => { try { const r = await kasabayaKatil(k, a); jetonKaydet(r.jeton); setJeton(r.jeton); } catch (err: any) { goster(err.message, "hata"); } }}
+      />
+    );
+  }
+  if (!d) return <div class="yukleniyor">Kasaba yükleniyor…{hata && <p class="hata-yazi">{hata}</p>}</div>;
+
+  const c: Ctx = { d, e, git };
+  const roller = d.ben.roller;
+  if (roller.length === 0 && sekme !== "kasaba-gez") return <RolSecimi c={c} gez={() => git("kasaba-gez")} />;
+
+  const aktifSekme = sekme === "kasaba-gez" ? "kasaba" : sekme;
+  const RolEkran = ROLLER_SIRALI(roller).includes(aktifSekme as Rol) ? ROL_EKRAN[aktifSekme as Rol] : null;
+  const acikIs = bekleyenIs(d);
+
+  return (
+    <div class="uygulama">
+      <header class="ust">
+        <div class="ust-ad">{d.kasaba.ad} <span class="soluk">· {d.kasaba.gun}. gün</span></div>
+        <div class="ust-sayilar">
+          <span title="Nüfus">👥 {d.kasaba.nufus}</span>
+          <span title="Mutluluk">{yuz(d.kasaba.mutluluk)} {Math.round(d.kasaba.mutluluk)}</span>
+          <span title="Kasaba puanı">⭐ {d.kasaba.puan.toLocaleString("tr-TR")}</span>
+          {roller.filter((r) => r !== "belediye").slice(0, 1).map((r) => <span key={r} title="İşletme paran">💰 {tl(d.isletmeler[r].para)}</span>)}
+        </div>
+      </header>
+
+      <main>
+        {aktifSekme === "kasaba" && <KasabaEkrani c={c} />}
+        {aktifSekme === "siparis" && <Siparisler c={c} />}
+        {aktifSekme === "gumruk" && <Gumruk c={c} />}
+        {RolEkran && <RolEkran c={c} />}
+        {aktifSekme === "roller" && <RolSecimi c={c} gez={() => git("kasaba")} />}
+      </main>
+
+      {(hata || bilgi) && <div class={hata ? "bildirim hata" : "bildirim"}>{hata ?? bilgi}</div>}
+
+      <nav class="alt">
+        <button class={aktifSekme === "kasaba" ? "secili" : ""} onClick={() => git("kasaba")}><span>🏘️</span>Kasaba</button>
+        {ROLLER_SIRALI(roller).map((r) => (
+          <button key={r} class={aktifSekme === r ? "secili" : ""} onClick={() => git(r)}>
+            <span>{ROL_EMOJI[r]}</span>{ROL_KISA[r]}{acikIs[r] ? <i class="nokta" /> : null}
+          </button>
+        ))}
+        <button class={aktifSekme === "siparis" ? "secili" : ""} onClick={() => git("siparis")}><span>📦</span>Sipariş{acikIs.siparis ? <i class="nokta" /> : null}</button>
+        <button class={aktifSekme === "gumruk" ? "secili" : ""} onClick={() => git("gumruk")}><span>🛃</span>Gümrük</button>
+      </nav>
+    </div>
+  );
+}
+
+const ROLLER_SIRALI = (r: Rol[]) => (["ciftlik", "depo", "market", "restoran", "eglence", "belediye"] as Rol[]).filter((x) => r.includes(x));
+const yuz = (m: number) => (m >= 75 ? "😄" : m >= 50 ? "🙂" : m >= 30 ? "😐" : "😟");
+
+// Alt menüdeki kırmızı noktalar: oyuncunun bakması gereken bir şey var mı?
+function bekleyenIs(d: Durum): Record<string, boolean> {
+  const r: Record<string, boolean> = {};
+  const benim = new Set(d.ben.roller);
+  const simdi = Date.now();
+  for (const s of d.siparisler) {
+    if (s.durum === "acik" && s.satici && benim.has(s.satici)) { r[s.satici] = true; r.siparis = true; }
+    if (s.durum === "hazir" && benim.has("depo")) { r.depo = true; }
+  }
+  for (const i of d.isler) if (benim.has(i.rol) && new Date(i.bitis).getTime() <= simdi) r[i.rol] = true;
+  if (benim.has("belediye") && d.kartlar.some((k) => k.secilen === null)) r.belediye = true;
+  return r;
+}

@@ -1,0 +1,70 @@
+import { useState } from "preact/hooks";
+import type { Ctx } from "../app";
+import type { Rol } from "../api";
+import { Adet, Cubuk, Kutu, ROL_KISA, tl } from "../ui";
+
+export function Belediye({ c }: { c: Ctx }) {
+  const { d, e } = c;
+  const k = d.kasaba;
+  const [hibeRol, setHibeRol] = useState<Rol>("ciftlik");
+  const [hibe, setHibe] = useState(100);
+  const hibeLimit = Math.floor(k.kasa * 0.1 - (k.gunluk?.hibe ?? 0));
+  return (
+    <div class="sayfa">
+      <Kutu baslik="🏛️ Belediye kasası" sag={<b>{tl(k.kasa)}</b>}>
+        <p class="soluk kucuk-yazi">Gelirin her satıştan alınan vergi. Dün {tl(k.dun?.vergi ?? 0)} vergi toplandı. Hizmet binaları günde {tl(k.hizmet * 6)} bakım ister.</p>
+      </Kutu>
+
+      {d.kartlar.length > 0 && (
+        <Kutu baslik="📨 Vatandaş kartları">
+          {d.kartlar.map((kart) => (
+            <div key={kart.id} class="kart">
+              <p>{kart.baslik}</p>
+              {kart.secilen === null ? (
+                <div class="dugmeler">
+                  {kart.secenekler.map((s, n) => (
+                    <button key={n} class={"kucuk" + (n ? " ikincil" : "")} onClick={() => e("kart", { id: kart.id, secim: n }, "Karar verildi")}>{s.etiket}</button>
+                  ))}
+                </div>
+              ) : <small class="soluk">Karar: {kart.secenekler[kart.secilen].etiket}</small>}
+            </div>
+          ))}
+        </Kutu>
+      )}
+
+      <Kutu baslik="🏘️ Konut">
+        <div class="satir"><span>Nüfus {k.nufus} / kapasite {k.konut_kap}</span></div>
+        <Cubuk deger={1 - k.nufus / Math.max(k.konut_kap, 1)} etiket="Boş yer" />
+        <small class="soluk">Kapasite dolunca nüfus büyümez.</small>
+        <button class="ana" disabled={k.kasa < k.konut_maliyet} onClick={() => e("konut", {}, "Konut yapıldı (+70 kişi)")}>Konut bloğu yap (+70 kişi, {tl(k.konut_maliyet)})</button>
+      </Kutu>
+
+      <Kutu baslik="🏥 Hizmetler (elektrik, su, okul)">
+        <div class="satir"><span>{k.hizmet} bina · {k.hizmet_kap} kişiye yeter</span><b>%{Math.round(k.gosterge.hizmet * 100)}</b></div>
+        <Cubuk deger={k.gosterge.hizmet} />
+        <small class="soluk">Hizmet yetmezse halk mutsuz olur ve tüm işletmeler yavaşlar.</small>
+        <button class="ana" disabled={k.kasa < k.hizmet_maliyet} onClick={() => e("hizmet", {}, "Hizmet binası açıldı")}>Hizmet binası aç (+30 kişi, {tl(k.hizmet_maliyet)})</button>
+      </Kutu>
+
+      <Kutu baslik="💸 Vergi">
+        <div class="satir">
+          <span>Satış vergisi: <b>%{Math.round(k.vergi * 100)}</b></span>
+          <span class="dugmeler">
+            <button class="kucuk ikincil" disabled={k.vergi <= 0.05} onClick={() => e("vergi", { oran: Math.round((k.vergi - 0.01) * 100) / 100 })}>−</button>
+            <button class="kucuk ikincil" disabled={k.vergi >= 0.25} onClick={() => e("vergi", { oran: Math.round((k.vergi + 0.01) * 100) / 100 })}>+</button>
+          </span>
+        </div>
+        <small class="soluk">%10'un üstündeki her puan mutluluğu 1,5 düşürür. Arkadaşların da daha az kazanır!</small>
+      </Kutu>
+
+      <Kutu baslik="🎁 Hibe">
+        <p class="soluk kucuk-yazi">Zor durumdaki bir işletmeye kasadan para ver. Günde en fazla {tl(Math.max(0, hibeLimit))}.</p>
+        <label>Kime<select value={hibeRol} onChange={(ev) => setHibeRol((ev.target as HTMLSelectElement).value as Rol)}>
+          {(["ciftlik", "depo", "market", "restoran", "eglence"] as Rol[]).map((r) => <option key={r} value={r}>{ROL_KISA[r]} ({tl(d.isletmeler[r].para)})</option>)}
+        </select></label>
+        <Adet deger={hibe} set={setHibe} max={Math.max(1, hibeLimit)} adim={50} />
+        <button class="ikincil tam" disabled={hibeLimit < 1} onClick={() => e("hibe", { rol: hibeRol, miktar: hibe }, "Hibe verildi")}>Hibe ver</button>
+      </Kutu>
+    </div>
+  );
+}

@@ -1,0 +1,178 @@
+import { useState } from "preact/hooks";
+import type { Ctx } from "../app";
+import type { Mal, Rol, Siparis } from "../api";
+import { Adet, Kutu, MALLAR, ROLLER, ROL_EMOJI, ROL_KISA, TABAN, kalanYazi, mal, oncekiZaman, sayi, tl, useSaniye } from "../ui";
+
+const DURUM: Record<Siparis["durum"], string> = { acik: "Satıcı bekleniyor", hazir: "Depo bekleniyor", yolda: "Yolda", teslim: "Teslim edildi", iptal: "İptal" };
+const kaynakAd = (s: Siparis) => (s.kaynak === "kasaba" ? `${ROL_EMOJI[s.satici!]} ${ROL_KISA[s.satici!]}` : s.kaynak === "gumruk" ? "🛃 Gümrük" : "✈️ Acil ithalat");
+
+// Kim kimden ne alabilir
+export const SATICILAR: Record<Rol, Rol[]> = {
+  market: ["ciftlik", "restoran", "depo"],
+  restoran: ["ciftlik", "market", "depo"],
+  eglence: ["market", "restoran", "depo"],
+  depo: ["ciftlik", "restoran"],
+  ciftlik: ["depo", "market"],
+  belediye: [],
+};
+const satisTabani = (satici: Rol, m: Mal, markup: number) => TABAN[m] * (satici === "market" ? markup : 1);
+
+export function SiparisSatiri({ s, c }: { s: Siparis; c: Ctx }) {
+  const benim = c.d.ben.roller;
+  const saticiyim = s.satici && benim.includes(s.satici);
+  const aliciyim = benim.includes(s.alici);
+  const stok = s.satici ? c.d.isletmeler[s.satici]?.stok[s.mal] ?? 0 : 0;
+  return (
+    <div class={"siparis d-" + s.durum}>
+      <div class="satir">
+        <b>{mal(s.mal)} × {s.miktar}</b>
+        <small>{s.kaynak === "kasaba" ? `${tl(s.birim_fiyat)}/adet` : ""}</small>
+      </div>
+      <div class="satir">
+        <small>{kaynakAd(s)} → {ROL_EMOJI[s.alici]} {ROL_KISA[s.alici]}</small>
+        <small class="soluk">
+          {DURUM[s.durum]}
+          {s.durum === "yolda" && s.teslim_zaman ? ` · ${kalanYazi(s.teslim_zaman)}` : ""}
+          {s.durum === "acik" || s.durum === "hazir" ? ` · ${oncekiZaman(s.olusturma)}` : ""}
+        </small>
+      </div>
+      {s.durum === "acik" && saticiyim && (
+        <div class="dugmeler">
+          <button class="kucuk" disabled={stok < s.miktar} onClick={() => c.e("siparis_kabul", { id: s.id }, "Sipariş hazırlandı, Depo'ya haber gitti")}>
+            {stok < s.miktar ? `Stok yetmiyor (${sayi(stok)})` : "Kabul et ve hazırla"}
+          </button>
+          <button class="kucuk ikincil" onClick={() => c.e("siparis_reddet", { id: s.id }, "Reddedildi")}>Reddet</button>
+        </div>
+      )}
+      {s.durum === "acik" && aliciyim && !saticiyim && (
+        <div class="dugmeler"><button class="kucuk ikincil" onClick={() => c.e("siparis_iptal", { id: s.id }, "İptal edildi")}>İptal et</button></div>
+      )}
+    </div>
+  );
+}
+
+export function SiparisFormu({ c, alici: sabitAlici, mal: ilkMal }: { c: Ctx; alici?: Rol; mal?: Mal }) {
+  const ONCELIK: Rol[] = ["market", "restoran", "eglence", "depo", "ciftlik"];
+  const alicilar = (sabitAlici ? [sabitAlici] : ONCELIK.filter((r) => c.d.ben.roller.includes(r))).filter((r) => SATICILAR[r].length);
+  const [alici, setAlici] = useState<Rol | undefined>(alicilar[0]);
+  const saticilar = alici ? SATICILAR[alici] : [];
+  const [satici, setSatici] = useState<Rol>(saticilar[0]);
+  const [m, setM] = useState<Mal>(ilkMal ?? "sut");
+  const [miktar, setMiktar] = useState(30);
+  const [carpan, setCarpan] = useState(1);
+  if (!alici) return null;
+  const s = saticilar.includes(satici) ? satici : saticilar[0];
+  const birim = Math.round(satisTabani(s, m, c.d.ayar.kar_markup) * carpan * 100) / 100;
+  const depoUcret = m && s ? TABAN[m] * c.d.ayar.depo_ucret * miktar : 0;
+  const saticiStok = c.d.isletmeler[s]?.stok[m] ?? 0;
+  return (
+    <div class="form">
+      {alicilar.length > 1 && (
+        <label>Kim alıyor<select value={alici} onChange={(e) => setAlici((e.target as HTMLSelectElement).value as Rol)}>
+          {alicilar.map((r) => <option key={r} value={r}>{ROL_KISA[r]}</option>)}
+        </select></label>
+      )}
+      <label>Kimden<select value={s} onChange={(e) => setSatici((e.target as HTMLSelectElement).value as Rol)}>
+        {saticilar.map((r) => <option key={r} value={r}>{ROL_EMOJI[r]} {ROL_KISA[r]} {c.d.isletmeler[r].oyuncu ? `(${c.d.isletmeler[r].oyuncu})` : "(NPC)"}</option>)}
+      </select></label>
+      <label>Ne<select value={m} onChange={(e) => setM((e.target as HTMLSelectElement).value as Mal)}>
+        {MALLAR.map((x) => <option key={x} value={x}>{mal(x)}</option>)}
+      </select></label>
+      <small class="soluk">{ROL_KISA[s]} stoğunda {sayi(saticiStok)} adet var.</small>
+      <label>Kaç adet<Adet deger={miktar} set={setMiktar} max={2000} /></label>
+      <label>Teklif fiyatı: {tl(birim)}/adet <small class="soluk">(taban {tl(satisTabani(s, m, c.d.ayar.kar_markup))})</small>
+        <input type="range" min={0.8} max={1.2} step={0.05} value={carpan} onInput={(e) => setCarpan(Number((e.target as HTMLInputElement).value))} />
+      </label>
+      <p class="soluk kucuk-yazi">Toplam: {tl(birim * miktar)} + taşıma {tl(depoUcret)}. Para teslimde ödenir.</p>
+      <button class="ana" onClick={() => c.e("siparis_ac", { alici, satici: s, mal: m, miktar, fiyat: birim }, "Sipariş verildi")}>Sipariş ver</button>
+    </div>
+  );
+}
+
+export function Siparisler({ c }: { c: Ctx }) {
+  useSaniye();
+  const [filtre, setFiltre] = useState<"benim" | "hepsi">("benim");
+  const benim = new Set(c.d.ben.roller);
+  const liste = c.d.siparisler.filter((s) => filtre === "hepsi" || benim.has(s.alici) || (s.satici && benim.has(s.satici)) || (benim.has("depo") && s.durum === "hazir"));
+  const acik = liste.filter((s) => ["acik", "hazir", "yolda"].includes(s.durum));
+  const biten = liste.filter((s) => !["acik", "hazir", "yolda"].includes(s.durum));
+  return (
+    <div class="sayfa">
+      <Kutu baslik="📦 Yeni sipariş"><SiparisFormu c={c} /></Kutu>
+      <div class="sekmeler">
+        <button class={filtre === "benim" ? "secili" : ""} onClick={() => setFiltre("benim")}>Benimkiler</button>
+        <button class={filtre === "hepsi" ? "secili" : ""} onClick={() => setFiltre("hepsi")}>Tüm kasaba</button>
+      </div>
+      <Kutu baslik={`Süren siparişler (${acik.length})`}>
+        {acik.length ? acik.map((s) => <SiparisSatiri key={s.id} s={s} c={c} />) : <p class="soluk">Süren sipariş yok.</p>}
+      </Kutu>
+      <Kutu baslik="Son 24 saat">
+        {biten.length ? biten.slice(0, 25).map((s) => <SiparisSatiri key={s.id} s={s} c={c} />) : <p class="soluk">Henüz yok.</p>}
+      </Kutu>
+      <p class="soluk kucuk-yazi">Satıcı 1 saat içinde cevap vermezse ve stoğu varsa sipariş otomatik kabul edilir. Depo 45 dakika içinde taşımazsa dış nakliyeci daha yavaş taşır.</p>
+    </div>
+  );
+}
+
+export function GelenSiparisler({ c, rol }: { c: Ctx; rol: Rol }) {
+  const gelen = c.d.siparisler.filter((s) => s.satici === rol && s.durum === "acik");
+  const giden = c.d.siparisler.filter((s) => s.alici === rol && ["acik", "hazir", "yolda"].includes(s.durum));
+  return (
+    <>
+      {gelen.length > 0 && <Kutu baslik={`🔔 Senden istenenler (${gelen.length})`}>{gelen.map((s) => <SiparisSatiri key={s.id} s={s} c={c} />)}</Kutu>}
+      {giden.length > 0 && <Kutu baslik={`🚚 Beklediğin mallar (${giden.length})`}>{giden.map((s) => <SiparisSatiri key={s.id} s={s} c={c} />)}</Kutu>}
+    </>
+  );
+}
+
+export function Kurallar({ c, rol }: { c: Ctx; rol: Rol }) {
+  const i = c.d.isletmeler[rol];
+  const [kurallar, setKurallar] = useState<any[]>(i.veri.kurallar ?? []);
+  const [degisti, setDegisti] = useState(false);
+  const limit = 4 + i.seviye;
+  const guncelle = (n: number, alan: string, deger: any) => {
+    const y = kurallar.map((k, j) => (j === n ? { ...k, [alan]: deger } : k));
+    setKurallar(y); setDegisti(true);
+  };
+  return (
+    <Kutu baslik="🤖 Vardiya müdürü (otomatik sipariş)">
+      <p class="soluk kucuk-yazi">Stok eşiğin altına inince müdür kendiliğinden sipariş verir. Sen yokken işler yürür.</p>
+      {kurallar.map((k, n) => (
+        <div key={n} class="kural">
+          <select value={k.mal} onChange={(e) => guncelle(n, "mal", (e.target as HTMLSelectElement).value)}>
+            {MALLAR.map((x) => <option key={x} value={x}>{mal(x)}</option>)}
+          </select>
+          <span>{"<"}</span>
+          <input type="number" value={k.esik} onInput={(e) => guncelle(n, "esik", Number((e.target as HTMLInputElement).value))} />
+          <span>ise</span>
+          <input type="number" value={k.miktar} onInput={(e) => guncelle(n, "miktar", Number((e.target as HTMLInputElement).value))} />
+          <select value={k.satici} onChange={(e) => guncelle(n, "satici", (e.target as HTMLSelectElement).value)}>
+            {SATICILAR[rol].map((r) => <option key={r} value={r}>{ROL_KISA[r]}</option>)}
+          </select>
+          <button class="kucuk ikincil" onClick={() => { setKurallar(kurallar.filter((_, j) => j !== n)); setDegisti(true); }}>✕</button>
+        </div>
+      ))}
+      <div class="dugmeler">
+        {kurallar.length < limit && <button class="kucuk ikincil" onClick={() => { setKurallar([...kurallar, { mal: "sut", esik: 20, miktar: 40, satici: SATICILAR[rol][0] }]); setDegisti(true); }}>+ Kural ekle</button>}
+        {degisti && <button class="kucuk" onClick={async () => { if (await c.e("kurallar", { rol, kurallar }, "Kurallar kaydedildi")) setDegisti(false); }}>Kaydet</button>}
+      </div>
+      <small class="soluk">{kurallar.length}/{limit} kural</small>
+    </Kutu>
+  );
+}
+
+export function Yukselt({ c, rol, aciklama }: { c: Ctx; rol: Rol; aciklama: string }) {
+  const i = c.d.isletmeler[rol];
+  return (
+    <Kutu baslik={`⬆️ Seviye ${i.seviye}`}>
+      <p class="soluk">{aciklama}</p>
+      {i.yukseltme ? (
+        <button class="ana" disabled={i.para < i.yukseltme} onClick={() => c.e("yukselt", { rol }, "Seviye atladın!")}>
+          {i.seviye + 1}. seviyeye çık ({tl(i.yukseltme)})
+        </button>
+      ) : <p>En üst seviyedesin.</p>}
+    </Kutu>
+  );
+}
+
+export const roller = ROLLER;
