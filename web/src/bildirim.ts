@@ -54,6 +54,9 @@ export function bildirimKontrol(d: Durum) {
     olaylar.push([i.tur === "tarla" ? "🌾 Tarla hazır" : "🏭 Üretim bitti", i.tur === "tarla" ? "Hasat zamanı!" : `${i.miktar} ${i.mal} hazır.`, "is"]);
   if (benim.has("belediye")) for (const k of d.kartlar) if (k.secilen === null && yeni("kart" + k.id))
     olaylar.push(["🏛️ Vatandaş kapıda", k.baslik, "kart"]);
+  const o = d.kasaba.olay as any;
+  if (o?.tur && !o.bitti && yeni("olay" + o.baslangic)) olaylar.push([`⚠️ ${o.ad}`, `${o.metin}`, "olay"]);
+  for (const m of d.mesajlar ?? []) if (!m.ben && yeni("msj" + m.id)) olaylar.push([`💬 ${m.ad}`, m.metin, "mesaj"]);
   const h = d.kasaba.hafta;
   if (h?.tamam && yeni("hafta" + h.no)) olaylar.push(["🎉 Haftalık hedef tuttu!", "Kasabada bayram var.", "hafta"]);
   if (ilk) { ilk = false; return; }

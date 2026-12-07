@@ -7,6 +7,8 @@ const EGITIM: Record<string, Adim[]> = {
     ["🏘️ Kasabana hoş geldin", "Her arkadaşın bir işletme yönetir. Biri yoksa onun yerine NPC (bilgisayar) çalışır, kasaba hiç durmaz."],
     ["🔗 Herkes birbirine bağlı", "Çiftlik üretir, Depo taşır, Market ve Restoran satar, Eğlence kasabayı mutlu eder, Belediye konut ve hizmet yapar."],
     ["🎯 Haftalık hedef", "Her hafta kasabanın 3 ortak hedefi var. Hepsi tutarsa Belediye'ye ödül ve kasabaya 1 gün bayram gelir."],
+    ["⚠️ Krizler ve hava", "Ara sıra kuraklık, grev, fırtına ya da salgın çıkar; üstteki sarı banttaki ortak hedefi birlikte tutturun. Yağmur tarlaları sular, kar kamyonları yavaşlatır."],
+    ["💬 Sohbet ve lig", "Kasaba sohbetinden arkadaşlarına ne lazım olduğunu yaz. Bölge liginde diğer kasabalarla yarışırsınız; sezon 28 gün sürer."],
     ["👆 Haritaya dokun", "Bir binaya dokununca kimin olduğunu, seviyesini ve elindeki malları görürsün. Kaydırarak döndür, iki parmakla yakınlaştır."],
   ],
   ciftlik: [

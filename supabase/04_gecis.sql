@@ -6,3 +6,7 @@ update oyun.isletmeler i set veri = jsonb_set(i.veri, '{kurallar}', coalesce((
   where i.veri ? 'kurallar';
 update oyun.siparisler set durum = 'iptal'
   where durum = 'acik' and kaynak = 'kasaba' and satici is not null and not oyun.tedarik_gecerli(alici, satici, mal);
+-- Restoranlara bir kereye mahsus başlangıç sütü ve balı (Muhallebi için); hiç süt kaydı olmayanlara
+insert into oyun.stok (kasaba_id, rol, mal, miktar)
+select k.id, 'restoran', x.mal, x.n from oyun.kasabalar k, (values ('sut', 15), ('bal', 3)) x(mal, n)
+where not exists (select 1 from oyun.stok s where s.kasaba_id = k.id and s.rol = 'restoran' and s.mal = x.mal);

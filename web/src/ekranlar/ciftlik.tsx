@@ -1,6 +1,6 @@
 import type { Ctx } from "../app";
 import type { Mal } from "../api";
-import { Kutu, MAL_EMOJI, Stok, TABAN, hazirMi, kalanYazi, mal, sayi, simdi, tl, useSaniye } from "../ui";
+import { Cubuk, Kutu, MAL_EMOJI, Stok, TABAN, hazirMi, kalanYazi, mal, sayi, simdi, tl, useSaniye } from "../ui";
 import { GelenSiparisler, Yukselt } from "./siparisler";
 import { ciftlikKur } from "../sahne3d/ciftlik";
 import { OyunEkrani } from "../sahne3d/OyunEkrani";
@@ -32,6 +32,7 @@ export function Ciftlik({ c }: { c: Ctx }) {
         <Stok stok={i.stok} bos="Ambar boş. Tarla ek, hayvanları topla." />
       </Kutu>
 
+      <KaliteKutusu kalite={c.d.isletmeler.ciftlik.veri.kalite ?? 60} />
       <GunlukGorevler c={c} rol="ciftlik" />
       <GelisimPaneli c={c} rol="ciftlik" baslik="⬆️ Çiftliği geliştir" />
       <GelenSiparisler c={c} rol="ciftlik" />
@@ -53,5 +54,19 @@ export function Ciftlik({ c }: { c: Ctx }) {
 
       <Yukselt c={c} rol="ciftlik" aciklama="Her seviye 2 tarla daha ve daha fazla hayvan yeri açar." />
     </div>
+  );
+}
+
+/** Süt kalitesi: kendi tahılıyla beslenen, sağım makinesi ve ahırı gelişmiş hayvanlar kaliteli süt verir */
+function KaliteKutusu({ kalite }: { kalite: number }) {
+  const carpan = 1 + (kalite - 60) / 200;
+  return (
+    <Kutu baslik={`⭐ Süt kalitesi: ${Math.round(kalite)}`} sag={<small class="soluk">fiyat ×{carpan.toFixed(2)}</small>}>
+      <Cubuk deger={kalite / 100} />
+      <p class="soluk kucuk-yazi">
+        Hayvanlar ambardaki mısır ve buğdayla doyarsa kalite artar, yemi parayla alırsan düşer. Sağım makinesi ve ahır geliştirmesi de kaliteyi yükseltir.
+        Kasabadaki siparişlerde süt, peynir, yoğurt ve tereyağın bu çarpanla satılır. {kalite >= 80 ? "Kalite 80'in üstünde: mandırada %10 fazla ürün çıkıyor." : "80'i geçince mandıra %10 fazla ürün çıkarır."}
+      </p>
+    </Kutu>
   );
 }

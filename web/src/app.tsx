@@ -12,6 +12,7 @@ import { Restoran } from "./ekranlar/restoran";
 import { Eglence } from "./ekranlar/eglence";
 import { Belediye } from "./ekranlar/belediye";
 import { Egitim } from "./ekranlar/egitim";
+import { HAVA, OlayBandi, okunmamis } from "./ekranlar/topluluk";
 import { cal, muzikBaslat, sesAyar } from "./ses";
 import { bildirimAcik, bildirimKontrol, swKaydet } from "./bildirim";
 
@@ -150,10 +151,12 @@ export function App() {
           <span title="Mutluluk">{yuz(d.kasaba.mutluluk)} {Math.round(d.kasaba.mutluluk)}</span>
           <span title="Kasaba puanı">⭐ {d.kasaba.puan.toLocaleString("tr-TR")}</span>
           {roller.filter((r) => r !== "belediye").slice(0, 1).map((r) => <span key={r} title="İşletme paran">💰 {tl(d.isletmeler[r].para)}</span>)}
+          <span title={HAVA[d.kasaba.hava]?.ad}>{HAVA[d.kasaba.hava]?.emoji}</span>
           <SesDugmesi />
         </div>
       </header>
 
+      <OlayBandi d={d} />
       <main>
         <Egitim key={aktifSekme} ekran={aktifSekme} />
         {aktifSekme === "kasaba" && <KasabaEkrani c={c} />}
@@ -166,7 +169,7 @@ export function App() {
       {(hata || bilgi) && <div class={hata ? "bildirim hata" : "bildirim"}>{hata ?? bilgi}</div>}
 
       <nav class="alt">
-        <button class={aktifSekme === "kasaba" ? "secili" : ""} onClick={() => git("kasaba")}><span>🏘️</span>Kasaba</button>
+        <button class={aktifSekme === "kasaba" ? "secili" : ""} onClick={() => git("kasaba")}><span>🏘️</span>Kasaba{okunmamis(d) && aktifSekme !== "kasaba" ? <i class="nokta" /> : null}</button>
         {ROLLER_SIRALI(roller).map((r) => (
           <button key={r} class={aktifSekme === r ? "secili" : ""} onClick={() => git(r)}>
             <span>{ROL_EMOJI[r]}</span>{ROL_KISA[r]}{acikIs[r] ? <i class="nokta" /> : null}

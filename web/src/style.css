@@ -364,3 +364,25 @@ label > input, label > select, label > .adet { margin-top: 4px; }
 .egitim .dugmeler { display: flex; gap: 8px; }
 .egitim .dugmeler button { flex: 1; }
 .ses-dugme { background: none; border: none; color: inherit; font-size: 18px; padding: 0 4px; cursor: pointer; }
+
+/* Kriz bandı, hava, lig, sohbet, rozetler, sezon */
+.olay-bandi { background: #fff1c9; border-bottom: 2px solid #e0a530; padding: 8px 14px; cursor: pointer; }
+.olay-bandi .satir { padding: 0 0 4px; }
+.olay-bandi p { margin: 6px 0 0; font-size: 0.9rem; }
+.hava-yazi { margin: -4px 4px 12px; font-size: 0.9rem; color: #5b6b5e; }
+.lig-satir.ben { background: var(--yesil-acik); border-radius: 10px; padding: 5px 8px; font-weight: 600; }
+.sohbet { max-height: 260px; overflow-y: auto; display: flex; flex-direction: column; gap: 6px; padding: 4px 0 8px; }
+.mesaj { align-self: flex-start; max-width: 82%; background: #f1ede2; border-radius: 14px 14px 14px 4px; padding: 6px 10px; display: flex; flex-direction: column; gap: 1px; }
+.mesaj.ben { align-self: flex-end; background: var(--yesil-acik); border-radius: 14px 14px 4px 14px; }
+.mesaj small { font-size: 0.72rem; }
+.hazir-istek { display: flex; gap: 6px; overflow-x: auto; padding-bottom: 6px; }
+.hazir-istek button { white-space: nowrap; flex: none; }
+.sohbet-yaz { display: flex; gap: 6px; }
+.sohbet-yaz input { flex: 1; min-width: 0; }
+.sohbet-yaz button { width: auto; margin: 0; }
+.oyuncu { padding: 6px 0; border-bottom: 1px solid #eee7d6; cursor: pointer; }
+.rozetler { font-size: 1.2rem; letter-spacing: 2px; }
+.rozet-liste { margin-top: 6px; }
+.rozet-liste .satir { padding: 2px 0; font-size: 0.9rem; }
+.sezon-yazi { margin: -4px 4px 12px; }
+.sezon-baslik { font-size: 1.1rem; }

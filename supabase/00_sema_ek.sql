@@ -1,6 +1,17 @@
 -- Şema eklemeleri ve mal listesi (kurallardan önce; tekrar çalıştırılabilir)
 alter table oyun.isler add column if not exists sulama int not null default 0;
 alter table oyun.kasabalar add column if not exists hafta jsonb not null default '{}'::jsonb;
+alter table oyun.kasabalar add column if not exists olay jsonb not null default '{}'::jsonb;
+alter table oyun.kasabalar add column if not exists hava text not null default 'gunes';
+alter table oyun.oyuncular add column if not exists istatistik jsonb not null default '{}'::jsonb;
+create table if not exists oyun.mesajlar (
+  id bigserial primary key,
+  kasaba_id uuid not null references oyun.kasabalar(id) on delete cascade,
+  oyuncu_id uuid references oyun.oyuncular(id) on delete set null,
+  ad text not null, rol text, metin text not null,
+  zaman timestamptz not null default now()
+);
+create index if not exists mesajlar_kasaba on oyun.mesajlar (kasaba_id, id desc);
 
 -- Mallar: (kod, ad, üretici taban fiyatı, kişi başı günlük tüketim, saatlik bozulma, sıra)
 insert into oyun.mallar (mal, ad, taban, sepet, bozulma, sira) values

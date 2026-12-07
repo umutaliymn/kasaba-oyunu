@@ -34,6 +34,11 @@ export const eylemYap = (jeton: string, eylem: string, arg: Record<string, unkno
   rpc<Durum>("eylem", { p_jeton: jeton, p_eylem: eylem, p_arg: arg });
 
 // ---------------- Tipler
+export type Hava = "gunes" | "bulut" | "yagmur" | "kar";
+export interface Olay {
+  tur: "kuraklik" | "grev" | "firtina" | "salgin"; ad: string; metin: string; anahtar: string; hedef_ad: string;
+  hedef: number; ilerleme: number; baslangic: string; bitis: string; bitti: boolean; sonuc?: "cozuldu" | "kacti";
+}
 export type Rol = "ciftlik" | "depo" | "market" | "restoran" | "eglence" | "belediye";
 export type Mal = "bugday" | "misir" | "domates" | "patates" | "sut" | "yumurta" | "bal" | "un" | "peynir" | "yogurt" | "tereyag" | "ekmek" | "simit";
 
@@ -58,8 +63,11 @@ export interface Durum {
     konut_kap: number; hizmet: number; hizmet_kap: number; hiz: number; konut_maliyet: number; hizmet_maliyet: number;
     gosterge: { ihtiyac: number; fiyat: number; hizmet: number; eglence: number };
     puan: number; servet: number; gunluk: Record<string, number>; dun: Record<string, number>; gun_bitis: string; hafta: any;
+    olay: Olay | Record<string, never>; hava: Hava; sezon_gun: number;
   };
-  oyuncular: { ad: string; son_gorulme: string; roller: Rol[] }[];
+  oyuncular: { ad: string; son_gorulme: string; roller: Rol[]; istatistik: Record<string, number>; ben: boolean }[];
+  mesajlar: { id: number; ad: string; rol: Rol | null; metin: string; zaman: string; ben: boolean }[];
+  lig: { ad: string; puan: number; nufus: number; ben: boolean; bot: boolean }[];
   isletmeler: Record<Rol, Isletme>;
   siparisler: Siparis[];
   ilanlar: Ilan[];

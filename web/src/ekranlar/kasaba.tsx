@@ -2,6 +2,7 @@ import type { Ctx } from "../app";
 import type { Rol } from "../api";
 import { Kasaba3D } from "../sahne/Kasaba3D";
 import { HaftaKarti } from "./gorevler";
+import { HAVA, Lig, Oyuncular, Sezon, Sohbet } from "./topluluk";
 import { egitimSifirla } from "./egitim";
 import { bildirimAcik, bildirimDestek, bildirimIzni, bildirimKapat } from "../bildirim";
 import { muzikBaslat, muzikDurdur, sesAyar } from "../ses";
@@ -17,8 +18,12 @@ export function KasabaEkrani({ c }: { c: Ctx }) {
   const dun = k.dun ?? {};
   return (
     <div class="sayfa">
+      {k.gun > (k.sezon_gun || 28) && <Sezon d={d} />}
       <Kasaba3D d={d} git={git} />
+      <p class="hava-yazi">{HAVA[k.hava]?.emoji} Bugün hava {HAVA[k.hava]?.ad.toLocaleLowerCase("tr-TR")}: {HAVA[k.hava]?.etki}</p>
       <HaftaKarti d={d} />
+      {k.gun <= (k.sezon_gun || 28) && <Sezon d={d} />}
+      <Sohbet c={c} />
       <Kutu baslik={`⭐ Kasaba puanı: ${k.puan.toLocaleString("tr-TR")}`} sag={<small class="soluk">Gün bitimine {kalanYazi(k.gun_bitis)}</small>}>
         <div class="izgara-2">
           <div><small class="soluk">Nüfus</small><b>{k.nufus} / {k.konut_kap}</b></div>
@@ -29,6 +34,7 @@ export function KasabaEkrani({ c }: { c: Ctx }) {
         <p class="soluk kucuk-yazi">Puan = nüfus × mutluluk ÷ 10 + servet ÷ 50</p>
       </Kutu>
 
+      <Lig d={d} />
       <Kutu baslik="Halk ne düşünüyor?">
         <Gosterge ad="🍞 Yiyecek bulabiliyor" deger={g.ihtiyac} ipucu="Market ve Restoran halkın günlük sepetini karşılıyor mu? %70'in altında nüfus büyümez." />
         <Gosterge ad="🏷️ Fiyatlar uygun" deger={g.fiyat} ipucu="Market fiyatları tabanın üstündeyse düşer." />
@@ -77,13 +83,8 @@ export function KasabaEkrani({ c }: { c: Ctx }) {
         </ul>
       </Kutu>
 
-      <Kutu baslik="👥 Oyuncular">
-        {d.oyuncular.map((o) => (
-          <div key={o.ad} class="satir">
-            <span>{o.ad} {o.roller.map((r) => ROL_EMOJI[r]).join(" ")}</span>
-            <small class="soluk">{oncekiZaman(o.son_gorulme)}</small>
-          </div>
-        ))}
+      <Oyuncular d={d} />
+      <Kutu baslik="✉️ Arkadaş çağır">
         <p>Davet kodu: <b class="kod">{k.kod}</b></p>
         <button class="ikincil tam" onClick={async () => {
           const metin = `${k.ad} kasabasına gel! ${davet}`;

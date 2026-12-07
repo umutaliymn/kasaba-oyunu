@@ -109,6 +109,7 @@ export class KasabaSahne {
   private lambaYer: [number, number][] = [];
   private ortamGrup = new THREE.Group();
   private ortamImza = "";
+  private yagis: { geo: THREE.BufferGeometry; hiz: number; kar: boolean } | null = null;
 
   /** Şablonun kopyası (yüklenmediyse boş grup) */
   private k(ad: string): THREE.Object3D {
@@ -537,6 +538,16 @@ export class KasabaSahne {
     this.kare++;
     const dt = this.sonT ? Math.min(0.1, (t - this.sonT) / 1000) : 0; this.sonT = t;
     for (const h of this.hareketliler) h.guncelle(t, dt);
+    if (this.yagis) {
+      const p = this.yagis.geo.getAttribute("position") as THREE.BufferAttribute;
+      for (let i = 0; i < p.count; i++) {
+        let y = p.getY(i) - this.yagis.hiz * dt;
+        if (y < 0) y += 18;
+        p.setY(i, y);
+        if (this.yagis.kar) p.setX(i, p.getX(i) + Math.sin(t / 900 + i) * dt * 0.3);
+      }
+      p.needsUpdate = true;
+    }
     this.renderer.render(this.scene, this.camera);
   }
 
@@ -545,8 +556,11 @@ export class KasabaSahne {
     const saat = new Date().getHours() + new Date().getMinutes() / 60;
     const evre = saat >= 20.5 || saat < 5.5 ? "gece" : saat >= 18.5 || saat < 7 ? "aksam" : "gun";
     const bayram = !!d.kasaba.hafta?.bayram_bitis && new Date(d.kasaba.hafta.bayram_bitis).getTime() > simdi();
-    const kriz = d.kasaba.gosterge.ihtiyac < 0.7 || d.kasaba.mutluluk < 40;
-    const imza = [evre, bayram, kriz, Math.round(d.kasaba.mutluluk / 10)].join();
+    const olay = d.kasaba.olay as any;
+    const olayVar = !!olay?.tur && !olay.bitti && new Date(olay.bitis).getTime() > simdi();
+    const kriz = olayVar || d.kasaba.gosterge.ihtiyac < 0.7 || d.kasaba.mutluluk < 40;
+    const hava = d.kasaba.hava;
+    const imza = [evre, bayram, kriz, hava, Math.round(d.kasaba.mutluluk / 10)].join();
     if (imza === this.ortamImza) return;
     this.ortamImza = imza;
     const m = d.kasaba.mutluluk / 100;
@@ -555,7 +569,25 @@ export class KasabaSahne {
     else if (evre === "aksam") { gok.setHex(0xf0b383); this.hemi.intensity = 1.2; this.hemi.color.setHex(0xffe2c4); this.gunes.intensity = 1.5; this.gunes.color.setHex(0xffb37a); }
     else { gok.setRGB(0.55 + 0.2 * m, 0.7 + 0.19 * m, 0.8 + 0.15 * m); this.hemi.intensity = 1.6; this.hemi.color.setHex(0xffffff); this.gunes.intensity = 2.2; this.gunes.color.setHex(0xfff2d6); }
     if (kriz) { gok.lerp(new THREE.Color(0x7d8589), 0.6); this.gunes.intensity *= 0.6; }
+    else if (hava === "yagmur" || hava === "bulut") { gok.lerp(new THREE.Color(0x9aa6ad), hava === "yagmur" ? 0.45 : 0.25); this.gunes.intensity *= 0.8; }
+    else if (hava === "kar") { gok.lerp(new THREE.Color(0xdfe7ee), 0.5); }
     this.ortamGrup.clear();
+    this.yagis = null;
+    // yağmur ve kar: düşen parçacıklar
+    if (hava === "yagmur" || hava === "kar") {
+      const n = hava === "yagmur" ? 900 : 600;
+      const konum = new Float32Array(n * 3);
+      for (let i = 0; i < n; i++) { konum[i * 3] = Math.random() * 44 - 22; konum[i * 3 + 1] = Math.random() * 18; konum[i * 3 + 2] = Math.random() * 44 - 22; }
+      const geo = new THREE.BufferGeometry(); geo.setAttribute("position", new THREE.BufferAttribute(konum, 3));
+      const nokta = new THREE.Points(geo, new THREE.PointsMaterial({ color: hava === "yagmur" ? 0x9fc3e6 : 0xffffff, size: hava === "yagmur" ? 0.09 : 0.16, transparent: true, opacity: 0.85 }));
+      this.ortamGrup.add(nokta);
+      this.yagis = { geo, hiz: hava === "yagmur" ? 14 : 2.2, kar: hava === "kar" };
+    }
+    if (hava === "kar") {
+      // yerde ince kar örtüsü
+      const ort = new THREE.Mesh(new THREE.BoxGeometry(41.8, 0.02, 41.8), new THREE.MeshStandardMaterial({ color: 0xf4f8fb, transparent: true, opacity: 0.55 }));
+      ort.position.y = 0.075; ort.receiveShadow = true; this.ortamGrup.add(ort);
+    }
     // gece ve akşam sokak lambaları yanar
     if (evre !== "gun") {
       const isik = new THREE.MeshBasicMaterial({ color: 0xffe08a });
