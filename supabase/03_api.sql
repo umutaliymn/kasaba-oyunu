@@ -93,7 +93,7 @@ begin
     'kasaba', jsonb_build_object('ad', k.ad, 'kod', k.kod, 'gun', k.gun, 'nufus', round(k.nufus), 'mutluluk', round(k.mutluluk, 1),
       'kasa', round(k.kasa), 'vergi', k.vergi, 'konut', k.konut, 'konut_kap', k.konut * oyun.a('konut_kisi'), 'hizmet', k.hizmet,
       'hizmet_kap', k.hizmet * oyun.a('hizmet_kisi'), 'hiz', k.hiz,
-      'konut_maliyet', oyun.konut_maliyet(k.konut), 'hizmet_maliyet', oyun.a('hizmet_maliyet'),
+      'konut_maliyet', round(oyun.konut_maliyet(k.konut) * (1 - 0.04 * oyun.gelisim(k.id, 'belediye', 'imar'))), 'hizmet_maliyet', round(oyun.a('hizmet_maliyet') * (1 - 0.04 * oyun.gelisim(k.id, 'belediye', 'imar'))),
       'gosterge', jsonb_build_object('ihtiyac', round(k.g_ihtiyac, 2), 'fiyat', round(k.g_fiyat, 2), 'hizmet', round(k.g_hizmet, 2), 'eglence', round(k.g_eglence, 2)),
       'puan', oyun.puan(k.id), 'servet', round(oyun.servet(k.id)), 'gunluk', k.gunluk, 'dun', k.dun,
       'gun_bitis', k.olusturma + oyun.sure(k, 1440) * k.gun),

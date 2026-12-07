@@ -2,7 +2,9 @@ import { useState } from "preact/hooks";
 import type { Ctx } from "../app";
 import type { Rol } from "../api";
 import { Adet, Cubuk, Kutu, ROL_KISA, tl } from "../ui";
-import { BelediyeHarita } from "../oyunlar/BelediyeHarita";
+import { belediyeKur } from "../sahne3d/belediye";
+import { OyunEkrani } from "../sahne3d/OyunEkrani";
+import { GelisimPaneli } from "./gelisim";
 
 export function Belediye({ c }: { c: Ctx }) {
   const { d, e } = c;
@@ -12,11 +14,13 @@ export function Belediye({ c }: { c: Ctx }) {
   const hibeLimit = Math.floor(k.kasa * 0.1 - (k.gunluk?.hibe ?? 0));
   return (
     <div class="sayfa">
+      <OyunEkrani c={c} kur={belediyeKur} ayar={{ boy: 15.6, merkez: [0, 1.6], aci: 0, egim: 0.98, gok: 0x9fd4ef }} yukseklik="68vh" />
+      <p class="soluk kucuk-yazi oyun-ipucu">Boş arsaya dokun → konut ya da okul, sağlık ocağı, trafo, park kur. Sokakta şikayet eden vatandaşa dokun → ekip aracı gidip çözer, kasaba mutlu olur. Süre biterse şikayet kaçar.</p>
       <Kutu baslik="🏛️ Belediye kasası" sag={<b>{tl(k.kasa)}</b>}>
         <p class="soluk kucuk-yazi">Gelirin her satıştan alınan vergi. Dün {tl(k.dun?.vergi ?? 0)} vergi toplandı. Hizmet binaları günde {tl(k.hizmet * 6)} bakım ister.</p>
       </Kutu>
 
-      <Kutu baslik="🗺️ Kasaba haritası"><BelediyeHarita c={c} /></Kutu>
+      <GelisimPaneli c={c} rol="belediye" baslik="⬆️ Belediye hizmetleri" />
 
       {d.kartlar.length > 0 && (
         <Kutu baslik="📨 Vatandaş kartları">
