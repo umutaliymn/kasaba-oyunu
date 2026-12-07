@@ -1,0 +1,54 @@
+floor_kitchen kaykit-restaurant/3D/food/Assets/gltf/floor_kitchen.gltf
+wall kaykit-restaurant/3D/food/Assets/gltf/wall.gltf
+wall_window_open kaykit-restaurant/3D/food/Assets/gltf/wall_window_open.gltf
+wall_doorway kaykit-restaurant/3D/food/Assets/gltf/wall_doorway.gltf
+wall_orderwindow_decorated kaykit-restaurant/3D/food/Assets/gltf/wall_orderwindow_decorated.gltf
+wall_decorated kaykit-restaurant/3D/food/Assets/gltf/wall_decorated.gltf
+table_round_A kaykit-restaurant/3D/food/Assets/gltf/table_round_A.gltf
+table_round_B_tablecloth_red kaykit-restaurant/3D/food/Assets/gltf/table_round_B_tablecloth_red.gltf
+chair_A kaykit-restaurant/3D/food/Assets/gltf/chair_A.gltf
+stove_multi_countertop kaykit-restaurant/3D/food/Assets/gltf/stove_multi_countertop.gltf
+stove_single_countertop kaykit-restaurant/3D/food/Assets/gltf/stove_single_countertop.gltf
+kitchencounter_straight_A kaykit-restaurant/3D/food/Assets/gltf/kitchencounter_straight_A.gltf
+kitchencounter_straight_A_decorated kaykit-restaurant/3D/food/Assets/gltf/kitchencounter_straight_A_decorated.gltf
+kitchencounter_sink kaykit-restaurant/3D/food/Assets/gltf/kitchencounter_sink.gltf
+fridge_A kaykit-restaurant/3D/food/Assets/gltf/fridge_A.gltf
+oven kaykit-restaurant/3D/food/Assets/gltf/oven.gltf
+extractorhood kaykit-restaurant/3D/food/Assets/gltf/extractorhood.gltf
+plate kaykit-restaurant/3D/food/Assets/gltf/plate.gltf
+pan_A kaykit-restaurant/3D/food/Assets/gltf/pan_A.gltf
+pot_A_stew kaykit-restaurant/3D/food/Assets/gltf/pot_A_stew.gltf
+menu kaykit-restaurant/3D/food/Assets/gltf/menu.gltf
+door_A kaykit-restaurant/3D/food/Assets/gltf/door_A.gltf
+pillar_A kaykit-restaurant/3D/food/Assets/gltf/pillar_A.gltf
+dishrack_plates kaykit-restaurant/3D/food/Assets/gltf/dishrack_plates.gltf
+kitchentable_A kaykit-restaurant/3D/food/Assets/gltf/kitchentable_A.gltf
+crate_tomatoes kaykit-restaurant/3D/food/Assets/gltf/crate_tomatoes.gltf
+crate_potatoes kaykit-restaurant/3D/food/Assets/gltf/crate_potatoes.gltf
+crate_cheese kaykit-restaurant/3D/food/Assets/gltf/crate_cheese.gltf
+shelf_papertowel_decorated kaykit-restaurant/3D/food/Assets/gltf/shelf_papertowel_decorated.gltf
+kisi-female-a kenney-mini-characters/3D/characters/Models/GLB format/character-female-a.glb
+kisi-female-b kenney-mini-characters/3D/characters/Models/GLB format/character-female-b.glb
+kisi-female-c kenney-mini-characters/3D/characters/Models/GLB format/character-female-c.glb
+kisi-female-d kenney-mini-characters/3D/characters/Models/GLB format/character-female-d.glb
+kisi-male-a kenney-mini-characters/3D/characters/Models/GLB format/character-male-a.glb
+kisi-male-b kenney-mini-characters/3D/characters/Models/GLB format/character-male-b.glb
+kisi-male-c kenney-mini-characters/3D/characters/Models/GLB format/character-male-c.glb
+kisi-male-d kenney-mini-characters/3D/characters/Models/GLB format/character-male-d.glb
+yemek-frying-pan kenney-food-kit/3D/food/Models/GLB format/frying-pan.glb
+yemek-egg-cooked kenney-food-kit/3D/food/Models/GLB format/egg-cooked.glb
+yemek-sandwich kenney-food-kit/3D/food/Models/GLB format/sandwich.glb
+yemek-bowl-soup kenney-food-kit/3D/food/Models/GLB format/bowl-soup.glb
+yemek-glass kenney-food-kit/3D/food/Models/GLB format/glass.glb
+yemek-fries kenney-food-kit/3D/food/Models/GLB format/fries.glb
+yemek-pizza kenney-food-kit/3D/food/Models/GLB format/pizza.glb
+yemek-plate-dinner kenney-food-kit/3D/food/Models/GLB format/plate-dinner.glb
+yemek-tomato kenney-food-kit/3D/food/Models/GLB format/tomato.glb
+yemek-egg kenney-food-kit/3D/food/Models/GLB format/egg.glb
+yemek-cheese kenney-food-kit/3D/food/Models/GLB format/cheese.glb
+yemek-loaf kenney-food-kit/3D/food/Models/GLB format/loaf.glb
+yemek-honey kenney-food-kit/3D/food/Models/GLB format/honey.glb
+yemek-carton kenney-food-kit/3D/food/Models/GLB format/carton.glb
+yemek-corn kenney-food-kit/3D/food/Models/GLB format/corn.glb
+yemek-cup-tea kenney-food-kit/3D/food/Models/GLB format/cup-tea.glb
+yemek-pancakes kenney-food-kit/3D/food/Models/GLB format/pancakes.glb

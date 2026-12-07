@@ -284,6 +284,15 @@ select '{
   },
   "eglence_sv": [0, 1, 1.8, 3, 4.8, 7.5],
   "eglence_cevre": 35,
+  "gelisim": {
+    "restoran": {
+      "istasyon": {"ad": "Ocak", "taban": 60, "artis": 1.16, "max": 60},
+      "masa":     {"ad": "Masa", "taban": 250, "artis": 1.45, "max_sv": [0, 3, 5, 7, 9, 12], "baslangic": 3},
+      "asci":     {"ad": "Aşçı", "taban": 600, "artis": 1.9, "max_sv": [0, 1, 2, 3, 4, 5]},
+      "garson":   {"ad": "Garson", "taban": 500, "artis": 1.9, "max_sv": [0, 1, 2, 3, 4, 5]},
+      "dekor":    {"ad": "Dekorasyon", "taban": 300, "artis": 1.5, "max": 15}
+    }
+  },
   "depo_markup": 1.2,
   "market_canli": [0, 30, 45, 60, 80, 100],
   "sikayet_gunluk": 12, "sikayet_maliyet": 25, "sikayet_mutluluk": 0.4,
@@ -332,6 +341,15 @@ create or replace function oyun.bot_kisilik(p_bot text) returns jsonb language s
     when 'Akçakent'  then '{"uzman": ["sut", "peynir", "yogurt", "tereyag"], "muhtac": ["bugday", "yumurta", "bal"]}'
     when 'Gölbaşı'   then '{"uzman": ["yumurta", "bal", "simit"], "muhtac": ["patates", "peynir", "misir"]}'
     else '{"uzman": [], "muhtac": []}' end::jsonb
+$$;
+
+-- İşletme gelişimi: veri.gelisim.<anahtar> seviyesi (istasyonlar "ist_<ürün>")
+create or replace function oyun.gelisim(p_k uuid, p_rol text, p_anahtar text) returns int language sql stable as $$
+  select coalesce((select (veri->'gelisim'->>p_anahtar)::int from oyun.isletmeler where kasaba_id = p_k and rol = p_rol), 0)
+$$;
+-- Restoran yemek fiyat çarpanı: istasyon seviyesi başına %10
+create or replace function oyun.yemek_carpan(p_k uuid, p_yemek text) returns numeric language sql stable as $$
+  select 1 + 0.1 * oyun.gelisim(p_k, 'restoran', 'ist_' || p_yemek)
 $$;
 
 -- Test için zaman: SET kasaba.simdi = '...' ile değiştirilebilir
@@ -795,7 +813,8 @@ begin
   -- ---------- RESTORAN: servis
   select seviye, veri into v_sv, v_veri from oyun.isletmeler where kasaba_id = k.id and rol = 'restoran';
   v_aktif := oyun.aktif(k.id, 'restoran', p_zaman);
-  v_masa := (oyun.aj('restoran_masa')->>v_sv)::numeric * v_altyapi * case when v_aktif then 1 else oyun.a('npc_verim') end;
+  v_masa := (oyun.aj('restoran_masa')->>v_sv)::numeric * v_altyapi * case when v_aktif then 1 else oyun.a('npc_verim') end
+            * (1 + 0.1 * oyun.gelisim(k.id, 'restoran', 'masa')) * (1 + 0.1 * oyun.gelisim(k.id, 'restoran', 'garson'));
   if (v_veri->>'hizli_bitis')::timestamptz > p_zaman then v_masa := v_masa * 1.5; end if;
   v_rest_kap := v_masa;
   v_ziyaret := least(v_masa * f, (k.nufus * (0.1 + k.mutluluk / 500) + v_turist / f * 0.6) * f);
@@ -808,7 +827,7 @@ begin
     v_porsiyon := least(coalesce(v_porsiyon, 0), v_kalan, v_ziyaret / greatest(jsonb_array_length(v_menu), 1) * 1.5);
     if v_porsiyon > 0 then
       perform oyun.stok_ekle(k.id, 'restoran', x.key, -v_porsiyon * (x.value)::numeric) from jsonb_each_text(v_yemek.value->'malzeme') x;
-      perform oyun.gelir(k.id, 'restoran', v_porsiyon * (v_yemek.value->>'fiyat')::numeric);
+      perform oyun.gelir(k.id, 'restoran', v_porsiyon * (v_yemek.value->>'fiyat')::numeric * oyun.yemek_carpan(k.id, v_yemek.key));
       v_kalan := v_kalan - v_porsiyon; v_yapilan := v_yapilan + v_porsiyon;
     end if;
   end loop;
@@ -1136,7 +1155,7 @@ begin
       'kamyon_dk', round(oyun.a('kamyon_dk') / k.hiz, 1), 'birikim_saat', oyun.a('birikim_saat'),
       'tezgah_gunluk', oyun.a('tezgah_gunluk') * oyun.seviye(k.id, 'ciftlik'), 'tezgah_fiyat', oyun.a('tezgah_fiyat'),
       'market_kasa', oyun.aj('market_kasa'), 'restoran_masa', oyun.aj('restoran_masa'),
-      'acil_carpan', oyun.a('acil_carpan'), 'max_seviye', oyun.a('max_seviye'), 'bufe', oyun.aj('bufe'), 'tedarik', oyun.aj('tedarik'),
+      'acil_carpan', oyun.a('acil_carpan'), 'max_seviye', oyun.a('max_seviye'), 'gelisim', oyun.aj('gelisim'), 'bufe', oyun.aj('bufe'), 'tedarik', oyun.aj('tedarik'),
       'eglence_sv', oyun.aj('eglence_sv'), 'bufe_fiyat', oyun.a('bufe_fiyat'), 'bufe_oran', oyun.a('bufe_oran'),
       'depo_markup', oyun.a('depo_markup'), 'market_canli', oyun.aj('market_canli'),
       'sikayet_gunluk', oyun.a('sikayet_gunluk'), 'konut_kisi', oyun.a('konut_kisi'), 'sikayet_maliyet', oyun.a('sikayet_maliyet'), 'tam_sefer_bonus', oyun.a('tam_sefer_bonus'))
@@ -1209,6 +1228,29 @@ begin
     perform oyun.harca(k.id, v_rol, v_maliyet);
     update oyun.isletmeler set seviye = seviye + 1, yatirim = yatirim + v_maliyet where kasaba_id = k.id and rol = v_rol;
     perform oyun.akis_ekle(k.id, v_rol, format('%s %s. seviyeye çıktı!', oyun.rol_ad(v_rol), v_sv + 1));
+
+  when 'gelistir' then
+    -- İşletme gelişimi: istasyon, masa, eleman, dekor... maliyet seviyeyle katlanır
+    perform oyun.rolum(o, v_rol);
+    v_tur := p_arg->>'anahtar';
+    select veri, seviye into v_veri, v_sv from oyun.isletmeler where kasaba_id = k.id and rol = v_rol;
+    v_cfg := oyun.aj('gelisim', v_rol, case when v_tur like 'ist\_%' then 'istasyon' else v_tur end);
+    if v_cfg is null then raise exception 'Böyle bir geliştirme yok.'; end if;
+    v_n := coalesce((v_veri->'gelisim'->>v_tur)::int, 0);
+    v_maliyet := (v_cfg->>'taban')::numeric * power((v_cfg->>'artis')::float8, v_n)::numeric;
+    if v_tur like 'ist\_%' then
+      v_mal := substr(v_tur, 5);
+      v_tb := coalesce(oyun.aj('yemekler', v_mal), oyun.aj('urunler', v_rol, v_mal));
+      if v_tb is null then raise exception 'Böyle bir istasyon yok.'; end if;
+      if (v_tb->>'sv')::int > v_sv then raise exception 'Bu tarif henüz açılmadı.'; end if;
+      v_maliyet := v_maliyet * greatest(1, coalesce((v_tb->>'fiyat')::numeric, 30) / 30);
+    end if;
+    v_maliyet := round(v_maliyet);
+    if v_n >= coalesce((v_cfg->>'max')::int, (v_cfg->'max_sv'->>v_sv)::int, 0) then
+      raise exception 'Bu seviyede daha fazla olmaz. İşletmeyi büyüt.'; end if;
+    perform oyun.harca(k.id, v_rol, v_maliyet);
+    update oyun.isletmeler set veri = jsonb_set(veri, '{gelisim}', coalesce(veri->'gelisim', '{}') || jsonb_build_object(v_tur, v_n + 1)),
+      yatirim = yatirim + v_maliyet where kasaba_id = k.id and rol = v_rol;
 
   -- ---------------- SİPARİŞ
   when 'siparis_ac' then
@@ -1475,21 +1517,22 @@ begin
     perform oyun.rolum(o, 'restoran');
     select veri, seviye into v_veri, v_sv from oyun.isletmeler where kasaba_id = k.id and rol = 'restoran';
     v_n := jsonb_array_length(coalesce(p_arg->'tabaklar', '[]')) + jsonb_array_length(coalesce(p_arg->'yanik', '[]'));
-    if v_n < 1 or v_n > 6 then raise exception 'Geçersiz servis.'; end if;
-    -- hız sınırı: 4 saniyede 1 tabak, en fazla 8 birikir
-    v_kova := least(8, coalesce((v_veri->>'kova')::numeric, 8)
-              + extract(epoch from (v_simdi - coalesce((v_veri->>'kova_t')::timestamptz, v_simdi))) / 4);
+    if v_n < 1 or v_n > 10 then raise exception 'Geçersiz servis.'; end if;
+    -- hız sınırı: aşçı ve garson arttıkça mutfak hızlanır
+    v_kova := least(8 + 2 * oyun.gelisim(k.id, 'restoran', 'garson'), coalesce((v_veri->>'kova')::numeric, 8)
+              + extract(epoch from (v_simdi - coalesce((v_veri->>'kova_t')::timestamptz, v_simdi)))
+                / (4.0 / (1 + 0.5 * oyun.gelisim(k.id, 'restoran', 'asci') + 0.3 * oyun.gelisim(k.id, 'restoran', 'garson'))));
     if v_kova < v_n then raise exception 'Mutfak yetişemiyor, biraz yavaş!'; end if;
-    -- günlük canlı servis sınırı: masa kapasitesi kadar
+    -- günlük canlı servis sınırı: masa başına 12 müşteri
     v_canli := coalesce((k.gunluk->>'canli_porsiyon')::numeric, 0);
-    if v_canli + v_n > (oyun.aj('restoran_masa')->>v_sv)::numeric then
+    if v_canli + v_n > 12 * (3 + oyun.gelisim(k.id, 'restoran', 'masa')) then
       raise exception 'Bugünkü masa kapasiten doldu, yarın yine servis açabilirsin.'; end if;
     for v_tb in select x from jsonb_array_elements(coalesce(p_arg->'tabaklar', '[]')) x loop
       if not coalesce(v_veri->'menu', '[]') ? (v_tb->>'yemek') then raise exception 'Bu yemek menüde yok.'; end if;
       perform oyun.stok_dus(k.id, 'restoran', x.key, (x.value)::numeric)
         from jsonb_each_text(oyun.aj('yemekler', v_tb->>'yemek', 'malzeme')) x;
-      v_bahsis := greatest(0, least(0.5, coalesce((v_tb->>'bahsis')::numeric, 0)));
-      v_kazanc := v_kazanc + (oyun.aj('yemekler', v_tb->>'yemek', 'fiyat') #>> '{}')::numeric * (1 + v_bahsis);
+      v_bahsis := greatest(0, least(0.3 + 0.02 * oyun.gelisim(k.id, 'restoran', 'dekor'), coalesce((v_tb->>'bahsis')::numeric, 0)));
+      v_kazanc := v_kazanc + (oyun.aj('yemekler', v_tb->>'yemek', 'fiyat') #>> '{}')::numeric * oyun.yemek_carpan(k.id, v_tb->>'yemek') * (1 + v_bahsis);
     end loop;
     for v_tb in select x from jsonb_array_elements(coalesce(p_arg->'yanik', '[]')) x loop
       if oyun.aj('yemekler', v_tb #>> '{}') is null then raise exception 'Bilinmeyen yemek.'; end if;
