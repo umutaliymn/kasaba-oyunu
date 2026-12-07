@@ -1,0 +1,321 @@
+// Rol oyunlarının ortak 3D motoru: hazır CC0 modeller (Kenney, KayKit, Styloo), izometrik kamera,
+// yürüyen/oturan karakterler, dokunma ve modellerin üstünde HTML balonlar.
+import * as THREE from "three";
+import { GLTFLoader, type GLTF } from "three/examples/jsm/loaders/GLTFLoader.js";
+import { clone as iskeletKlonla } from "three/examples/jsm/utils/SkeletonUtils.js";
+
+const BAZ = import.meta.env.BASE_URL + "varlik/";
+const yukleyici = new GLTFLoader();
+const onbellek = new Map<string, Promise<GLTF>>();
+
+export function gltf(yol: string): Promise<GLTF> {
+  let p = onbellek.get(yol);
+  if (!p) {
+    p = yukleyici.loadAsync(BAZ + yol);
+    onbellek.set(yol, p);
+  }
+  return p;
+}
+
+/** Modeli yükler, kopyalar; yukseklik verilirse o boyuta ölçekler ve tabanını y=0'a oturtur */
+export async function model(yol: string, yukseklik?: number, genislik?: number): Promise<THREE.Object3D> {
+  const g = await gltf(yol);
+  const ic = iskeletKlonla(g.scene);
+  ic.traverse((m) => {
+    const me = m as THREE.Mesh;
+    if (me.isMesh) { me.castShadow = true; me.receiveShadow = true; }
+  });
+  const dis = new THREE.Group();
+  dis.add(ic);
+  if (yukseklik || genislik) {
+    const kutu = new THREE.Box3().setFromObject(ic);
+    const b = kutu.getSize(new THREE.Vector3());
+    let s = 1;
+    if (yukseklik) s = yukseklik / Math.max(b.y, 0.001);
+    if (genislik) s = yukseklik ? Math.min(s, genislik / Math.max(b.x, b.z, 0.001)) : genislik / Math.max(b.x, b.z, 0.001);
+    ic.scale.multiplyScalar(s);
+    const k2 = new THREE.Box3().setFromObject(ic);
+    const mrk = k2.getCenter(new THREE.Vector3());
+    ic.position.set(-mrk.x, -k2.min.y, -mrk.z);
+  }
+  dis.userData.animasyonlar = g.animations;
+  return dis;
+}
+
+/** Aynı modelden önceden yükleme (sahne açılmadan beklemek için) */
+export function onyukle(yollar: string[]) { return Promise.all(yollar.map((y) => gltf(y).catch(() => null))); }
+
+export const V = {
+  // insanlar
+  kisi: ["female-a", "female-b", "female-c", "female-d", "male-a", "male-b", "male-c", "male-d"].map((k) => `kenney-mini-characters/character-${k}.glb`),
+  calisan: "kenney-mini-market/character-employee.glb",
+  oyuncu: "kenney-mini-arcade/character-gamer.glb",
+  // restoran
+  r: (ad: string) => `kaykit-restaurant/${ad}.gltf`,
+  yemek: (ad: string) => `kenney-food-kit/${ad}.glb`,
+  market: (ad: string) => `kenney-mini-market/${ad}.glb`,
+  ciftlik: (ad: string) => `cozy-farm/${ad}.glb`,
+  hayvan: (ad: string) => `kenney-cube-pets/animal-${ad}.glb`,
+  arac: (ad: string) => `kenney-car-kit/${ad}.glb`,
+  oyun: (ad: string) => `kenney-mini-arcade/${ad}.glb`,
+  doga: (ad: string) => `kenney-nature-kit/${ad}.glb`,
+  bayram: (ad: string) => `kenney-holiday-kit/${ad}.glb`,
+  sehir: (ad: string) => `kaykit-city-builder/${ad}.gltf`,
+};
+
+type Guncelle = (dt: number, t: number) => void;
+
+export interface SahneAyar { merkez?: [number, number]; boy?: number; aci?: number; egim?: number; zemin?: number; gok?: number; }
+
+export class Sahne3D {
+  renderer: THREE.WebGLRenderer;
+  scene = new THREE.Scene();
+  camera: THREE.OrthographicCamera;
+  katman: HTMLDivElement;
+  private guncelleyiciler = new Set<Guncelle>();
+  private tiklar: { obj: THREE.Object3D; fn: () => void }[] = [];
+  private balonlar = new Set<Balon>();
+  private saat = new THREE.Timer();
+  private calisiyor = true;
+  private ray = new THREE.Raycaster();
+  private boy: number;
+  private merkez: THREE.Vector3;
+  private yon: THREE.Vector3;
+  private gozlem: ResizeObserver;
+
+  constructor(private canvas: HTMLCanvasElement, katman: HTMLDivElement, ayar: SahneAyar = {}) {
+    this.katman = katman;
+    this.renderer = new THREE.WebGLRenderer({ canvas, antialias: true, alpha: false });
+    this.renderer.setPixelRatio(Math.min(window.devicePixelRatio, 2));
+    this.renderer.shadowMap.enabled = true;
+    this.renderer.shadowMap.type = THREE.PCFShadowMap;
+    this.renderer.outputColorSpace = THREE.SRGBColorSpace;
+    this.renderer.toneMapping = THREE.ACESFilmicToneMapping;
+    this.renderer.toneMappingExposure = 1.05;
+    this.scene.background = new THREE.Color(ayar.gok ?? 0xbfe3f2);
+    this.boy = ayar.boy ?? 12;
+    this.camera = new THREE.OrthographicCamera(-1, 1, 1, -1, 0.1, 200);
+    const aci = ayar.aci ?? Math.PI / 4, egim = ayar.egim ?? 0.62;
+    this.yon = new THREE.Vector3(Math.sin(aci) * Math.cos(egim), Math.sin(egim), Math.cos(aci) * Math.cos(egim));
+    this.merkez = new THREE.Vector3(ayar.merkez?.[0] ?? 0, 0, ayar.merkez?.[1] ?? 0);
+    this.kameraKoy();
+
+    this.scene.add(new THREE.HemisphereLight(0xfff6e6, 0x8aa070, 1.6));
+    const gunes = new THREE.DirectionalLight(0xffffff, 2.2);
+    gunes.position.set(8, 16, 6);
+    gunes.castShadow = true;
+    gunes.shadow.mapSize.set(2048, 2048);
+    const sk = gunes.shadow.camera as THREE.OrthographicCamera;
+    sk.left = -20; sk.right = 20; sk.top = 20; sk.bottom = -20; sk.near = 1; sk.far = 60;
+    gunes.shadow.bias = -0.0008;
+    gunes.target.position.copy(this.merkez);
+    this.scene.add(gunes, gunes.target);
+
+    if (ayar.zemin !== undefined) {
+      const z = new THREE.Mesh(new THREE.PlaneGeometry(200, 200), new THREE.MeshStandardMaterial({ color: ayar.zemin, roughness: 1 }));
+      z.rotation.x = -Math.PI / 2; z.position.y = -0.01; z.receiveShadow = true;
+      this.scene.add(z);
+    }
+
+    this.gozlem = new ResizeObserver(() => this.boyutla());
+    this.gozlem.observe(canvas);
+    this.boyutla();
+    canvas.addEventListener("pointerup", this.dokun);
+    this.renderer.setAnimationLoop(() => this.kare());
+  }
+
+  private kameraKoy() {
+    this.camera.position.copy(this.merkez).addScaledVector(this.yon, 50);
+    this.camera.lookAt(this.merkez);
+  }
+
+  boyutla() {
+    const w = this.canvas.clientWidth || 300, h = this.canvas.clientHeight || 300;
+    this.renderer.setSize(w, h, false);
+    const oran = w / h;
+    // dar ekranda (telefon dik) sahneyi sığdırmak için yüksekliği arttır
+    const yari = this.boy / 2 * Math.max(1, 1 / oran);
+    this.camera.left = -yari * oran; this.camera.right = yari * oran; this.camera.top = yari; this.camera.bottom = -yari;
+    this.camera.updateProjectionMatrix();
+  }
+
+  her(fn: Guncelle) { this.guncelleyiciler.add(fn); return () => this.guncelleyiciler.delete(fn); }
+
+  tikla(obj: THREE.Object3D, fn: () => void) {
+    this.tiklar.push({ obj, fn });
+    return () => { this.tiklar = this.tiklar.filter((t) => t.obj !== obj); };
+  }
+
+  private dokun = (e: PointerEvent) => {
+    const r = this.canvas.getBoundingClientRect();
+    const p = new THREE.Vector2(((e.clientX - r.left) / r.width) * 2 - 1, -((e.clientY - r.top) / r.height) * 2 + 1);
+    this.ray.setFromCamera(p, this.camera);
+    const hedefler = this.tiklar.filter((t) => t.obj.visible && t.obj.parent).map((t) => t.obj);
+    const vur = this.ray.intersectObjects(hedefler, true)[0];
+    if (!vur) return;
+    let o: THREE.Object3D | null = vur.object;
+    while (o) {
+      const t = this.tiklar.find((x) => x.obj === o);
+      if (t) { t.fn(); return; }
+      o = o.parent;
+    }
+  };
+
+  /** Dünya noktasının katman üzerindeki piksel konumu */
+  ekranda(v: THREE.Vector3) {
+    const p = v.clone().project(this.camera);
+    return { x: (p.x + 1) / 2 * this.canvas.clientWidth, y: (1 - p.y) / 2 * this.canvas.clientHeight };
+  }
+
+  balon(hedef: THREE.Object3D, html: string, yukseklik = 1.6, sinif = "s3-balon", tik?: () => void): Balon {
+    const b = new Balon(this, hedef, html, yukseklik, sinif, tik);
+    this.balonlar.add(b);
+    return b;
+  }
+  balonSil(b: Balon) { b.el.remove(); this.balonlar.delete(b); }
+
+  /** Sahnede yükselip kaybolan yazı (+₺, ⭐ ...) */
+  ucanYazi(konum: THREE.Vector3, metin: string, sinif = "s3-ucan") {
+    const el = document.createElement("div");
+    el.className = sinif; el.textContent = metin;
+    this.katman.appendChild(el);
+    const p = this.ekranda(konum);
+    el.style.left = p.x + "px"; el.style.top = p.y + "px";
+    setTimeout(() => el.remove(), 1300);
+  }
+
+  private kare() {
+    if (!this.calisiyor) return;
+    this.saat.update(); const dt = Math.min(0.1, this.saat.getDelta()), t = this.saat.getElapsed();
+    for (const g of this.guncelleyiciler) g(dt, t);
+    this.renderer.render(this.scene, this.camera);
+    for (const b of this.balonlar) b.yerlestir();
+  }
+
+  dur() {
+    this.calisiyor = false;
+    this.renderer.setAnimationLoop(null);
+    this.gozlem.disconnect();
+    this.canvas.removeEventListener("pointerup", this.dokun);
+    for (const b of this.balonlar) b.el.remove();
+    this.balonlar.clear();
+    this.scene.traverse((o) => {
+      const m = o as THREE.Mesh;
+      if (m.isMesh && m.geometry && !m.userData.paylasimli) m.geometry.dispose();
+    });
+    this.renderer.dispose();
+  }
+}
+
+export class Balon {
+  el: HTMLDivElement;
+  alta: boolean;
+  private v = new THREE.Vector3();
+  constructor(private s: Sahne3D, public hedef: THREE.Object3D, html: string, public yukseklik: number, sinif: string, tik?: () => void) {
+    this.el = document.createElement("div");
+    this.el.className = sinif;
+    this.alta = sinif.includes("s3-alta");
+    this.el.innerHTML = html;
+    if (tik) { this.el.addEventListener("pointerup", (e) => { e.stopPropagation(); tik(); }); this.el.classList.add("tiklanir"); }
+    s.katman.appendChild(this.el);
+  }
+  set(html: string) { if (this.el.innerHTML !== html) this.el.innerHTML = html; }
+  yerlestir() {
+    this.hedef.getWorldPosition(this.v);
+    this.v.y += this.yukseklik;
+    const p = this.s.ekranda(this.v);
+    this.el.style.transform = `translate(${p.x}px, ${p.y}px) translate(-50%, ${this.alta ? "0" : "-100%"})`;
+    this.el.style.display = this.hedef.visible && this.hedef.parent ? "" : "none";
+  }
+}
+
+/** Yürüyen, oturan, bir şey taşıyan karakter (Kenney mini karakter animasyonları) */
+export class Karakter {
+  obj!: THREE.Object3D;
+  mixer!: THREE.AnimationMixer;
+  private eylemler = new Map<string, THREE.AnimationAction>();
+  private aktif?: THREE.AnimationAction;
+  private yol: THREE.Vector3[] = [];
+  private varis?: () => void;
+  hiz = 2.2;
+  elde?: THREE.Object3D;
+
+  static async yap(s: Sahne3D, yol: string, boy = 1.1) {
+    const k = new Karakter();
+    k.obj = await model(yol, boy);
+    k.mixer = new THREE.AnimationMixer(k.obj.children[0]);
+    for (const a of k.obj.userData.animasyonlar as THREE.AnimationClip[]) k.eylemler.set(a.name, k.mixer.clipAction(a));
+    k.oynat("idle");
+    s.scene.add(k.obj);
+    k.sil = s.her((dt) => k.adim(dt));
+    return k;
+  }
+  sil: () => void = () => {};
+
+  oynat(ad: string, tekrar = true) {
+    const e = this.eylemler.get(ad) ?? this.eylemler.get("idle");
+    if (!e || e === this.aktif) return;
+    e.reset();
+    e.setLoop(tekrar ? THREE.LoopRepeat : THREE.LoopOnce, Infinity);
+    e.clampWhenFinished = !tekrar;
+    e.fadeIn(0.15).play();
+    this.aktif?.fadeOut(0.15);
+    this.aktif = e;
+  }
+
+  /** Noktalardan geçerek yürü; varınca fn */
+  git(noktalar: [number, number][], fn?: () => void) {
+    this.yol = noktalar.map(([x, z]) => new THREE.Vector3(x, 0, z));
+    this.varis = fn;
+    this.oynat("walk");
+  }
+  get yuruyor() { return this.yol.length > 0; }
+
+  bak(x: number, z: number) { this.obj.rotation.y = Math.atan2(x - this.obj.position.x, z - this.obj.position.z); }
+
+  /** Elinde bir şey taşı (tabak, kasa...) */
+  tasi(o?: THREE.Object3D) {
+    if (this.elde) this.obj.remove(this.elde);
+    this.elde = o;
+    if (o) { o.position.set(0, 0.62, 0.32); this.obj.add(o); }
+  }
+
+  private adim(dt: number) {
+    this.mixer.update(dt);
+    if (!this.yol.length) return;
+    const h = this.yol[0], p = this.obj.position;
+    const dx = h.x - p.x, dz = h.z - p.z, d = Math.hypot(dx, dz);
+    const adim = this.hiz * dt;
+    if (d <= adim) {
+      p.x = h.x; p.z = h.z;
+      this.yol.shift();
+      if (!this.yol.length) {
+        this.oynat("idle");
+        const f = this.varis; this.varis = undefined; f?.();
+      }
+    } else {
+      p.x += (dx / d) * adim; p.z += (dz / d) * adim;
+      const hedefAci = Math.atan2(dx, dz);
+      let fark = hedefAci - this.obj.rotation.y;
+      while (fark > Math.PI) fark -= Math.PI * 2;
+      while (fark < -Math.PI) fark += Math.PI * 2;
+      this.obj.rotation.y += fark * Math.min(1, dt * 12);
+    }
+  }
+}
+
+export function rastgele<T>(a: T[]): T { return a[Math.floor(Math.random() * a.length)]; }
+
+/** Tekrar eden modelleri tek seferde yerleştir */
+export async function diz(s: Sahne3D | THREE.Object3D, yol: string, yerler: [number, number, number?][], boy?: number, gen?: number) {
+  const hedef = s instanceof Sahne3D ? s.scene : s;
+  const out: THREE.Object3D[] = [];
+  for (const [x, z, r] of yerler) {
+    const m = await model(yol, boy, gen);
+    m.position.set(x, 0, z);
+    m.rotation.y = r ?? 0;
+    hedef.add(m);
+    out.push(m);
+  }
+  return out;
+}

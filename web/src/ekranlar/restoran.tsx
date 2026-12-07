@@ -1,9 +1,10 @@
-import { useState } from "preact/hooks";
 import type { Ctx } from "../app";
 import type { Mal } from "../api";
 import { Adet, Kutu, MAL_EMOJI, Stok, hazirMi, kalanYazi, mal, sayi, tl, useSaniye } from "../ui";
 import { GelenSiparisler, Kurallar, SiparisFormu, Yukselt } from "./siparisler";
-import { RestoranServis, YEMEK_EMOJI } from "../oyunlar/RestoranServis";
+import { YEMEK_EMOJI, restoranKur } from "../sahne3d/restoran";
+import { OyunEkrani } from "../sahne3d/OyunEkrani";
+import { GelisimPaneli } from "./gelisim";
 
 export function Restoran({ c }: { c: Ctx }) {
   useSaniye();
@@ -11,24 +12,17 @@ export function Restoran({ c }: { c: Ctx }) {
   const i = d.isletmeler.restoran;
   const menu: string[] = i.veri.menu ?? [];
   const yemekler: Record<string, any> = d.ayar.yemekler;
-  const atolye = d.isler.filter((x) => x.rol === "restoran");
-  const tezgah = 1 + i.seviye;
-  const [oynuyor, setOynuyor] = useState(false);
-  const masa: number = d.ayar.restoran_masa[i.seviye];
-  const canli = d.kasaba.gunluk?.canli_porsiyon ?? 0;
-  if (oynuyor) return <div class="sayfa"><RestoranServis c={c} bitir={() => { setOynuyor(false); window.scrollTo(0, 0); }} /></div>;
   const menuDegis = (y: string) => e("menu", { menu: menu.includes(y) ? menu.filter((x) => x !== y) : [...menu, y] }, "Menü güncellendi");
 
   return (
     <div class="sayfa">
+      <OyunEkrani c={c} kur={restoranKur} ayar={{ boy: 10.6, merkez: [0, 1.5], aci: 0, egim: 0.98, gok: 0x9fc98a }} />
+      <p class="soluk kucuk-yazi oyun-ipucu">Oturan müşteriye dokun → sipariş. Pişen istasyona dokun → tabağı götür. İstasyon etiketine dokun → yükselt. Aşçı ve garson tutunca kendileri yapar.</p>
       <Kutu baslik="🍽️ Restoran" sag={<b>{tl(i.para)}</b>}>
-        <Stok stok={i.stok} bos="Mutfak boş! Çiftlik'ten malzeme iste." />
-        <p class="soluk kucuk-yazi">Sen mutfakta değilken garsonların servis yapar. Bugün {sayi(d.kasaba.gunluk?.porsiyon)} porsiyon satıldı.</p>
-        <button class="ana servis-ac" disabled={canli >= masa} onClick={() => { setOynuyor(true); window.scrollTo(0, 0); }}>
-          {canli >= masa ? "Bugünkü masalar doldu, yarın gel" : "👨‍🍳 Mutfağa gir, servisi aç"}
-        </button>
-        <small class="soluk">Kendi servisinde hızlı olursan bahşiş alırsın (%50'ye kadar). Bugün {sayi(canli)}/{masa} masaya kendin baktın.</small>
+        <Stok stok={i.stok} bos="Mutfak boş! Depo ya da Çiftlik'ten malzeme iste." />
+        <p class="soluk kucuk-yazi">Sen yokken de kasaba halkı gelir, garsonlar servis yapar. Bugün {sayi(d.kasaba.gunluk?.porsiyon)} porsiyon satıldı.</p>
       </Kutu>
+      <GelisimPaneli c={c} rol="restoran" baslik="⬆️ Restoranı geliştir" />
 
       <Kutu baslik={`📜 Menü (${menu.length}/${1 + i.seviye})`}>
         {Object.entries(yemekler).map(([k, y]) => {
