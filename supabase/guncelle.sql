@@ -235,8 +235,8 @@ select '{
     "ayran":    {"ad": "Ayran",          "fiyat": 15, "malzeme": {"yogurt": 1}}
   },
   "mekanlar": {
-    "sinema":   {"ad": "Sinema", "kapasite": 60, "bilet": 22, "yipranma": 1.0},
-    "lunapark": {"ad": "Lunapark", "kapasite": 80, "bilet": 28, "yipranma": 2.5}
+    "sinema":   {"ad": "Sinema", "kapasite": 60, "bilet": 18, "yipranma": 1.0},
+    "lunapark": {"ad": "Lunapark", "kapasite": 80, "bilet": 22, "yipranma": 2.5}
   },
   "eglence_sv": [0, 1, 1.8, 3, 4.8, 7.5],
   "eglence_cevre": 15,
