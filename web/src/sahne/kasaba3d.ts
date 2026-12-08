@@ -361,36 +361,53 @@ export class KasabaSahne {
     this.scene.add(M.kutu(0.9, 1.1, 0.9, M.R.kirmizi, 12.0, 0, 6.2)); this.scene.add(M.kutu(1.1, 0.15, 1.1, M.R.sari, 12.0, 1.1, 6.2));
   }
 
-  /** Ana yolların iki yanında kaldırım (yan yol ağızlarında ve meydanda açıklık, yaya geçitleri) */
+  /** Kaldırım: yolların (ana yollar, yan yollar, dönüş cepleri, meydan) çevresinde sabit genişlikte şerit.
+   *  Izgara üstünde hesaplanır; böylece kavşak köşeleri, yan yol ağızları ve cepler kesintisiz döner. */
   private kaldirimKur() {
-    const H = 0.1, ic = 1.12, dis = 1.92, orta = (ic + dis) / 2, gen = dis - ic;
-    const mat = M.mat(0xcfc8b8);
-    const parca = (x1: number, x2: number, z1: number, z2: number) => {
-      if (x2 - x1 < 0.05 || z2 - z1 < 0.05) return;
-      const m = new THREE.Mesh(new THREE.BoxGeometry(x2 - x1, H, z2 - z1), mat);
-      m.position.set((x1 + x2) / 2, H / 2, (z1 + z2) / 2); m.receiveShadow = true; this.scene.add(m);
-    };
-    // yan yolların ana yola bağlandığı ağızlar: [eksen konumu, işaret (yolun hangi yanı)]
-    const yatayAgiz: [number, number][] = [], dikeyAgiz: [number, number][] = [];
+    const H = 0.1, GEN = 0.8, A = 0.15;
+    type Sekil = { r: [number, number, number, number] } | { c: [number, number, number] };
+    const yollar: Sekil[] = [
+      { r: [-21, -1.1, 14.6, 1.1] }, { r: [-1.1, -13, 1.1, 14] },
+      { c: [0, 13.6, 1.9] }, { c: [0, -12.6, 1.9] }, { c: [14.6, 0, 1.9] }, { c: [0, 0, 2.2] },
+    ];
     for (const { kapi, kavsak } of [...Object.values(YAN_YOL), SANTIYE]) {
-      if (kavsak[1] === 0 && kavsak[0] !== 0) yatayAgiz.push([kavsak[0], Math.sign(kapi[1])]);
-      else if (kavsak[0] === 0) dikeyAgiz.push([kavsak[1], Math.sign(kapi[0])]);
+      const w = Math.abs(kapi[0] - kavsak[0]) ? Math.abs(kapi[0] - kavsak[0]) / 2 + 0.35 : 1.05;
+      const d = Math.abs(kapi[1] - kavsak[1]) ? Math.abs(kapi[1] - kavsak[1]) / 2 + 0.35 : 1.05;
+      const cx = (kapi[0] + kavsak[0]) / 2, cz = (kapi[1] + kavsak[1]) / 2;
+      yollar.push({ r: [cx - w, cz - d, cx + w, cz + d] });
     }
-    const araliklar = (bas: number, son: number, bosluklar: number[]) => {
-      const r: [number, number][] = []; let a = bas;
-      for (const b of bosluklar.sort((x, y) => x - y)) { if (b - 1.15 > a) r.push([a, b - 1.15]); a = Math.max(a, b + 1.15); }
-      if (son > a) r.push([a, son]);
-      return r;
+    // kaldırım olmayacak yerler: kapı önü meydanları, kasaba kapısı, parsellerin içi (yan yol kenarı hariç)
+    const yasak: [number, number, number, number][] = [[-30, -30, -18.2, 30]];
+    for (const r of Object.keys(YAN_YOL) as Rol[]) {
+      const { kapi, kavsak } = YAN_YOL[r];
+      if (kapi[0] === kavsak[0]) { const sg = Math.sign(kapi[1] - kavsak[1]); yasak.push([kapi[0] - 1.9, Math.min(kapi[1], kapi[1] + sg * 2), kapi[0] + 1.9, Math.max(kapi[1], kapi[1] + sg * 2)]); }
+      else { const sg = Math.sign(kapi[0] - kavsak[0]); yasak.push([Math.min(kapi[0], kapi[0] + sg * 2), kapi[1] - 1.9, Math.max(kapi[0], kapi[0] + sg * 2), kapi[1] + 1.9]); }
+    }
+    const uzak = (x: number, z: number) => {
+      let m = Infinity;
+      for (const y of yollar) {
+        if ("r" in y) { const [x1, z1, x2, z2] = y.r; const dx = Math.max(x1 - x, 0, x - x2), dz = Math.max(z1 - z, 0, z - z2); m = Math.min(m, Math.hypot(dx, dz)); }
+        else { const [cx, cz, rr] = y.c; m = Math.min(m, Math.max(0, Math.hypot(x - cx, z - cz) - rr)); }
+        if (m === 0) return 0;
+      }
+      return m;
     };
-    for (const yan of [-1, 1]) {
-      // doğu-batı yolu (z = 0): kapıdan doğu ucundaki dönüş cebine kadar, meydanda açık
-      const bosX = [...yatayAgiz.filter(([, sg]) => sg === yan).map(([x]) => x), 0, -0.4, 0.4];
-      for (const [a, b] of araliklar(-17.2, 12.6, bosX)) parca(a, b, yan * orta - gen / 2, yan * orta + gen / 2);
-      // kuzey-güney yolu (x = 0)
-      const bosZ = [...dikeyAgiz.filter(([, sg]) => sg === yan).map(([z]) => z), 0, -0.4, 0.4, 0.8, -0.8];
-      for (const [a, b] of araliklar(-10.6, 11.6, bosZ)) parca(yan * orta - gen / 2, yan * orta + gen / 2, a, b);
+    const parcalar: [number, number, number][] = []; // z, x1, x2
+    for (let z = -20; z <= 20; z += A) {
+      let bas: number | null = null;
+      for (let x = -19; x <= 19.01; x += A) {
+        const mm = uzak(x, z);
+        const ok = mm > 0 && mm <= GEN && !yasak.some(([x1, z1, x2, z2]) => x > x1 && x < x2 && z > z1 && z < z2);
+        if (ok && bas === null) bas = x;
+        if (!ok && bas !== null) { parcalar.push([z, bas, x]); bas = null; }
+      }
+      if (bas !== null) parcalar.push([z, bas, 19]);
     }
-    // yaya geçitleri (zebra): meydanın dört ağzında ve Depo-Restoran kavşağında
+    const im = new THREE.InstancedMesh(new THREE.BoxGeometry(1, H, 1), M.mat(0xcfc8b8), parcalar.length);
+    const mt = new THREE.Matrix4();
+    parcalar.forEach(([z, x1, x2], i) => { mt.makeScale(x2 - x1, 1, A + 0.002); mt.setPosition((x1 + x2) / 2 - A / 2, H / 2, z); im.setMatrixAt(i, mt); });
+    im.receiveShadow = true; this.scene.add(im);
+    // yaya geçitleri (zebra): meydanın dört ağzında, Depo-Restoran kavşağında ve yan yol ağızlarında
     const zebra = (x: number, z: number, yatay: boolean) => {
       for (let i = -3; i <= 3; i++) {
         const c = yatay ? M.kutu(0.5, 0.01, 0.16, M.R.yolCizgi, x, 0.062, z + i * 0.3) : M.kutu(0.16, 0.01, 0.5, M.R.yolCizgi, x + i * 0.3, 0.062, z);
@@ -399,29 +416,11 @@ export class KasabaSahne {
     };
     zebra(-2.75, 0, true); zebra(2.75, 0, true); zebra(0, -2.75, false); zebra(0, 2.75, false);
     zebra(0, 4.1, false); zebra(0, 7.9, false);
-    // yan yollar: iki yanda mekanın kapısına kadar kaldırım; ana yola bağlandığı köşeler dolu, ağızda yaya geçidi
-    const yIc = 1.05, yDis = 1.75;
     for (const { kapi, kavsak } of [...Object.values(YAN_YOL), SANTIYE]) {
-      const dx = kapi[0] - kavsak[0], dz = kapi[1] - kavsak[1];
-      if (Math.abs(dx) > Math.abs(dz)) {
-        // doğu-batı giden yan yol (ana yol x = 0'dan çıkar)
-        const sg = Math.sign(dx), bas = kavsak[0] + sg * ic, son = kapi[0] + sg * 0.6;
-        for (const yan of [-1, 1]) parca(Math.min(bas, son), Math.max(bas, son), kavsak[1] + (yan < 0 ? -yDis : yIc), kavsak[1] + (yan < 0 ? -yIc : yDis));
-        zebra(kavsak[0] + sg * (ic + 0.45), kavsak[1], false);
-      } else {
-        // kuzey-güney giden yan yol (ana yol z = 0'dan çıkar)
-        const sg = Math.sign(dz), bas = kavsak[1] + sg * ic, son = kapi[1] + sg * 0.6;
-        for (const yan of [-1, 1]) parca(kavsak[0] + (yan < 0 ? -yDis : yIc), kavsak[0] + (yan < 0 ? -yIc : yDis), Math.min(bas, son), Math.max(bas, son));
-        zebra(kavsak[0], kavsak[1] + sg * (ic + 0.45), true);
-      }
+      if (kavsak[1] === 6 && kavsak[0] === 0) continue;
+      if (Math.abs(kapi[0] - kavsak[0]) > Math.abs(kapi[1] - kavsak[1])) zebra(kavsak[0] + Math.sign(kapi[0] - kavsak[0]) * 1.6, kavsak[1], true);
+      else zebra(kavsak[0], kavsak[1] + Math.sign(kapi[1] - kavsak[1]) * 1.6, false);
     }
-    // çıkmaz uçlardaki dönüş ceplerinin çevresi de kaldırım
-    for (const [x, z] of [[0, 13.6], [0, -12.6], [14.6, 0]] as Nokta[]) {
-      const h = new THREE.Mesh(new THREE.RingGeometry(1.9, 2.65, 32), mat);
-      h.rotation.x = -Math.PI / 2; h.position.set(x, H, z); h.receiveShadow = true; this.scene.add(h);
-    }
-    // kasaba kapısından meydana kadar kaldırımlar kapı önünde birleşir
-    parca(-18.2, -17.2, -dis, -ic); parca(-18.2, -17.2, ic, dis);
   }
 
   private isikKafalari: { mat: THREE.MeshStandardMaterial[]; k: number; eksen: "x" | "z" }[] = [];
