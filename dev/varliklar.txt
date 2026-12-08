@@ -266,3 +266,14 @@ kasaba-path-stones-short kenney-city-kit-suburban/3D/city/Models/GLB format/path
 kasaba-planter kenney-city-kit-suburban/3D/city/Models/GLB format/planter.glb
 kasaba-tree-large kenney-city-kit-suburban/3D/city/Models/GLB format/tree-large.glb
 kasaba-tree-small kenney-city-kit-suburban/3D/city/Models/GLB format/tree-small.glb
+yemek-pie kenney-food-kit/3D/food/Models/GLB format/pie.glb
+yemek-cake kenney-food-kit/3D/food/Models/GLB format/cake.glb
+yemek-salad kenney-food-kit/3D/food/Models/GLB format/salad.glb
+yemek-bowl-broth kenney-food-kit/3D/food/Models/GLB format/bowl-broth.glb
+yemek-pudding kenney-food-kit/3D/food/Models/GLB format/pudding.glb
+yemek-cup-saucer kenney-food-kit/3D/food/Models/GLB format/cup-saucer.glb
+yemek-waffle kenney-food-kit/3D/food/Models/GLB format/waffle.glb
+yemek-corn kenney-food-kit/3D/food/Models/GLB format/corn.glb
+yemek-egg-half kenney-food-kit/3D/food/Models/GLB format/egg-half.glb
+yemek-whipped-cream kenney-food-kit/3D/food/Models/GLB format/whipped-cream.glb
+yemek-loaf-round kenney-food-kit/3D/food/Models/GLB format/loaf-round.glb

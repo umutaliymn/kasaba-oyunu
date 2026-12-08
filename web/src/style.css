@@ -424,3 +424,29 @@ label > input, label > select, label > .adet { margin-top: 4px; }
 .s3-miktar button { color: #2b2a26; }
 .s3-miktar button.tamam { color: #fff; }
 .ozet-satir { display: flex; gap: 14px; font-size: 1.15rem; font-weight: 800; }
+/* vardiya hedefleri ve yıldızlar */
+.s3-hedefler { position: absolute; left: 6px; top: 46%; opacity: .92; display: flex; flex-direction: column; gap: 2px; z-index: 4; pointer-events: none; }
+.s3-hedefler span { font: 700 11px system-ui; background: #fffffff0; color: #555; border-radius: 9px; padding: 1px 7px; box-shadow: 0 1px 3px #0002; }
+.s3-hedefler span.tamam { background: #fff3b0; color: #8a6200; }
+.s3-afis { position: absolute; left: 50%; top: 42px; transform: translateX(-50%); z-index: 4; pointer-events: none; font: 800 14px system-ui; color: #fff; background: linear-gradient(90deg, #ff7a45, #ff4d6d); padding: 4px 12px; border-radius: 14px; box-shadow: 0 3px 10px #0003; animation: s3-afis 1.2s ease-in-out infinite alternate; white-space: nowrap; }
+@keyframes s3-afis { from { transform: translateX(-50%) scale(1) } to { transform: translateX(-50%) scale(1.06) } }
+.ozet-yildiz { display: flex; gap: 6px; font-size: 2.2rem; line-height: 1; }
+.ozet-yildiz span { color: #ffffff40; }
+.ozet-yildiz span.dolu { color: #ffd23f; text-shadow: 0 0 10px #ffb30088; animation: yildiz-gel .5s backwards cubic-bezier(.3, 1.6, .5, 1); }
+@keyframes yildiz-gel { from { transform: scale(0) rotate(-90deg) } to { transform: scale(1) rotate(0) } }
+.ozet-hedef { display: flex; flex-wrap: wrap; justify-content: center; gap: 4px 10px; font-size: .8rem; opacity: .9; }
+/* restoran istasyon gözleri */
+.r-gozler { display: flex; gap: 3px; align-items: flex-end; }
+.r-goz { position: relative; width: 26px; height: 30px; display: flex; flex-direction: column; align-items: center; font-size: 13px; line-height: 1; }
+.r-goz .r-cubuk { position: relative; width: 26px; height: 6px; margin-top: 2px; background: #e4e4e4; border-radius: 3px; overflow: hidden; }
+.r-goz .r-cubuk > i { position: absolute; left: 0; top: 0; bottom: 0; background: #f0a030; }
+.r-goz .r-cubuk > b { position: absolute; top: 0; bottom: 0; left: 69%; width: 16%; background: #3fbf5f88; }
+.r-goz.yesil .r-cubuk > i { background: #2fb350; }
+.r-goz.yesil { animation: s3-zipla .5s infinite; }
+.r-goz.yaniyor .r-cubuk > i { background: #d9534f; }
+.r-sira { font-size: 12px; opacity: .85; }
+.s3-balon.kirli { background: #e9f6ff; }
+.r-kalp { font-size: 10px; letter-spacing: -1px; }
+.r-tip { font-size: 12px; margin-right: 2px; }
+.s3-ucan.altin { color: #c98a00; font-size: 18px; }
+.s3-ucan.mor { color: #8e44ad; }

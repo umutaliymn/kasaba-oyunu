@@ -9,7 +9,7 @@ import { tl } from "../ui";
 export interface RolOyunu {
   guncelle(c: Ctx): void;
   dur(): void;
-  hud(): { rozetler: string[]; mesaj?: string; dugmeler?: { yazi: string; fn: () => void; kapali?: boolean }[] };
+  hud(): { rozetler: string[]; mesaj?: string; dugmeler?: { yazi: string; fn: () => void; kapali?: boolean }[]; ilerleme?: Record<string, number>; afis?: string };
 }
 
 export function OyunEkrani({ c, kur, ayar, yukseklik, vardiya }: {
@@ -60,7 +60,11 @@ export function OyunEkrani({ c, kur, ayar, yukseklik, vardiya }: {
   // enerji bitince vardiya kendiliğinden kapanır; içerideki müşteriler işini bitirir
   const [ozet, setOzet] = useState(false);
   const ac = (v: boolean) => { setAcik(v); if (sahne.current) sahne.current.acik = v; };
-  const bitir = () => { ac(false); setOzet(true); };
+  const bitir = () => {
+    ac(false); setOzet(true);
+    // bekleyen tabaklar/müşteriler sunucuya ulaşsın, sonra yıldızları ve XP'yi al
+    setTimeout(() => cRef.current.sessiz("vardiya_bitir", {}).catch(() => {}), 2600);
+  };
   // enerji bitince vardiya kendiliğinden kapanır; içerideki müşteriler işini bitirir, özet gösterilir
   useEffect(() => { if (vardiya && acik && birim <= 0) bitir(); }, [birim <= 0, acik]);
   const baslat = () => { c.sessiz("vardiya_baslat", { rol: vardiya }).catch(() => {}); setOzet(false); ac(true); };
@@ -75,6 +79,9 @@ export function OyunEkrani({ c, kur, ayar, yukseklik, vardiya }: {
     }), 1000);
   };
   const birimAd = vardiya === "restoran" ? "tabak" : vardiya === "eglence" ? "misafir" : "müşteri";
+  const HEDEF_AD: Record<string, string> = { n: birimAd, kombo: "kombo", mukemmel: "mükemmel" };
+  const hedefler: { tur: string; hedef: number }[] = vd?.rol === vardiya ? vd?.hedef ?? [] : [];
+  const deger = (tur: string) => Math.max(h?.ilerleme?.[tur] ?? 0, Number(vd?.[tur] ?? 0));
   return (
     <div class="s3-kap" style={yukseklik ? { height: yukseklik } : undefined}>
       <canvas ref={kanvas} />
@@ -86,16 +93,29 @@ export function OyunEkrani({ c, kur, ayar, yukseklik, vardiya }: {
           {h.rozetler.map((r) => <span class="s3-rozet" key={r}>{r}</span>)}
         </div>
       )}
+      {vardiya && hazir && acik && hedefler.length > 0 && (
+        <div class="s3-hedefler">
+          {hedefler.map((x, i) => {
+            const v = deger(x.tur), tamam = v >= x.hedef;
+            return <span key={i} class={tamam ? "tamam" : ""}>{tamam ? "⭐" : "☆"} {Math.min(v, x.hedef)}/{x.hedef} {HEDEF_AD[x.tur] ?? x.tur}</span>;
+          })}
+        </div>
+      )}
+      {h?.afis && <div class="s3-afis">{h.afis}</div>}
       {(uyari || h?.mesaj) && <div class="s3-mesaj">{uyari || h?.mesaj}</div>}
       {vardiya && hazir && acik && <button class="kucuk ikincil s3-kapat" onClick={bitir}>⏸ Vardiyayı bitir</button>}
       {vardiya && hazir && !acik && (
         <div class="s3-vardiya">
           {reklam > 0 ? (
             <div class="s3-reklam"><b>📺 Reklam</b><small>Deneme sürümü: burada kısa bir reklam oynayacak.</small><b class="buyuk">{reklam}</b></div>
-          ) : ozet && vKazanc > 0 ? (
+          ) : ozet && (vKazanc > 0 || vd?.bitti) ? (
             <>
               <b>Vardiya bitti! 🎉</b>
+              {vd?.bitti ? <div class="ozet-yildiz">{[0, 1, 2].map((i) => <span key={i} class={i < (vd.yildiz ?? 0) ? "dolu" : ""} style={{ animationDelay: `${i * 0.25}s` }}>★</span>)}</div>
+                : hedefler.length > 0 && <small class="soluk">Yıldızlar hesaplanıyor…</small>}
+              {hedefler.length > 0 && <div class="ozet-hedef">{hedefler.map((x, i) => <span key={i}>{Number(vd?.[x.tur] ?? 0) >= x.hedef ? "⭐" : "☆"} {x.hedef} {HEDEF_AD[x.tur] ?? x.tur}</span>)}</div>}
               <div class="ozet-satir"><span>💰 {tl(vKazanc)}</span><span>👥 {Math.round(vd?.n ?? 0)} {birimAd}</span></div>
+              {vd?.bitti && <small>✨ +{vd.xp} XP · Usta {vd.usta}. seviye{(vd.usta ?? 1) > (vd.usta_once ?? 1) ? " 🎉 Seviye atladın!" : ""}</small>}
               {vd?.kat ? <small>📺 Reklamla +{tl(vd?.ek ?? 0)} kazandın.</small>
                 : en && en.reklam_kalan > 0 && <button class="ana" onClick={reklamIzle}>📺 Reklam izle, kazancı ikiye katla (+{tl(Math.min(vKazanc, en.reklam_tavan))})</button>}
               <button class="kucuk ikincil" onClick={() => setOzet(false)}>Tamam</button>

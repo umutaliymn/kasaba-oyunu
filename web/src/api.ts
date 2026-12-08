@@ -57,7 +57,7 @@ export interface Is { id: number; rol: Rol; tur: "tarla" | "atolye"; yuva: numbe
 export interface Kart { id: number; baslik: string; secenekler: { etiket: string; para: number; mutluluk: number }[]; secilen: number | null }
 export interface Durum {
   simdi: string;
-  ben: { id: string; ad: string; roller: Rol[]; enerji?: { deger: number; max: number; dk: number; maliyet: Partial<Record<Rol, number>>; reklam_enerji: number; reklam_kalan: number; reklam_tavan: number; vardiya?: { rol?: string; kazanc?: number; n?: number; kat?: boolean; ek?: number } } };
+  ben: { id: string; ad: string; roller: Rol[]; enerji?: { deger: number; max: number; dk: number; maliyet: Partial<Record<Rol, number>>; reklam_enerji: number; reklam_kalan: number; reklam_tavan: number; xp?: number; usta?: number; vardiya?: { rol?: string; kazanc?: number; n?: number; kat?: boolean; ek?: number; hedef?: { tur: string; hedef: number }[]; bitti?: boolean; yildiz?: number; xp?: number; usta?: number; usta_once?: number; [k: string]: any } } };
   kasaba: { yetisiyor?: boolean; 
     ad: string; kod: string; gun: number; nufus: number; mutluluk: number; kasa: number; vergi: number; konut: number;
     konut_kap: number; hizmet: number; hizmet_kap: number; hiz: number; konut_maliyet: number; hizmet_maliyet: number;

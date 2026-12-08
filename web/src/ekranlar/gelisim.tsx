@@ -5,10 +5,16 @@ import { Kutu, tl } from "../ui";
 // Her rolün geliştirme ağacı (sunucudaki ayar.gelisim ile aynı anahtarlar). Etki yazıları burada.
 const ETKI: Record<string, Record<string, [string, (n: number) => string]>> = {
   restoran: {
-    masa: ["🪑", (n) => `${3 + n} masa · günde ${12 * (3 + n)} canlı müşteri`],
+    masa: ["🪑", (n) => `${3 + n} masa`],
+    ocak: ["🔥", (n) => `Ocakta ${1 + n} yemek aynı anda pişer`],
+    firin: ["🧱", (n) => `Taş fırında ${1 + n} yemek aynı anda pişer`],
+    izgara: ["🍢", (n) => `Izgarada ${1 + n} yemek aynı anda pişer`],
+    tezgah: ["🔪", (n) => `Tezgahta ${1 + n} tabak aynı anda hazırlanır`],
+    icecek: ["🧊", (n) => `${1 + n} içecek aynı anda hazırlanır`],
+    komi: ["🧽", (n) => n ? `${n} komi kirli masaları kendi siler` : "Komi yok: kirli masaları sen silersin"],
     asci: ["👨‍🍳", (n) => n ? `${n} aşçı ocakları kendi yakar, mutfak %${50 * n} hızlı` : "Aşçı yok: ocakları sen yakarsın"],
     garson: ["🧑‍🍳", (n) => n ? `${n} garson sipariş alır, tabak taşır` : "Garson yok: tabakları sen taşırsın"],
-    dekor: ["🪴", (n) => `Bahşiş tavanı %${30 + 2 * n}`],
+    dekor: ["🪴", (n) => `Bahşiş tavanı %${30 + 2 * n}${n >= 3 ? ", salonda halı" : ""}`],
     mudur: ["📋", (n) => n ? "Vardiya müdürü malzeme bitmeden sipariş verir" : "Müdür yok: siparişleri sen verirsin"],
   },
   ciftlik: {

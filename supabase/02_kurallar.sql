@@ -96,7 +96,7 @@ select '{
                    {"ad": "Çay bahçesi", "para": 28000, "mallar": {"simit": 120, "bal": 30, "yogurt": 100}}]}
   },
   "proje_mutluluk": 1,
-  "maas": {"kasiyer": 90, "asci": 100, "garson": 80, "gorevli": 80, "bakim": 60, "coban": 80, "zabita": 60, "temizlik": 60, "mudur": 120, "filo": 90}, "proje_asama_odul": 3, "enerji_max": 100, "enerji_dk": 4, "enerji_maliyet": {"market": 1, "restoran": 1, "eglence": 0.5}, "reklam_enerji": 0, "reklam_gunluk": 3, "reklam_kat": 1, "reklam_tavan": 5000, "bufe_rezerv": 20, "festival_taban": 3000, "festival_kisi": 30, "festival_dk": 360, "festival_ara_dk": 1440, "festival_mutluluk": 4, "hafta_zorlasma": 0.15, "kampanya_dk": 480, "kampanya_indirim": 0.15, "kampanya_ek": 0.5,
+  "maas": {"kasiyer": 90, "asci": 100, "garson": 80, "gorevli": 80, "bakim": 60, "coban": 80, "zabita": 60, "temizlik": 60, "mudur": 120, "filo": 90, "komi": 50}, "proje_asama_odul": 3, "enerji_max": 100, "enerji_dk": 4, "enerji_maliyet": {"market": 1, "restoran": 1, "eglence": 0.5}, "reklam_enerji": 0, "reklam_gunluk": 3, "reklam_kat": 1, "reklam_tavan": 5000, "bufe_rezerv": 20, "festival_taban": 3000, "festival_kisi": 30, "festival_dk": 360, "festival_ara_dk": 1440, "festival_mutluluk": 4, "hafta_zorlasma": 0.15, "kampanya_dk": 480, "kampanya_indirim": 0.15, "kampanya_ek": 0.5,
   "hava_olasilik": {"gunes": 45, "bulut": 15, "yagmur": 25, "kar": 15},
   "mevsimler": {
     "ilkbahar": {"ad": "İlkbahar", "emoji": "🌸", "tarla_hiz": 1.2, "tarla_verim": 1.0, "eglence": 1.0, "bakim": 1.0,
@@ -142,15 +142,33 @@ select '{
     "simit":   {"rol": "market",  "yer": "Fırın",    "girdi": {"un": 1, "tereyag": 0.1}, "dk": 35, "parti": 20, "sv": 2}
   },
   "yemekler": {
-    "menemen":  {"ad": "Menemen",          "fiyat": 45, "sv": 1, "malzeme": {"domates": 1, "yumurta": 2}},
-    "tost":     {"ad": "Kaşarlı tost",     "fiyat": 45, "sv": 1, "malzeme": {"ekmek": 1, "peynir": 0.5}},
-    "corba":    {"ad": "Sebze çorbası",    "fiyat": 30, "sv": 1, "malzeme": {"domates": 1, "patates": 1, "un": 0.2}},
-    "ayran":    {"ad": "Ayran",            "fiyat": 22, "sv": 1, "malzeme": {"yogurt": 1}},
-    "kahvalti": {"ad": "Kahvaltı tabağı",  "fiyat": 95, "sv": 2, "malzeme": {"ekmek": 1, "peynir": 0.5, "yumurta": 1, "bal": 0.2, "tereyag": 0.1}},
-    "patates":  {"ad": "Patates kızartması", "fiyat": 30, "sv": 2, "malzeme": {"patates": 2}},
-    "pide":     {"ad": "Kaşarlı pide",     "fiyat": 70, "sv": 3, "malzeme": {"un": 1, "peynir": 0.5, "yumurta": 1}},
-    "muhallebi": {"ad": "Muhallebi",       "fiyat": 40, "sv": 1, "malzeme": {"sut": 1, "un": 0.15, "bal": 0.1}}
+    "menemen":  {"ad": "Menemen",          "fiyat": 45, "sv": 1, "ist": "ocak",   "grup": "kahvalti", "malzeme": {"domates": 1, "yumurta": 2}},
+    "omlet":    {"ad": "Peynirli omlet",   "fiyat": 48, "sv": 1, "ist": "ocak",   "grup": "kahvalti", "malzeme": {"yumurta": 2, "peynir": 0.3}},
+    "tost":     {"ad": "Kaşarlı tost",     "fiyat": 45, "sv": 1, "ist": "izgara", "grup": "kahvalti", "malzeme": {"ekmek": 1, "peynir": 0.5}},
+    "corba":    {"ad": "Sebze çorbası",    "fiyat": 30, "sv": 1, "ist": "ocak",   "grup": "esnaf", "malzeme": {"domates": 1, "patates": 1, "un": 0.2}, "mevsim": {"yaz": 0.6, "sonbahar": 1.3, "kis": 1.8}},
+    "salata":   {"ad": "Çoban salatası",   "fiyat": 28, "sv": 1, "ist": "tezgah", "grup": "esnaf", "malzeme": {"domates": 2}, "mevsim": {"ilkbahar": 1.3, "yaz": 1.7, "kis": 0.6}},
+    "ayran":    {"ad": "Ayran",            "fiyat": 22, "sv": 1, "ist": "icecek", "icecek": true, "malzeme": {"yogurt": 1}, "mevsim": {"yaz": 1.8, "kis": 0.6}},
+    "ballisut": {"ad": "Ballı süt",        "fiyat": 26, "sv": 1, "ist": "icecek", "icecek": true, "malzeme": {"sut": 1, "bal": 0.1}, "mevsim": {"yaz": 0.4, "sonbahar": 1.4, "kis": 2}},
+    "muhallebi": {"ad": "Muhallebi",       "fiyat": 40, "sv": 1, "ist": "ocak",   "tatli": true, "malzeme": {"sut": 1, "un": 0.15, "bal": 0.1}, "mevsim": {"yaz": 1.3}},
+    "kahvalti": {"ad": "Kahvaltı tabağı",  "fiyat": 95, "sv": 2, "ist": "tezgah", "grup": "kahvalti", "malzeme": {"ekmek": 1, "peynir": 0.5, "yumurta": 1, "bal": 0.2, "tereyag": 0.1}},
+    "patates":  {"ad": "Patates kızartması", "fiyat": 30, "sv": 2, "ist": "izgara", "grup": "esnaf", "malzeme": {"patates": 2}},
+    "gozleme":  {"ad": "Peynirli gözleme", "fiyat": 55, "sv": 2, "ist": "firin",  "grup": "kahvalti", "malzeme": {"un": 1, "peynir": 0.4, "tereyag": 0.1}},
+    "pure":     {"ad": "Patates püresi",   "fiyat": 38, "sv": 2, "ist": "ocak",   "grup": "esnaf", "malzeme": {"patates": 2, "sut": 0.5, "tereyag": 0.1}, "mevsim": {"sonbahar": 1.2, "kis": 1.3}},
+    "misir":    {"ad": "Közde mısır",      "fiyat": 25, "sv": 2, "ist": "izgara", "malzeme": {"misir": 1, "tereyag": 0.05}, "mevsim": {"ilkbahar": 0.7, "yaz": 1.8, "sonbahar": 1.4, "kis": 0.3}},
+    "pide":     {"ad": "Kaşarlı pide",     "fiyat": 70, "sv": 3, "ist": "firin",  "grup": "esnaf", "malzeme": {"un": 1, "peynir": 0.5, "yumurta": 1}},
+    "borek":    {"ad": "Su böreği",        "fiyat": 80, "sv": 3, "ist": "firin",  "grup": "esnaf", "malzeme": {"un": 1, "peynir": 0.6, "yumurta": 1, "tereyag": 0.2}},
+    "kek":      {"ad": "Ballı kek",        "fiyat": 45, "sv": 3, "ist": "firin",  "tatli": true, "malzeme": {"un": 0.8, "yumurta": 1, "sut": 0.5, "bal": 0.2}},
+    "balkaymak": {"ad": "Bal kaymak",      "fiyat": 75, "sv": 4, "ist": "tezgah", "grup": "kahvalti", "malzeme": {"bal": 0.3, "tereyag": 0.3, "ekmek": 1}}
   },
+  "uzmanlik": {
+    "restoran": {
+      "kahvalti": {"ad": "Kahvaltı salonu", "emoji": "🍳", "aciklama": "Kahvaltılık yemekler %20 pahalı satılır ve %15 hızlı pişer."},
+      "esnaf":    {"ad": "Esnaf lokantası", "emoji": "🥘", "aciklama": "Çorba, pide, börek, püre ve salata %20 pahalı satılır ve %15 hızlı pişer."}
+    }
+  },
+  "uzmanlik_sv": 3, "uzmanlik_fiyat": 0.2,
+  "vardiya_hedef": {"market": 12, "restoran": 8, "eglence": 24}, "usta_xp": 100,
+  "itibar_kizgin": 0.02, "itibar_mukemmel": 0.005, "itibar_elestirmen": 0.3, "itibar_etki": 0.07,
   "bufe": {
     "patlamis": {"ad": "Patlamış mısır", "fiyat": 20, "malzeme": {"misir": 1}},
     "tost":     {"ad": "Tost",           "fiyat": 30, "malzeme": {"ekmek": 1, "peynir": 0.3}},
@@ -169,7 +187,13 @@ select '{
       "asci":     {"ad": "Aşçı", "taban": 600, "artis": 1.9, "max_sv": [0, 1, 2, 3, 4, 5]},
       "garson":   {"ad": "Garson", "taban": 500, "artis": 1.9, "max_sv": [0, 1, 2, 3, 4, 5]},
       "mudur":    {"ad": "Vardiya müdürü", "taban": 600, "artis": 1, "max": 1},
-      "dekor":    {"ad": "Dekorasyon", "taban": 300, "artis": 1.5, "max": 15}
+      "dekor":    {"ad": "Dekorasyon", "taban": 300, "artis": 1.5, "max": 15},
+      "komi":     {"ad": "Komi", "taban": 350, "artis": 1.8, "max_sv": [0, 1, 1, 2, 2, 3]},
+      "ocak":     {"ad": "Ocak gözü", "taban": 300, "artis": 1.8, "max": 3},
+      "firin":    {"ad": "Taş fırın", "taban": 450, "artis": 1.8, "max": 3},
+      "izgara":   {"ad": "Izgara ve fritöz", "taban": 300, "artis": 1.8, "max": 3},
+      "tezgah":   {"ad": "Hazırlık tezgahı", "taban": 250, "artis": 1.8, "max": 3},
+      "icecek":   {"ad": "İçecek dolabı", "taban": 200, "artis": 1.8, "max": 3}
     },
     "ciftlik": {
       "ek_tarla": {"ad": "Yeni tarla", "taban": 350, "artis": 1.5, "max_sv": [0, 1, 2, 3, 4, 5]},
@@ -224,7 +248,7 @@ select '{
     "alir":  {"market": ["depo", "ciftlik"], "restoran": ["depo", "ciftlik", "market"],
               "eglence": ["depo", "ciftlik", "market"], "depo": ["ciftlik", "market"]},
     "ihtiyac": {"market": ["domates", "patates", "sut", "yumurta", "bal", "un", "peynir", "yogurt", "tereyag", "ekmek", "simit"],
-                "restoran": ["domates", "patates", "sut", "yumurta", "peynir", "yogurt", "tereyag", "bal", "un", "ekmek"],
+                "restoran": ["domates", "patates", "sut", "yumurta", "peynir", "yogurt", "tereyag", "bal", "un", "ekmek", "misir"],
                 "eglence": ["misir", "ekmek", "peynir", "yogurt"],
                 "depo": ["bugday", "misir", "domates", "patates", "sut", "yumurta", "bal", "un", "peynir", "yogurt", "tereyag", "ekmek", "simit"]}
   },
@@ -275,7 +299,15 @@ create or replace function oyun.gelisim(p_k uuid, p_rol text, p_anahtar text) re
 $$;
 -- Restoran yemek fiyat çarpanı: istasyon seviyesi başına %10
 create or replace function oyun.yemek_carpan(p_k uuid, p_yemek text) returns numeric language sql stable as $$
+  -- tarif ustalığı (+%10/sv) ve uzmanlık (seçilen gruptaki yemekler +%20)
   select 1 + 0.1 * oyun.gelisim(p_k, 'restoran', 'ist_' || p_yemek)
+    + case when (select veri->>'uzmanlik' from oyun.isletmeler where kasaba_id = p_k and rol = 'restoran') = oyun.aj('yemekler', p_yemek, 'grup') #>> '{}'
+           then oyun.a('uzmanlik_fiyat') else 0 end
+$$;
+
+-- Oyuncu ustalık seviyesi (XP'den): 1. sv 0, 2. sv 100, 3. sv 300, 4. sv 600 ... XP
+create or replace function oyun.usta_sv(p_xp numeric) returns int language sql immutable as $$
+  select floor((sqrt(1 + 8 * greatest(coalesce(p_xp, 0), 0) / 100.0) - 1) / 2)::int + 1
 $$;
 
 -- Test için zaman: SET kasaba.simdi = '...' ile değiştirilebilir
@@ -732,7 +764,7 @@ begin
       v_menu := '[]';
       for y in select key, value from jsonb_each(oyun.aj('yemekler')) loop
         select min(oyun.stok(p_k.id, 'restoran', x.key) / (x.value)::numeric) into v_porsiyon from jsonb_each_text(y.value->'malzeme') x;
-        if v_porsiyon >= 5 and jsonb_array_length(v_menu) < 1 + r.seviye then v_menu := v_menu || to_jsonb(y.key); end if;
+        if v_porsiyon >= 5 and jsonb_array_length(v_menu) < 2 + 2 * r.seviye then v_menu := v_menu || to_jsonb(y.key); end if;
       end loop;
       if jsonb_array_length(v_menu) = 0 then v_menu := '["menemen", "tost"]'; end if;
       update oyun.isletmeler set veri = jsonb_set(veri, '{menu}', v_menu) where kasaba_id = p_k.id and rol = 'restoran';
@@ -1072,7 +1104,8 @@ begin
             * (1 + 0.1 * oyun.gelisim(k.id, 'restoran', 'masa')) * (1 + 0.1 * oyun.gelisim(k.id, 'restoran', 'garson'));
   if (v_veri->>'hizli_bitis')::timestamptz > p_zaman then v_masa := v_masa * 1.5; end if;
   v_rest_kap := v_masa;
-  v_ziyaret := least(v_masa * f, (k.nufus * (0.1 + k.mutluluk / 500) + v_turist / f * 0.6) * f);
+  v_ziyaret := least(v_masa * f, (k.nufus * (0.1 + k.mutluluk / 500) + v_turist / f * 0.6) * f)
+              * (1 + oyun.a('itibar_etki') * (coalesce((v_veri->>'itibar')::numeric, 3) - 3));
   v_menu := case when v_aktif then coalesce(v_veri->'menu', '["menemen","tost"]'::jsonb) else '["menemen","tost","corba"]'::jsonb end;
   v_kalan := v_ziyaret; v_yapilan := 0;
   for v_yemek in select key, value from jsonb_each(oyun.aj('yemekler')) where v_menu ? key order by random() loop
