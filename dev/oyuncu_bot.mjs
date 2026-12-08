@@ -79,6 +79,7 @@ async function ortak(o, d, rol) {
 async function ciftlik(o, d) {
   const sv = d.isletmeler.ciftlik.seviye;
   const isler = d.isler.filter((x) => x.rol === "ciftlik");
+  for (const x of isler.filter((x) => x.tur === "tarla" && x.ot)) if (Math.random() < 0.8) await e(o.j, "ot_temizle", { id: x.id });
   for (const x of isler.filter((x) => x.tur === "tarla" && new Date(x.bitis) <= simdi)) await e(o.j, "hasat", { id: x.id });
   for (const x of isler.filter((x) => x.tur === "tarla" && new Date(x.bitis) > simdi)) await e(o.j, "sula", { id: x.id });
   for (const x of isler.filter((x) => x.tur === "atolye" && new Date(x.bitis) <= simdi)) await e(o.j, "atolye_topla", { id: x.id });
@@ -87,7 +88,12 @@ async function ciftlik(o, d) {
   const stok = d2.isletmeler.ciftlik.stok;
   const urunler = Object.entries(d.ayar.tarla).filter(([, v]) => v.sv <= sv).map(([k]) => k).sort((a, b) => (stok[a] || 0) - (stok[b] || 0));
   for (let y = 0; y < 3 + 2 * (sv - 1) + 2; y++) if (!dolu.has(y)) await e(o.j, "ek", { yuva: y, urun: urunler[y % urunler.length] });
+  for (const t of ["inek", "tavuk", "ari"]) if ((d2.isletmeler.ciftlik.veri.hayvan?.[t] || 0) > 0 && Math.random() < 0.6) await e(o.j, "sev", { tur: t });
   await e(o.j, "hayvan_topla", {});
+  const d3 = await durum(o.j);
+  for (const [i, p] of (d3.isletmeler.ciftlik.veri.pazar || []).entries()) {
+    if (!p.tamam && Object.entries(p.mallar).every(([m, n]) => (d3.isletmeler.ciftlik.stok[m] || 0) >= n * 1.5)) await e(o.j, "pazar_teslim", { rol: "ciftlik", i });
+  }
   for (const u of ["un", "peynir", "yogurt", "tereyag"]) {
     const a = d.ayar.atolye[u]; const girdi = Object.entries(a.girdi)[0];
     const n = Math.min(a.parti * sv, Math.floor((stok[girdi[0]] || 0) * 0.6 / girdi[1]));
@@ -104,13 +110,20 @@ async function depo(o, d) {
   const d2 = await durum(o.j);
   const v = d2.isletmeler.depo; const sv = v.seviye;
   const kap = 60 + 40 * (sv - 1);
+  if ((v.veri.yipranma || 0) >= 60) await e(o.j, "kamyon_bakim", {});
   let hazir = d2.siparisler.filter((s) => s.durum === "hazir").sort((a, b) => a.miktar - b.miktar);
   for (let k = 0; k < 4 && hazir.length; k++) {
     const sec = []; let top = 0;
     for (const s of hazir) if (top + s.miktar <= kap) { sec.push(s.id); top += s.miktar; }
     if (!sec.length) { sec.push(hazir[0].id); say("depo:buyuk_siparis_cok_sefer"); } // kasadan büyük tek sipariş: birkaç sefer
-    if (!(await e(o.j, "gonder", { siparisler: sec }))) break;
+    if (!(await e(o.j, "gonder", { siparisler: sec, kombo: Math.floor(Math.random() * 5) }))) break;
     hazir = hazir.filter((s) => !sec.includes(s.id));
+  }
+  const d3 = await durum(o.j);
+  const yolda = (d3.isletmeler.depo.veri.kamyonlar || []).filter((t) => new Date(t) > simdi).length;
+  if (d3.ayar.kamyon_sayi - yolda >= 2 && !d3.siparisler.some((s) => s.durum === "hazir")) {
+    const i = (d3.isletmeler.depo.veri.ihale || []).findIndex((x) => !x.tamam && x.dk <= 120);
+    if (i >= 0) await e(o.j, "ihale_al", { i });
   }
 }
 
@@ -178,9 +191,18 @@ async function belediye(o, d) {
   const k = d.kasaba;
   if (!k.proje?.tur) { const t = Object.keys(k.projeler).find((x) => !k.proje?.biten?.[x]); if (t) await e(o.j, "proje_sec", { tur: t }); }
   if (k.festival && k.kasa > 3 * k.festival.ucret && !(new Date(k.festival.hazir) > new Date(d.simdi))) await e(o.j, "festival", {});
-  for (let i = 0; i < 6; i++) { if (!(await e(o.j, "sikayet", {}))) break; ileri(6); }
-  if (k.nufus > k.konut_kap * 0.85) await e(o.j, "konut", {});
-  if (k.nufus > k.hizmet_kap * 0.9) await e(o.j, "hizmet", { bina: rnd(["okul", "saglik", "park"]) });
+  let kombo = 0;
+  for (let i = 0; i < 6; i++) {
+    const m = Math.random() < 0.6; kombo = Math.random() < 0.8 ? kombo + 1 : 0;
+    if (!(await e(o.j, "sikayet", { m, kombo, b: Math.random() < 0.1 ? 1.5 : 1, kacan: Math.random() < 0.15 ? 1 : 0 }))) break; ileri(6);
+  }
+  // imar: konutu parka/okula komşu boş arsaya koy
+  const harita = d.isletmeler.belediye.veri.harita || [];
+  const bos = []; for (let x = 0; x < 6; x++) for (let y = 0; y < 8; y++) if (!harita.some((b) => b.x === x && b.y === y)) bos.push({ x, y });
+  const komsu = (p, tur) => harita.filter((b) => Math.abs(b.x - p.x) <= 1 && Math.abs(b.y - p.y) <= 1 && tur.includes(b.tur)).length;
+  const en = (tur) => bos.sort((a, b) => komsu(b, tur) - komsu(a, tur))[0];
+  if (k.nufus > k.konut_kap * 0.85) { const p = en(["park", "okul", "saglik"]); await e(o.j, "konut", p || {}); }
+  if (k.nufus > k.hizmet_kap * 0.9) { const t = rnd(["okul", "saglik", "park", "enerji"]); const p = t === "enerji" ? bos[bos.length - 1] : en(["konut"]); await e(o.j, "hizmet", { bina: t, ...(p || {}) }); }
   for (const kart of d.kartlar.filter((x) => x.secilen == null)) {
     const en = kart.secenekler.reduce((b, s, i) => ((s.mutluluk || 0) * 50 + (s.para || 0) > (kart.secenekler[b].mutluluk || 0) * 50 + (kart.secenekler[b].para || 0) ? i : b), 0);
     await e(o.j, "kart", { id: kart.id, secim: en });
@@ -215,7 +237,8 @@ while (simdi < bitis) {
       kasa: k.kasa, fest: k.dun?.festival ?? 0, proje: (k.proje?.tur || "-") + ":" + (k.proje?.asama ?? "") + " biten:" + (k.proje?.toplam ?? 0), olay: k.olay?.ad ? k.olay.ad + ":" + (k.olay.sonuc || "sürüyor") : "", hava: k.hava,
       hafta: (k.hafta?.no || 0) + (k.hafta?.tamam ? "✓" : ""), roller: Object.entries(d.isletmeler).map(([r, v]) => `${r.slice(0, 4)}:${v.seviye}:${v.para}`).join(" "),
       maas: Object.entries(k.dun || {}).filter(([x]) => x.startsWith("maas_")).map(([x, v]) => x.slice(5, 9) + ":" + Math.round(v)).join(" "),
-      ms_max: Math.max(...sureler.splice(0)), itibar: d.isletmeler.restoran.veri.itibar, uzm: d.isletmeler.restoran.veri.uzmanlik,
+      ms_max: Math.max(...sureler.splice(0)), itibar: Object.entries(d.isletmeler).map(([r, v]) => r.slice(0, 3) + (v.veri.itibar ?? "-")).join(" "), uzm: d.isletmeler.restoran.veri.uzmanlik,
+      yip: d.isletmeler.depo.veri.yipranma, koms: d.isletmeler.belediye.veri.komsuluk,
       oyuncu: (d.oyuncular || []).map((x) => `${x.ad}:xp${x.istatistik?.xp ?? 0}:⭐${(x.istatistik?.yildiz_restoran ?? 0) + (x.istatistik?.yildiz_market ?? 0) + (x.istatistik?.yildiz_eglence ?? 0)}`).join(" ") });
     console.log(JSON.stringify(gunluk.at(-1)));
   }

@@ -170,7 +170,7 @@ select '{
   "pazar_kisiler": ["Ayşe teyze", "Kahveci Hasan", "Okul kantini", "Fırıncı Mehmet", "Muhtar", "Pazarcı Zeynep", "Komşu köy", "Düğün evi", "Lokantacı Rıza", "Yayla kampı"],
   "ihale_yerler": ["Komşu kasaba", "Liman", "Yayla köyü", "Organize sanayi", "Şehir hali", "Maden ocağı", "Sahil kasabası", "Askeri birlik", "Fuar alanı", "Dağ evi"],
   "ihale_yukler": ["un çuvalı", "kereste", "tuğla", "gübre", "beyaz eşya", "taze balık", "fide", "inşaat demiri", "mobilya", "kırtasiye"],
-  "ekspres_dk": 10, "ekspres_prim": 0.25, "gec_dk": 45, "rota_prim": 0.1, "yipranma_sefer": 7, "yipranma_sinir": 70, "bakim_ucret": 120,
+  "altyapi_kisi": 15, "ekspres_dk": 10, "ekspres_prim": 0.25, "gec_dk": 45, "rota_prim": 0.1, "yipranma_sefer": 7, "yipranma_sinir": 70, "bakim_ucret": 120,
   "vardiya_hedef": {"market": 18, "restoran": 14, "eglence": 36}, "usta_xp": 100,
   "itibar_kizgin": 0.02, "itibar_mukemmel": 0.0025, "itibar_elestirmen": 0.3, "itibar_etki": 0.07,
   "bufe": {
@@ -688,6 +688,8 @@ create or replace function oyun.aktif(p_k uuid, p_rol text, p_zaman timestamptz 
     select 1 from oyun.isletmeler i join oyun.oyuncular o on o.id = i.oyuncu_id
     where i.kasaba_id = p_k and i.rol = p_rol
       and o.son_gorulme > coalesce(p_zaman, oyun.simdi()) - make_interval(hours => oyun.a('npc_devral_saat')::int)
+      -- oyuncu oyunda ama bu rolüne 8 saattir hiç dokunmadıysa NPC yardım eder (iki rol alıp birini unutan)
+      and coalesce(i.son_aktif, '-infinity') > coalesce(p_zaman, oyun.simdi()) - make_interval(hours => oyun.a('npc_devral_saat')::int)
   )
 $$;
 
@@ -1005,7 +1007,7 @@ create or replace function oyun.npc_kurallari_ham(p_rol text, p_nufus numeric) r
   select case p_rol
     -- Market: halkın sepetindeki her malı (ekmek ve simit hariç, onları kendi fırını yapar) ve fırın için unu ister
     when 'market' then (
-      select jsonb_agg(jsonb_build_object('mal', m.mal, 'esik', ceil(p_nufus * m.sepet * 0.5), 'miktar', ceil(p_nufus * m.sepet * 0.9), 'satici', 'ciftlik') order by m.sira)
+      select jsonb_agg(jsonb_build_object('mal', m.mal, 'esik', ceil(p_nufus * m.sepet * 0.5), 'miktar', ceil(p_nufus * m.sepet * case when m.bozulma >= 0.01 then 0.6 else 0.9 end), 'satici', 'ciftlik') order by m.sira)
       from oyun.mallar m where m.sepet > 0 and m.mal not in ('ekmek', 'simit', 'un'))
       || jsonb_build_array(jsonb_build_object('mal', 'un', 'esik', ceil(p_nufus * 0.7), 'miktar', ceil(p_nufus * 1.4), 'satici', 'ciftlik'))
     when 'restoran' then jsonb_build_array(
@@ -1019,10 +1021,10 @@ create or replace function oyun.npc_kurallari_ham(p_rol text, p_nufus numeric) r
       jsonb_build_object('mal', 'bal', 'esik', 2, 'miktar', 4, 'satici', 'ciftlik'),
       jsonb_build_object('mal', 'ekmek', 'esik', 10, 'miktar', 20, 'satici', 'market'))
     when 'eglence' then jsonb_build_array(
-      jsonb_build_object('mal', 'misir', 'esik', 10, 'miktar', 20, 'satici', 'ciftlik'),
-      jsonb_build_object('mal', 'ekmek', 'esik', 10, 'miktar', 20, 'satici', 'market'),
-      jsonb_build_object('mal', 'peynir', 'esik', 3, 'miktar', 6, 'satici', 'ciftlik'),
-      jsonb_build_object('mal', 'yogurt', 'esik', 5, 'miktar', 10, 'satici', 'ciftlik'))
+      jsonb_build_object('mal', 'misir', 'esik', 35, 'miktar', 40, 'satici', 'ciftlik'),
+      jsonb_build_object('mal', 'ekmek', 'esik', 35, 'miktar', 40, 'satici', 'market'),
+      jsonb_build_object('mal', 'peynir', 'esik', 12, 'miktar', 15, 'satici', 'ciftlik'),
+      jsonb_build_object('mal', 'yogurt', 'esik', 20, 'miktar', 25, 'satici', 'ciftlik'))
     else '[]'::jsonb end
 $$;
 
@@ -1160,6 +1162,7 @@ begin
         v_bufe := v_bufe + v_porsiyon;
       end loop;
       v_bufe_carpan := 0.6 + 0.4 * least(1, v_bufe / greatest(v_eg_ziyaret * oyun.a('bufe_oran') * (1 + 0.1 * coalesce((v_veri->'gelisim'->>'bufe')::int, 0)), 0.0001));
+      if (v_veri->>'bufe_canli')::timestamptz > p_zaman - oyun.sure(k, 180) then v_bufe_carpan := greatest(v_bufe_carpan, 0.9); end if;
       -- yıpranma
       update oyun.isletmeler set veri = jsonb_set(veri, '{durum}', to_jsonb(greatest(0, coalesce((veri->>'durum')::numeric, 100)
         - (v_mekan->>'yipranma')::numeric * p_dk / 60.0 * (1 - 0.12 * coalesce((v_veri->'gelisim'->>'bakim')::int, 0))))) where kasaba_id = k.id and rol = 'eglence';
@@ -1341,7 +1344,7 @@ $$;
 -- GÜN SONU
 -- =====================================================================
 create or replace function oyun.gun_sonu(p_kid uuid, p_zaman timestamptz) returns void language plpgsql as $$
-declare k oyun.kasabalar; v_maliyet numeric; v_kart jsonb; v_kapsam numeric;
+declare k oyun.kasabalar; v_maliyet numeric; v_kart jsonb; v_kapsam numeric; v_altyapi numeric;
 begin
   select * into k from oyun.kasabalar where id = p_kid;
   insert into oyun.gunler (kasaba_id, gun, nufus, mutluluk, kasa, servet, puan)
@@ -1351,6 +1354,10 @@ begin
 
   -- hizmet bakımı
   update oyun.kasabalar set kasa = kasa - hizmet * oyun.a('hizmet_bakim') * oyun.ms(k.gun, 'bakim') where id = k.id;
+  -- altyapı gideri: yol, su, çöp, aydınlatma (nüfusla artar; geç oyunda kasanın şişmesini frenler)
+  select round(least(greatest(kasa, 0) * 0.15, oyun.a('altyapi_kisi') * nufus)) into v_altyapi from oyun.kasabalar where id = k.id;
+  update oyun.kasabalar set kasa = kasa - v_altyapi where id = k.id;
+  perform oyun.sayac(k.id, 'altyapi', v_altyapi);
 
   perform oyun.pazar_yenile(p_kid);
   perform oyun.ihale_yenile(p_kid);

@@ -20,7 +20,7 @@ export function Belediye({ c }: { c: Ctx }) {
       <OyunEkrani c={c} kur={belediyeKur} ayar={{ disari: true, boy: 15.6, merkez: [0, 1.6], aci: 0, egim: 0.98, gok: 0x9fd4ef }} yukseklik="68vh" />
       <p class="soluk kucuk-yazi oyun-ipucu">Boş arsaya dokun → konut ya da okul, sağlık ocağı, trafo, park kur. 🏡 Komşuluk önemli: konutun yanına park, okul, sağlık ocağı mutluluk katar, trafo düşürür. Şikayet eden vatandaşa dokun → doğru ekibi seç (🚧 Fen, 🧹 Temizlik, 👮 Zabıta, 🚑 Acil). Hızlı ve doğru çözüm kombo yapar, halkın güveni artar; kaçan şikayet güveni düşürür. 🎖️ Vali ziyaretine ve 🌧️ sağanağa hazır ol.</p>
       <Kutu baslik="🏛️ Belediye kasası" sag={<b>{tl(k.kasa)}</b>}>
-        <p class="soluk kucuk-yazi">Gelirin her satıştan alınan vergi. Dün {tl(k.dun?.vergi ?? 0)} vergi toplandı. Hizmet binaları günde {tl(k.hizmet * 6)} bakım ister.</p>
+        <p class="soluk kucuk-yazi">Gelirin her satıştan alınan vergi. Dün {tl(k.dun?.vergi ?? 0)} vergi toplandı. Hizmet binaları günde {tl(k.hizmet * 6)} bakım ister; yol, su, çöp ve aydınlatma için dün {tl(k.dun?.altyapi ?? 0)} altyapı gideri ödendi.</p>
       </Kutu>
       <ProjeKarti c={c} />
       <Kutu baslik="🎉 Kasaba festivali" sag={<b>{tl(k.festival.ucret)}</b>}>

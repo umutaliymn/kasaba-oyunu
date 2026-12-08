@@ -731,6 +731,8 @@ begin
     if oyun.aj('bufe', v_tur) is null then raise exception 'Büfede bu yok.'; end if;
     if v_top > 0 then
       perform oyun.stok_dus(k.id, 'eglence', x.key, v_top * (x.value)::numeric) from jsonb_each_text(oyun.aj('bufe', v_tur, 'malzeme')) x;
+      -- canlı büfe de halkın eğlence ihtiyacını karşılar (göstergede sayılır)
+      update oyun.isletmeler set veri = veri || jsonb_build_object('bufe_canli', v_simdi) where kasaba_id = k.id and rol = 'eglence';
     end if;
     -- bonus: dolu tur %25, fotoğraf anı %15, VIP misafir payı (×1,5); kombo ≤×1,3
     v_bahsis := greatest(0, least(0.25, coalesce((p_arg->>'bonus')::numeric, 0)))

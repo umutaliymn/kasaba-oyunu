@@ -309,6 +309,29 @@ export class KasabaSahne {
     };
     zebra(-2.75, 0, true); zebra(2.75, 0, true); zebra(0, -2.75, false); zebra(0, 2.75, false);
     zebra(0, 4.1, false); zebra(0, 7.9, false);
+    // yan yollar: iki yanda mekanın kapısına kadar kaldırım; ana yola bağlandığı köşeler dolu, ağızda yaya geçidi
+    const yIc = 1.05, yDis = 1.75;
+    for (const { kapi, kavsak } of [...Object.values(YAN_YOL), SANTIYE]) {
+      const dx = kapi[0] - kavsak[0], dz = kapi[1] - kavsak[1];
+      if (Math.abs(dx) > Math.abs(dz)) {
+        // doğu-batı giden yan yol (ana yol x = 0'dan çıkar)
+        const sg = Math.sign(dx), bas = kavsak[0] + sg * ic, son = kapi[0] + sg * 0.6;
+        for (const yan of [-1, 1]) parca(Math.min(bas, son), Math.max(bas, son), kavsak[1] + (yan < 0 ? -yDis : yIc), kavsak[1] + (yan < 0 ? -yIc : yDis));
+        zebra(kavsak[0] + sg * (ic + 0.45), kavsak[1], false);
+      } else {
+        // kuzey-güney giden yan yol (ana yol z = 0'dan çıkar)
+        const sg = Math.sign(dz), bas = kavsak[1] + sg * ic, son = kapi[1] + sg * 0.6;
+        for (const yan of [-1, 1]) parca(kavsak[0] + (yan < 0 ? -yDis : yIc), kavsak[0] + (yan < 0 ? -yIc : yDis), Math.min(bas, son), Math.max(bas, son));
+        zebra(kavsak[0], kavsak[1] + sg * (ic + 0.45), true);
+      }
+    }
+    // çıkmaz uçlardaki dönüş ceplerinin çevresi de kaldırım
+    for (const [x, z] of [[0, 13.6], [0, -12.6], [14.6, 0]] as Nokta[]) {
+      const h = new THREE.Mesh(new THREE.RingGeometry(1.9, 2.65, 32), mat);
+      h.rotation.x = -Math.PI / 2; h.position.set(x, H, z); h.receiveShadow = true; this.scene.add(h);
+    }
+    // kasaba kapısından meydana kadar kaldırımlar kapı önünde birleşir
+    parca(-18.2, -17.2, -dis, -ic); parca(-18.2, -17.2, ic, dis);
   }
 
   private isikKafalari: { mat: THREE.MeshStandardMaterial[]; k: number; eksen: "x" | "z" }[] = [];
