@@ -360,3 +360,41 @@ export function simitModel(): THREE.Object3D {
   }
   return g;
 }
+
+/** Sahne üstünde miktar seçtiren küçük pencere: −/+ düğmeleri, kaydırıcı, ¼ ½ hepsi kısayolları.
+ *  `aciklama(n)` seçilen miktara göre alt satırı yazar (malzeme, süre...). */
+export function miktarSor(katman: HTMLElement, baslik: string, max: number, aciklama: (n: number) => string, onay: (n: number) => void, baslangic = max) {
+  katman.querySelectorAll(".s3-secim").forEach((x) => x.remove());
+  let n = Math.max(1, Math.min(max, Math.round(baslangic)));
+  const el = document.createElement("div");
+  el.className = "s3-secim s3-miktar";
+  el.innerHTML = `<b>${baslik}</b>
+    <div class="s3-miktar-satir"><button data-d="-10">−10</button><button data-d="-1">−</button><span class="s3-miktar-n"></span><button data-d="1">+</button><button data-d="10">+10</button></div>
+    <input type="range" min="1" max="${max}">
+    <div class="s3-miktar-satir">${[0.25, 0.5, 1].map((o) => `<button data-o="${o}">${o === 1 ? "Hepsi" : o === 0.5 ? "½" : "¼"}</button>`).join("")}</div>
+    <small></small>
+    <div class="s3-miktar-satir"><button class="iptal" data-x="1">Vazgeç</button><button class="tamam" data-ok="1"></button></div>`;
+  const giris = el.querySelector("input") as HTMLInputElement;
+  // sadece sayıları günceller; kaydırıcı sürüklenirken yeniden çizilmez
+  const ciz = () => {
+    (el.querySelector(".s3-miktar-n") as HTMLElement).textContent = String(n);
+    (el.querySelector("small") as HTMLElement).textContent = aciklama(n);
+    (el.querySelector(".tamam") as HTMLElement).textContent = `Başlat (${n})`;
+    giris.value = String(n);
+  };
+  giris.addEventListener("input", () => { n = Number(giris.value); ciz(); });
+  el.addEventListener("click", (e) => {
+    const b = (e.target as HTMLElement).closest("button") as HTMLButtonElement | null;
+    if (!b) return;
+    e.stopPropagation();
+    if (b.dataset.x) { el.remove(); return; }
+    if (b.dataset.ok) { el.remove(); onay(n); return; }
+    if (b.dataset.d) n = Math.max(1, Math.min(max, n + Number(b.dataset.d)));
+    if (b.dataset.o) n = Math.max(1, Math.round(max * Number(b.dataset.o)));
+    ciz();
+  });
+  el.addEventListener("pointerup", (e) => e.stopPropagation());
+  ciz();
+  katman.appendChild(el);
+  return el;
+}

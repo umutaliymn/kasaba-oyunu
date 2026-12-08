@@ -7,7 +7,7 @@ import type { Ctx } from "../app";
 import type { Mal } from "../api";
 import { MAL_AD, MAL_EMOJI, TABAN, kalanYazi, hazirMi, tl } from "../ui";
 import { gelisimSeviye } from "../ekranlar/gelisim";
-import { Balon, Karakter, Sahne3D, V, model, onyukle, rastgele, simitModel } from "./motor";
+import { Balon, Karakter, Sahne3D, V, model, onyukle, rastgele, simitModel, miktarSor } from "./motor";
 import { Gonderici, type RolOyunu } from "./OyunEkrani";
 
 const MS = 1.4; // Kenney mini market ölçeği
@@ -95,13 +95,29 @@ export async function marketKur(s: Sahne3D, c0: Ctx, uyar: (m: string) => void):
     if (hazir) { c.e("atolye_topla", { id: hazir.id }).then((ok) => ok && s.ucanYazi(firin.position.clone().setY(1.6), `+${hazir.miktar} ${MAL_EMOJI[hazir.mal as Mal]}`)); return; }
     const tezgah = 1 + isl().seviye;
     if (firinIsler().length >= tezgah) return uyar("Fırın dolu, pişenler bitsin.");
-    // en çok eksik olan ekmek çeşidini pişir
+    // ne ve kaç tane pişirileceğini oyuncu seçer
     const tarifler = Object.entries(c.d.ayar.atolye as Record<string, any>).filter(([, cf]) => cf.rol === "market" && isl().seviye >= (cf.sv ?? 1));
     const stok = (m: string) => (isl().stok as Record<string, number>)[m] ?? 0;
-    const secim = tarifler.map(([u, cf]) => ({ u, cf, max: Math.floor(Math.min(cf.parti * isl().seviye, ...Object.entries(cf.girdi as Record<string, number>).map(([m, n]) => stok(m) / n))) }))
-      .filter((x) => x.max >= 1).sort((a, b) => stok(a.u) - stok(b.u))[0];
-    if (!secim) return uyar("Fırın için un yok. Depo ya da Çiftlik'ten un iste.");
-    c.e("atolye", { urun: secim.u, miktar: secim.max }, `${secim.max} ${MAL_AD[secim.u as Mal]} fırına girdi`);
+    const secenek = tarifler.map(([u, cf]) => ({ u, cf, max: Math.floor(Math.min(cf.parti * isl().seviye, ...Object.entries(cf.girdi as Record<string, number>).map(([m, n]) => stok(m) / n))) }))
+      .filter((x) => x.max >= 1);
+    if (!secenek.length) return uyar("Fırın için un yok. Depo ya da Çiftlik'ten un iste.");
+    const miktarIste = (x: typeof secenek[number]) => miktarSor(s.katman, `Fırın: kaç ${MAL_AD[x.u as Mal]}?`, x.max,
+      (n) => `Harcanacak: ${Object.entries(x.cf.girdi as Record<string, number>).map(([m, k]) => `${Math.round(k * n * 10) / 10} ${MAL_EMOJI[m as Mal]}`).join(" + ")} · ${Math.round(x.cf.dk * (1 - 0.08 * gv("firin")))} dk`,
+      (n) => c.e("atolye", { urun: x.u, miktar: n }, `${n} ${MAL_AD[x.u as Mal]} fırına girdi`));
+    if (secenek.length === 1) { miktarIste(secenek[0]); return; }
+    s.katman.querySelectorAll(".s3-secim").forEach((x) => x.remove());
+    const el = document.createElement("div");
+    el.className = "s3-secim";
+    el.innerHTML = `<b>Fırın: ne pişirelim?</b>` + secenek.map((x, i) => `<button data-i="${i}">${MAL_EMOJI[x.u as Mal]} ${MAL_AD[x.u as Mal]}<small>en fazla ${x.max} · rafta ${Math.floor(stok(x.u))}</small></button>`).join("") + `<button class="iptal" data-i="-1">Vazgeç</button>`;
+    el.addEventListener("click", (e) => {
+      const b = (e.target as HTMLElement).closest("button") as HTMLButtonElement | null;
+      if (!b) return;
+      el.remove();
+      const i = Number(b.dataset.i);
+      if (i >= 0) miktarIste(secenek[i]);
+    });
+    el.addEventListener("pointerup", (e) => e.stopPropagation());
+    s.katman.appendChild(el);
   }
 
   // ---------- Kasalar

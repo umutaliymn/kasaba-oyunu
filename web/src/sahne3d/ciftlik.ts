@@ -5,7 +5,7 @@ import type { Ctx } from "../app";
 import type { Is, Mal } from "../api";
 import { MAL_AD, MAL_EMOJI, hazirMi, kalanYazi, simdi, tl } from "../ui";
 import { gelisimSeviye } from "../ekranlar/gelisim";
-import { Balon, Karakter, Sahne3D, V, model, onyukle, rastgele } from "./motor";
+import { Balon, Karakter, Sahne3D, V, model, onyukle, rastgele, miktarSor } from "./motor";
 import type { RolOyunu } from "./OyunEkrani";
 
 const TARLA_YER: [number, number][] = [];
@@ -249,7 +249,13 @@ export async function ciftlikKur(s: Sahne3D, c0: Ctx, uyar: (m: string) => void)
       const b = (e.target as HTMLElement).closest("button") as HTMLButtonElement | null;
       if (!b) return;
       secimKapat();
-      if (b.dataset.u) isYap(x, z, () => c.e("atolye", { urun: b.dataset.u, miktar: Number(b.dataset.n) }, `${yer} çalışıyor`));
+      const u = b.dataset.u;
+      if (!u) return;
+      const cf = (c.d.ayar.atolye as Record<string, any>)[u];
+      const dk = Math.round(cf.dk * (1 - 0.08 * gv("mandira")));
+      miktarSor(s.katman, `${yer}: kaç ${MAL_AD[u as Mal]}?`, Number(b.dataset.n),
+        (n) => `Harcanacak: ${Object.entries(cf.girdi as Record<string, number>).map(([m, k]) => `${Math.round(k * n * 10) / 10} ${MAL_EMOJI[m as Mal]}`).join(" + ")} · ${dk} dk`,
+        (n) => isYap(x, z, () => c.e("atolye", { urun: u, miktar: n }, `${yer} çalışıyor`)));
     });
     s.katman.appendChild(secim);
   }

@@ -87,7 +87,7 @@ export function OyunEkrani({ c, kur, ayar, yukseklik, vardiya }: {
           ) : (
             <>
               <b>{birim > 0 ? "Vardiyaya sen geç" : "Enerjin bitti ⚡"}</b>
-              <small>{birim > 0 ? "İşletmen şu an kendi halinde çalışıyor. Müşterilere kendin hizmet edersen daha çok kazanırsın; her müşteri biraz enerji harcar." : "İşletmen kendi halinde çalışmaya devam ediyor. Enerji zamanla dolar."}</small>
+              <small>{birim > 0 ? "İşletmen kendi halinde çalışıyor. Müşterilere kendin bakarsan daha çok kazanırsın, her müşteri enerji harcar." : "İşletmen kendi halinde çalışmaya devam ediyor. Enerji zamanla dolar."}</small>
               {en && <div class="enerji-cubuk"><i style={{ width: `${Math.min(100, enerjiSimdi(c) / en.max * 100)}%` }} /><span>⚡ {Math.floor(enerjiSimdi(c))}/{en.max}</span></div>}
               {birim > 0
                 ? <button class="ana" onClick={() => ac(true)}>▶ Vardiyayı başlat</button>
