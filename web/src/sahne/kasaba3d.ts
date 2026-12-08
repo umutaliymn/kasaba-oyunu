@@ -24,9 +24,9 @@ const SABLON: Record<string, [string, number | undefined, number | undefined]> =
   ahir1: [V.ciftlik("barnlvl1"), undefined, 3.2], ahir2: [V.ciftlik("barnlvl2"), undefined, 3.4], ahir3: [V.ciftlik("barnlvl3"), undefined, 3.6],
   kule: [V.ciftlik("towerlvl1"), 2.2, undefined], saman: [V.ciftlik("haystackround"), 0.6, undefined], samanK: [V.ciftlik("haystackcube"), 0.5, undefined],
   traktor: [V.arac("tractor"), undefined, 1.2], inek: [V.hayvan("cow"), 0.55, undefined], tavuk: [V.hayvan("chick"), 0.28, undefined],
-  depo: [SAN("s"), undefined, 4.2], depo2: [SAN("h"), undefined, 3.0], tank: ["kenney-city-kit-industrial/detail-tank.glb", undefined, 1.4],
-  market: [V.sehir("building_A"), undefined, 3.6], restoran: [V.sehir("building_E"), undefined, 3.6], semsiye: ["kenney-city-kit-commercial/detail-parasol-a.glb", 0.9, undefined],
-  belediye: [V.sehir("building_B"), undefined, 3.8], sinema: [TIC("c"), undefined, 3.8],
+  depo: [SAN("s"), undefined, 4.8], depo2: [SAN("h"), undefined, 3.0], tank: ["kenney-city-kit-industrial/detail-tank.glb", undefined, 1.4],
+  market: [V.sehir("building_A"), undefined, 4.4], restoran: [V.sehir("building_E"), undefined, 4.3], semsiye: ["kenney-city-kit-commercial/detail-parasol-a.glb", 0.9, undefined],
+  belediye: [V.sehir("building_B"), undefined, 4.6], sinema: [TIC("c"), undefined, 4.8],
   park: [V.sehir("park_base_decorated_trees"), undefined, 1.8], sutKulesi: [V.sehir("watertower"), 2.4, undefined],
   hiz1: [TIC("d"), undefined, 1.7], hiz2: [TIC("m"), undefined, 1.2], hiz3: [TIC("b"), undefined, 1.7],
   lamba: [V.sehir("streetlight"), 1.3, undefined], fener: [V.bayram("lantern"), 0.6, undefined], bank: [V.sehir("bench"), undefined, 0.8], cali: [V.sehir("bush_A"), 0.6, undefined],
@@ -39,8 +39,9 @@ const SABLON: Record<string, [string, number | undefined, number | undefined]> =
 const ARSA: Record<Rol, [number, number]> = {
   ciftlik: [-9, -9], belediye: [6, -6], depo: [-7, 6], market: [-7, 12], restoran: [6, 6], eglence: [13.5, 13.5],
 };
-const DOLU: [number, number, number, number][] = [ // x1, z1, x2, z2 — ev konmayacak alanlar
-  [-18, -18, -2, -2], [2, -10, 10, -2], [8.5, -19, 17, -11], [1, -13.5, 10, -11.5], [-11, 3, -2, 16], [2, 2, 9, 10], [8, 8, 17, 17], [-1.5, -20, 1.5, 20], [-20, -1.5, 20, 1.5], [-20, -6.5, -14, 6.5],
+// Ev konmayacak alanlar (x1, z1, x2, z2): parseller, yollar, dönüş cepleri, kasaba kapısı (aşağıda hesaplanır)
+const DOLU: [number, number, number, number][] = [
+  [-1.6, -20, 1.6, 20], [-20, -1.6, 20, 1.6], [-20, -6.5, -14, 6.5], [-2.8, 10.8, 2.8, 16.4], [-2.8, -15.4, 2.8, -9.8], [11.8, -2.8, 17.4, 2.8],
 ];
 
 // Her işletmenin ana yola bağlanan yan yolu: kapı noktası ve ana yoldaki kavşak.
@@ -51,12 +52,29 @@ const YAN_YOL: Record<Rol, { kapi: [number, number]; kavsak: [number, number] }>
   depo: { kapi: [-4.6, 6], kavsak: [0, 6] },
   market: { kapi: [-4.4, 12], kavsak: [0, 12] },
   restoran: { kapi: [3.4, 6], kavsak: [0, 6] },
-  eglence: { kapi: [13.5, 10], kavsak: [13.5, 0] },
+  eglence: { kapi: [10.5, 6.6], kavsak: [10.5, 0] },
 };
 type Nokta = [number, number];
 const KENAR: { kapi: Nokta; kavsak: Nokta } = { kapi: [-17.5, 0], kavsak: [-17.5, 0] }; // kasaba kapısındaki Gümrük
 const SANTIYE: { kapi: Nokta; kavsak: Nokta } = { kapi: [9.6, -12.5], kavsak: [0, -12.5] }; // kasaba projesi şantiyesi
 const SANTIYE_MERKEZ: Nokta = [12.6, -15];
+
+// İşletme parselleri: her işletmenin çitle/çitle çevrili kendi alanı. kose = dik köşeli çokgen (saat yönünde),
+// zemin = zemin dikdörtgenleri [x1, z1, x2, z2], sinir = çit türü.
+type Parsel = { kose: Nokta[]; zemin: [number, number, number, number][]; renk: number; sinir: "cit" | "tel" | "cali" | "duvar" };
+const PARSEL: Record<Rol | "santiye", Parsel> = {
+  ciftlik: { kose: [[-17.8, -18.3], [-2.6, -18.3], [-2.6, -2.6], [-14.4, -2.6], [-14.4, -6.6], [-17.8, -6.6]],
+    zemin: [[-17.8, -18.3, -2.6, -6.6], [-14.4, -6.6, -2.6, -2.6]], renk: 0x9cc870, sinir: "cit" },
+  belediye: { kose: [[2.4, -10.4], [10, -10.4], [10, -2.6], [2.4, -2.6]], zemin: [[2.4, -10.4, 10, -2.6]], renk: 0xd9d2c3, sinir: "cali" },
+  depo: { kose: [[-11.5, 2.6], [-2.6, 2.6], [-2.6, 9.0], [-11.5, 9.0]], zemin: [[-11.5, 2.6, -2.6, 9.0]], renk: 0x9b968c, sinir: "tel" },
+  market: { kose: [[-11.5, 9.4], [-2.6, 9.4], [-2.6, 16.6], [-11.5, 16.6]], zemin: [[-11.5, 9.4, -2.6, 16.6]], renk: 0xd8cfbd, sinir: "duvar" },
+  restoran: { kose: [[2.6, 2.6], [8.6, 2.6], [8.6, 10.4], [2.6, 10.4]], zemin: [[2.6, 2.6, 8.6, 10.4]], renk: 0xe2d3b4, sinir: "cali" },
+  eglence: { kose: [[9.2, 4.0], [18.2, 4.0], [18.2, 18.4], [9.2, 18.4]], zemin: [[9.2, 4.0, 18.2, 18.4]], renk: 0xead8b8, sinir: "duvar" },
+  santiye: { kose: [[8.6, -19.2], [17.8, -19.2], [17.8, -11.0], [8.6, -11.0]], zemin: [[8.6, -19.2, 17.8, -11.0]], renk: 0xb59a74, sinir: "tel" },
+};
+for (const p of Object.values(PARSEL)) for (const z of p.zemin) DOLU.push(z);
+for (const { kapi, kavsak } of [...Object.values(YAN_YOL), SANTIYE])
+  DOLU.push([Math.min(kapi[0], kavsak[0]) - 1.9, Math.min(kapi[1], kavsak[1]) - 1.9, Math.max(kapi[0], kavsak[0]) + 1.9, Math.max(kapi[1], kavsak[1]) + 1.9]);
 
 /** İki nokta arasında sadece yolları kullanan güzergah */
 function guzergah(a: { kapi: Nokta; kavsak: Nokta }, b: { kapi: Nokta; kavsak: Nokta }): Nokta[] {
@@ -262,6 +280,7 @@ export class KasabaSahne {
       if (i < 14) this.scene.add(M.kutu(1, 0.01, 0.12, M.R.yolCizgi, i, 0.06, 0));
       if (Math.abs(i - 0.5) < 13) this.scene.add(M.kutu(0.12, 0.01, 1, M.R.yolCizgi, 0, 0.06, i));
     }
+    this.parselleriKur();
     this.kaldirimKur();
     this.isiklariKur();
     // meydan
@@ -269,6 +288,77 @@ export class KasabaSahne {
     meydan.position.y = 0.05; this.scene.add(meydan);
     this.scene.add(M.silindir(0.5, 0.5, M.R.gri, 0, 0, 0, 8));
     this.scene.add(M.silindir(0.35, 0.3, M.R.mavi, 0, 0.5, 0, 8));
+  }
+
+  /** İşletme parselleri: kendi zemini, çevresinde çit/çalı/duvar (yolun girdiği yerde kapı açıklığı), kapı önü meydanı ve süsler */
+  private parselleriKur() {
+    const yollar = [...Object.values(YAN_YOL), SANTIYE];
+    for (const [ad, p] of Object.entries(PARSEL) as [Rol | "santiye", Parsel][]) {
+      const zm = M.mat(p.renk);
+      for (const [x1, z1, x2, z2] of p.zemin) {
+        const m = new THREE.Mesh(new THREE.BoxGeometry(x2 - x1, 0.03, z2 - z1), zm);
+        m.position.set((x1 + x2) / 2, 0.012, (z1 + z2) / 2); m.receiveShadow = true; this.scene.add(m);
+      }
+      // sınır
+      const [renk, h, kal] = p.sinir === "cit" ? [M.R.ahsap, 0.45, 0.08] : p.sinir === "tel" ? [0x8a9097, 0.6, 0.05] : p.sinir === "cali" ? [M.R.agacYaprak2, 0.38, 0.32] : [M.R.krem, 0.32, 0.22];
+      const seg = (ax: number, az: number, bx: number, bz: number) => {
+        const L = Math.hypot(bx - ax, bz - az); if (L < 0.1) return;
+        const yatay = az === bz;
+        this.scene.add(M.kutu(yatay ? L : kal, h, yatay ? kal : L, renk, (ax + bx) / 2, 0, (az + bz) / 2));
+        if (p.sinir === "cit" || p.sinir === "tel") for (let t = 0; t <= L; t += 1.2) {
+          const x = ax + ((bx - ax) * t) / L, z = az + ((bz - az) * t) / L;
+          this.scene.add(M.kutu(0.12, h + 0.15, 0.12, p.sinir === "cit" ? M.R.kahve : M.R.koyuGri, x, 0, z));
+        }
+      };
+      p.kose.forEach((a, i) => {
+        const b = p.kose[(i + 1) % p.kose.length];
+        const yatay = a[1] === b[1];
+        // kenarı kesen yollar → kapı açıklığı
+        const bosluk: [number, number][] = [];
+        for (const { kapi, kavsak } of yollar) {
+          if (yatay && kapi[0] === kavsak[0] && Math.min(kapi[1], kavsak[1]) <= a[1] && Math.max(kapi[1], kavsak[1]) >= a[1] && kapi[0] > Math.min(a[0], b[0]) && kapi[0] < Math.max(a[0], b[0])) bosluk.push([kapi[0] - 1.9, kapi[0] + 1.9]);
+          if (!yatay && kapi[1] === kavsak[1] && Math.min(kapi[0], kavsak[0]) <= a[0] && Math.max(kapi[0], kavsak[0]) >= a[0] && kapi[1] > Math.min(a[1], b[1]) && kapi[1] < Math.max(a[1], b[1])) bosluk.push([kapi[1] - 1.9, kapi[1] + 1.9]);
+        }
+        const k1 = yatay ? Math.min(a[0], b[0]) : Math.min(a[1], b[1]), k2 = yatay ? Math.max(a[0], b[0]) : Math.max(a[1], b[1]);
+        let bas = k1;
+        for (const [g1, g2] of bosluk.sort((x, y) => x[0] - y[0])) {
+          if (g1 > bas) yatay ? seg(bas, a[1], g1, a[1]) : seg(a[0], bas, a[0], g1);
+          // kapı direkleri
+          for (const g of [g1, g2]) this.scene.add(yatay ? M.kutu(0.3, 0.9, 0.3, M.R.krem, g, 0, a[1]) : M.kutu(0.3, 0.9, 0.3, M.R.krem, a[0], 0, g));
+          bas = Math.max(bas, g2);
+        }
+        if (k2 > bas) yatay ? seg(bas, a[1], k2, a[1]) : seg(a[0], bas, a[0], k2);
+      });
+      if (ad === "santiye") continue;
+      // kapı önü meydanı: yolun bittiği yerden binaya kadar taş döşeme
+      const { kapi, kavsak } = YAN_YOL[ad];
+      const [bx, bz] = ARSA[ad];
+      const tas = M.mat(0xe6dcc6);
+      const dosem = (x1: number, z1: number, x2: number, z2: number) => {
+        const m = new THREE.Mesh(new THREE.BoxGeometry(Math.abs(x2 - x1), 0.05, Math.abs(z2 - z1)), tas);
+        m.position.set((x1 + x2) / 2, 0.025, (z1 + z2) / 2); m.receiveShadow = true; this.scene.add(m);
+      };
+      if (kapi[0] === kavsak[0]) { const sg = Math.sign(kapi[1] - kavsak[1]); dosem(kapi[0] - 1.6, kapi[1] + sg * 0.35, kapi[0] + 1.6, kapi[1] + sg * 1.6); }
+      else { const sg = Math.sign(kapi[0] - kavsak[0]); dosem(kapi[0] + sg * 0.35, kapi[1] - 1.6, kapi[0] + sg * 1.6, kapi[1] + 1.6); }
+      void bx; void bz;
+    }
+    // süsler
+    const cizgi = (x: number, z: number, w: number, d: number) => this.scene.add(M.kutu(w, 0.01, d, M.R.yolCizgi, x, 0.03, z));
+    // Depo: kamyon park yerleri ve palet yığınları
+    for (let i = 0; i < 5; i++) cizgi(-3.0 - i * 1.3, 3.55, 0.06, 1.6);
+    for (const [x, z] of [[-10.6, 3.4], [-10.6, 4.4], [-9.6, 3.4]] as Nokta[]) { this.scene.add(M.kutu(0.8, 0.12, 0.8, M.R.ahsap, x, 0, z)); this.scene.add(M.kutu(0.6, 0.5, 0.6, M.R.toprakAcik, x, 0.12, z)); }
+    // Market: otopark ve alışveriş arabası durağı
+    for (let i = 0; i < 4; i++) cizgi(-10.9 + i * 1.4, 15.3, 0.06, 1.8);
+    this.scene.add(M.kutu(1.2, 0.5, 0.5, M.R.gri, -4.0, 0, 15.8));
+    // Belediye: bayrak direği, çiçek tarhları, banklar
+    this.scene.add(M.silindir(0.06, 3.2, M.R.gri, 3.6, 0, -3.6, 6));
+    this.scene.add(M.kutu(0.05, 0.55, 0.85, M.R.kirmizi, 3.6, 2.6, -3.2));
+    for (const [x, z] of [[8.6, -3.6], [3.6, -9.2], [8.6, -9.2]] as Nokta[]) { this.scene.add(M.kutu(1.4, 0.18, 1.0, M.R.kahve, x, 0, z)); this.scene.add(M.kutu(1.2, 0.12, 0.8, M.R.pembe, x, 0.18, z)); }
+    // Restoran: saksılar
+    for (const [x, z] of [[3.1, 3.2], [3.1, 9.8], [8.0, 9.8]] as Nokta[]) { this.scene.add(M.silindir(0.3, 0.4, M.R.toprak, x, 0, z, 8)); this.scene.add(M.silindir(0.32, 0.3, M.R.agacYaprak, x, 0.4, z, 8)); }
+    // Eğlence: giriş meydanı ve gişe
+    { const m = new THREE.Mesh(new THREE.BoxGeometry(7.6, 0.05, 2.0), M.mat(0xf0c98a)); m.position.set(13.6, 0.025, 8.2); m.receiveShadow = true; this.scene.add(m); }
+    this.scene.add(M.kutu(0.9, 1.1, 0.9, M.R.kirmizi, 12.0, 0, 6.2)); this.scene.add(M.kutu(1.1, 0.15, 1.1, M.R.sari, 12.0, 1.1, 6.2));
   }
 
   /** Ana yolların iki yanında kaldırım (yan yol ağızlarında ve meydanda açıklık, yaya geçitleri) */
@@ -771,7 +861,7 @@ export class KasabaSahne {
     // rampadaki boş kamyonlar: Depo seviyesi + filo geliştirmesi kadar kamyon var
     const bosKamyon = Math.max(0, (d.ayar.kamyon_sayi ?? I.depo.seviye) - disaridaDepo);
     for (let i = 0; i < Math.min(bosKamyon, 8); i++) {
-      const k = this.arac("kamyon"); k.position.set(-2.6 - (i % 4) * 1.3, 0, i < 4 ? 4.0 : 3.1); k.rotation.y = Math.PI / 2; this.dinamik.add(k);
+      const k = this.arac("kamyon"); k.position.set(-3.65 - (i % 4) * 1.3, 0, i < 4 ? 4.2 : 3.2); k.rotation.y = Math.PI / 2; this.dinamik.add(k);
       this.tiklanabilir.push({ obj: k, rol: "depo", sefer: { depo: true, teslim: 0, donus: 0, siparisler: [] } });
     }
 
@@ -782,7 +872,7 @@ export class KasabaSahne {
     for (let i = 0; i < Math.min(1 + I.restoran.seviye, 4); i++) { const p = this.k("semsiye"); p.position.set(-1.3 + i * 0.9, 0, 2.4); rest.add(p); }
     yerlestir("restoran", rest, -Math.PI / 2);
     const mekan = I.eglence.veri.mekan;
-    const eg = yerlestir("eglence", mekan === "lunapark" ? M.lunapark(I.eglence.seviye) : mekan === "sinema" ? buyut(this.k("sinema"), I.eglence.seviye) : M.insaat(), Math.PI);
+    const eg = yerlestir("eglence", mekan === "lunapark" ? (() => { const l = M.lunapark(I.eglence.seviye); l.scale.setScalar(1.45); return l; })() : mekan === "sinema" ? buyut(this.k("sinema"), I.eglence.seviye) : M.insaat(), Math.PI);
     eg.traverse((o) => {
       if (o.userData.doner) this.hareketliler.push({ obj: o, guncelle: (t) => {
         o.rotation.z = t / 4000;
