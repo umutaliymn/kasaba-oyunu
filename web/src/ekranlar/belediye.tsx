@@ -1,7 +1,7 @@
 import { useState } from "preact/hooks";
 import type { Ctx } from "../app";
 import type { Rol } from "../api";
-import { Adet, Cubuk, Kutu, ROL_KISA, tl } from "../ui";
+import { Adet, Cubuk, Kutu, ROL_KISA, simdi, tl } from "../ui";
 import { belediyeKur } from "../sahne3d/belediye";
 import { OyunEkrani } from "../sahne3d/OyunEkrani";
 import { GelisimPaneli } from "./gelisim";
@@ -13,6 +13,7 @@ export function Belediye({ c }: { c: Ctx }) {
   const k = d.kasaba;
   const [hibeRol, setHibeRol] = useState<Rol>("ciftlik");
   const [hibe, setHibe] = useState(100);
+  const festivalBekle = new Date(k.festival?.hazir ?? 0).getTime() - simdi();
   const hibeLimit = Math.floor(k.kasa * 0.1 - (k.gunluk?.hibe ?? 0));
   return (
     <div class="sayfa">
@@ -22,6 +23,12 @@ export function Belediye({ c }: { c: Ctx }) {
         <p class="soluk kucuk-yazi">Gelirin her satıştan alınan vergi. Dün {tl(k.dun?.vergi ?? 0)} vergi toplandı. Hizmet binaları günde {tl(k.hizmet * 6)} bakım ister.</p>
       </Kutu>
       <ProjeKarti c={c} />
+      <Kutu baslik="🎉 Kasaba festivali" sag={<b>{tl(k.festival.ucret)}</b>}>
+        <p class="soluk kucuk-yazi">Kasadaki fazla parayı halka geri döndür. 6 saat bayram olur: eğlence dolar, çevreden turist gelir, Market ve Restoran kalabalıklaşır. Mutluluk +4. Günde bir yapılabilir, ücreti nüfusla artar.</p>
+        {festivalBekle > 0
+          ? <small class="soluk">Sonraki festival {Math.ceil(festivalBekle / 3600000)} saat sonra yapılabilir.</small>
+          : <button class="ana" disabled={k.kasa < k.festival.ucret} onClick={() => e("festival", {}, "Festival başladı! 🎉")}>Festival düzenle ({tl(k.festival.ucret)})</button>}
+      </Kutu>
 
       <GunlukGorevler c={c} rol="belediye" />
       <GelisimPaneli c={c} rol="belediye" baslik="⬆️ Belediye hizmetleri" />

@@ -1,6 +1,8 @@
 import { useEffect, useRef, useState } from "preact/hooks";
 import type { Ctx } from "../app";
 import { Sahne3D, type SahneAyar } from "./motor";
+import type { Rol } from "../api";
+import { enerjiBirim, enerjiSimdi, sonrakiEnerjiDk } from "../enerji";
 
 /** Bir rol oyununun ortak yaşam döngüsü: sahneyi kurar, oyun durumunu (Ctx) her yoklamada iletir. */
 export interface RolOyunu {
@@ -9,8 +11,10 @@ export interface RolOyunu {
   hud(): { rozetler: string[]; mesaj?: string; dugmeler?: { yazi: string; fn: () => void; kapali?: boolean }[] };
 }
 
-export function OyunEkrani({ c, kur, ayar, yukseklik }: {
+export function OyunEkrani({ c, kur, ayar, yukseklik, vardiya }: {
   c: Ctx;
+  /** Kapasiteyle çalışan rol: oyuncu "başlat" deyince canlı müşteri gelir, enerji harcar */
+  vardiya?: Rol;
   kur: (s: Sahne3D, c: Ctx, uyar: (m: string) => void) => Promise<RolOyunu>;
   ayar: SahneAyar;
   yukseklik?: string;
@@ -22,6 +26,9 @@ export function OyunEkrani({ c, kur, ayar, yukseklik }: {
   const [hata, setHata] = useState("");
   const [uyari, setUyari] = useState("");
   const [, ciz] = useState(0);
+  const sahne = useRef<Sahne3D | null>(null);
+  const [acik, setAcik] = useState(!vardiya);
+  const [reklam, setReklam] = useState(0);
   const cRef = useRef(c);
   cRef.current = c;
 
@@ -31,6 +38,8 @@ export function OyunEkrani({ c, kur, ayar, yukseklik }: {
     const uyar = (m: string) => { setUyari(m); clearTimeout(uyariZaman); uyariZaman = setTimeout(() => setUyari(""), 3500); };
     try {
       s = new Sahne3D(kanvas.current!, katman.current!, ayar);
+      s.acik = !vardiya;
+      sahne.current = s;
     } catch {
       setHata("Bu cihazda 3D açılamadı.");
       return;
@@ -46,6 +55,18 @@ export function OyunEkrani({ c, kur, ayar, yukseklik }: {
   useEffect(() => { oyun.current?.guncelle(c); }, [c.d]);
 
   const h = oyun.current?.hud();
+  const birim = vardiya ? enerjiBirim(c, vardiya) : 1;
+  // enerji bitince vardiya kendiliğinden kapanır; içerideki müşteriler işini bitirir
+  useEffect(() => { if (vardiya && acik && birim <= 0) { setAcik(false); if (sahne.current) sahne.current.acik = false; } }, [birim <= 0, acik]);
+  const ac = (v: boolean) => { setAcik(v); if (sahne.current) sahne.current.acik = v; };
+  const en = c.d.ben.enerji;
+  const reklamIzle = () => {
+    setReklam(15);
+    const i = setInterval(() => setReklam((n) => {
+      if (n <= 1) { clearInterval(i); c.e("reklam", {}, `+${en?.reklam_enerji ?? 15} ⚡ enerji`); return 0; }
+      return n - 1;
+    }), 1000);
+  };
   return (
     <div class="s3-kap" style={yukseklik ? { height: yukseklik } : undefined}>
       <canvas ref={kanvas} />
@@ -58,6 +79,24 @@ export function OyunEkrani({ c, kur, ayar, yukseklik }: {
         </div>
       )}
       {(uyari || h?.mesaj) && <div class="s3-mesaj">{uyari || h?.mesaj}</div>}
+      {vardiya && hazir && acik && <button class="kucuk ikincil s3-kapat" onClick={() => ac(false)}>⏸ Vardiyayı bitir</button>}
+      {vardiya && hazir && !acik && (
+        <div class="s3-vardiya">
+          {reklam > 0 ? (
+            <div class="s3-reklam"><b>📺 Reklam</b><small>Deneme sürümü: burada kısa bir reklam oynayacak.</small><b class="buyuk">{reklam}</b></div>
+          ) : (
+            <>
+              <b>{birim > 0 ? "Vardiyaya sen geç" : "Enerjin bitti ⚡"}</b>
+              <small>{birim > 0 ? "İşletmen şu an kendi halinde çalışıyor. Müşterilere kendin hizmet edersen daha çok kazanırsın; her müşteri biraz enerji harcar." : "İşletmen kendi halinde çalışmaya devam ediyor. Enerji zamanla dolar."}</small>
+              {en && <div class="enerji-cubuk"><i style={{ width: `${Math.min(100, enerjiSimdi(c) / en.max * 100)}%` }} /><span>⚡ {Math.floor(enerjiSimdi(c))}/{en.max}</span></div>}
+              {birim > 0
+                ? <button class="ana" onClick={() => ac(true)}>▶ Vardiyayı başlat</button>
+                : <small class="soluk">Sonraki ⚡ {sonrakiEnerjiDk(c)} dk içinde</small>}
+              {en && enerjiSimdi(c) < en.max && en.reklam_kalan > 0 && <button class="kucuk ikincil" onClick={reklamIzle}>📺 Reklam izle (+{en.reklam_enerji} ⚡, bugün {en.reklam_kalan} hak)</button>}
+            </>
+          )}
+        </div>
+      )}
       {h?.dugmeler?.length ? (
         <div class="s3-alt">
           {h.dugmeler.map((b) => <button key={b.yazi} class="ana kucuk" disabled={b.kapali} onClick={b.fn}>{b.yazi}</button>)}

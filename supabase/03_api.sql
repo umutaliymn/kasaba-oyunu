@@ -89,7 +89,11 @@ begin
   return jsonb_build_object(
     'simdi', v_simdi,
     'ben', jsonb_build_object('id', p_o.id, 'ad', p_o.ad,
-      'roller', coalesce((select jsonb_agg(rol) from oyun.isletmeler where kasaba_id = k.id and oyuncu_id = p_o.id), '[]'::jsonb)),
+      'roller', coalesce((select jsonb_agg(rol) from oyun.isletmeler where kasaba_id = k.id and oyuncu_id = p_o.id), '[]'::jsonb),
+      'enerji', (select jsonb_build_object('deger', round(oyun.enerji_simdi(x, v_simdi), 3), 'max', oyun.a('enerji_max'), 'dk', oyun.a('enerji_dk'),
+        'maliyet', oyun.aj('enerji_maliyet'), 'reklam_enerji', oyun.a('reklam_enerji'),
+        'reklam_kalan', oyun.a('reklam_gunluk') - case when (x.reklam->>'gun')::int = k.gun then (x.reklam->>'n')::int else 0 end)
+        from oyun.oyuncular x where x.id = p_o.id)),
     'kasaba', jsonb_build_object('ad', k.ad, 'kod', k.kod, 'gun', k.gun, 'nufus', round(k.nufus), 'mutluluk', round(k.mutluluk, 1),
       'kasa', round(k.kasa), 'vergi', k.vergi, 'konut', k.konut, 'konut_kap', k.konut * oyun.a('konut_kisi'), 'hizmet', k.hizmet,
       'hizmet_kap', k.hizmet * oyun.a('hizmet_kisi'), 'hiz', k.hiz, 'yetisiyor', k.son_tick < v_simdi - oyun.sure(k, 30),
@@ -98,7 +102,7 @@ begin
       'puan', oyun.puan(k.id), 'servet', round(oyun.servet(k.id)), 'gunluk', k.gunluk, 'dun', k.dun, 'hafta', k.hafta,
       'olay', k.olay, 'hava', k.hava, 'sezon_gun', oyun.a('sezon_gun'), 'proje', k.proje || jsonb_build_object('gerek', oyun.proje_asama(k), 'toplam', oyun.proje_toplam(k),
         'yolda', coalesce((select jsonb_object_agg(mal, n) from (select mal, sum(miktar) n from oyun.siparisler where kasaba_id = k.id and alici = 'proje' and durum in ('hazir', 'yolda') group by mal) t), '{}'::jsonb)),
-      'projeler', oyun.aj('projeler'),
+      'projeler', oyun.aj('projeler'), 'festival', jsonb_build_object('ucret', oyun.festival_ucret(k), 'hazir', oyun.festival_hazir(k)),
       'gun_bitis', k.olusturma + oyun.sure(k, 1440) * k.gun),
     'oyuncular', coalesce((select jsonb_agg(jsonb_build_object('ad', o.ad, 'son_gorulme', o.son_gorulme, 'istatistik', o.istatistik, 'ben', o.id = p_o.id,
         'roller', coalesce((select jsonb_agg(rol) from oyun.isletmeler where oyuncu_id = o.id), '[]'::jsonb)) order by o.olusturma)
@@ -492,9 +496,7 @@ begin
     v_kova := least(4 + v_n, coalesce((v_veri->>'kova')::numeric, 4)
               + extract(epoch from (v_simdi - coalesce((v_veri->>'kova_t')::timestamptz, v_simdi))) / (4.0 / (1 + 0.3 * v_n)));
     if v_kova < 1 then raise exception 'Kasa yetişemiyor, biraz yavaş!'; end if;
-    v_canli := coalesce((k.gunluk->>'canli_musteri')::numeric, 0);
-    if v_canli + 1 > (oyun.aj('market_canli')->>v_sv)::numeric + 15 * v_n + 10 * oyun.proje_seviye(k, 'carsi') then
-      raise exception 'Bugünkü kasa vardiyan bitti, yarın yine açabilirsin.'; end if;
+    perform oyun.enerji_harca(o.id, (oyun.aj('enerji_maliyet', 'market') #>> '{}')::numeric, v_simdi);
     for v_mal, v_miktar in select key, floor(value::numeric) from jsonb_each_text(p_arg->'sepet') loop
       if v_miktar < 0 or coalesce((select sepet from oyun.mallar where mal = v_mal), 0) <= 0 then raise exception 'Bu mal markette satılmaz.'; end if;
       continue when v_miktar = 0;
@@ -565,9 +567,7 @@ begin
                 / (4.0 / (1 + 0.5 * oyun.gelisim(k.id, 'restoran', 'asci') + 0.3 * oyun.gelisim(k.id, 'restoran', 'garson'))));
     if v_kova < v_n then raise exception 'Mutfak yetişemiyor, biraz yavaş!'; end if;
     -- günlük canlı servis sınırı: masa başına 12 müşteri
-    v_canli := coalesce((k.gunluk->>'canli_porsiyon')::numeric, 0);
-    if v_canli + v_n > 12 * (3 + oyun.gelisim(k.id, 'restoran', 'masa')) then
-      raise exception 'Bugünkü masa kapasiten doldu, yarın yine servis açabilirsin.'; end if;
+    perform oyun.enerji_harca(o.id, v_n * (oyun.aj('enerji_maliyet', 'restoran') #>> '{}')::numeric, v_simdi);
     for v_tb in select x from jsonb_array_elements(coalesce(p_arg->'tabaklar', '[]')) x loop
       if not coalesce(v_veri->'menu', '[]') ? (v_tb->>'yemek') then raise exception 'Bu yemek menüde yok.'; end if;
       perform oyun.stok_dus(k.id, 'restoran', x.key, (x.value)::numeric)
@@ -617,9 +617,7 @@ begin
     v_kova := least(16 + 4 * oyun.gelisim(k.id, 'eglence', 'gorevli'), coalesce((v_veri->>'kova')::numeric, 16)
               + extract(epoch from (v_simdi - coalesce((v_veri->>'kova_t')::timestamptz, v_simdi))) / (1.5 / (1 + 0.25 * oyun.gelisim(k.id, 'eglence', 'gorevli'))));
     if v_kova < v_n then raise exception 'Mekan yetişemiyor, biraz yavaş!'; end if;
-    v_canli := coalesce((k.gunluk->>'canli_ziyaretci')::numeric, 0);
-    if v_canli + v_n > oyun.eglence_canli_kap(k) then
-      raise exception 'Bugünkü kapasiten doldu, yarın yine açabilirsin.'; end if;
+    if v_n > 0 then perform oyun.enerji_harca(o.id, v_n * (oyun.aj('enerji_maliyet', 'eglence') #>> '{}')::numeric, v_simdi); end if;
     v_tur := coalesce(p_arg->>'urun', 'tost');
     if oyun.aj('bufe', v_tur) is null then raise exception 'Büfede bu yok.'; end if;
     if v_top > 0 then
@@ -746,6 +744,18 @@ begin
     values (k.id, 'proje', v_rol, 'kasaba', v_mal, v_miktar, 0, 'hazir', v_simdi, v_simdi);
     perform oyun.akis_ekle(k.id, v_rol, format('%s şantiyeye %s %s gönderdi, Depo''yu bekliyor.', oyun.rol_ad(v_rol), v_miktar, oyun.mal_ad(v_mal)));
   -- ---------------- MARKET KAMPANYASI
+  when 'reklam' then
+    -- Enerji bitince kısa bir reklam izleyip enerji kazanılır (günde sınırlı)
+    v_n := case when (o.reklam->>'gun')::int = k.gun then (o.reklam->>'n')::int else 0 end;
+    if v_n >= oyun.a('reklam_gunluk') then raise exception 'Bugünkü reklam hakkın bitti, enerji zamanla dolacak.'; end if;
+    if (o.reklam->>'t')::timestamptz > now() - interval '10 seconds' then raise exception 'Reklam daha bitmedi.'; end if;
+    update oyun.oyuncular set enerji = least(oyun.a('enerji_max') + oyun.a('reklam_enerji'), oyun.enerji_simdi(o, v_simdi) + oyun.a('reklam_enerji')),
+      enerji_t = v_simdi, reklam = jsonb_build_object('gun', k.gun, 'n', v_n + 1, 't', now()) where id = o.id;
+  when 'festival' then
+    perform oyun.rolum(o, 'belediye');
+    if oyun.festival_hazir(k) > v_simdi then raise exception 'Yeni festival için biraz beklemek gerek.'; end if;
+    if k.kasa < oyun.festival_ucret(k) then raise exception 'Kasada festival için yeterli para yok.'; end if;
+    perform oyun.festival_yap(k, v_simdi, 'Belediye');
   when 'kampanya' then
     perform oyun.rolum(o, 'market');
     v_mal := p_arg->>'mal';

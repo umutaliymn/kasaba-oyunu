@@ -110,6 +110,7 @@ const ROZETLER: { emoji: string; ad: string; eylem: string[]; esik: number }[] =
   { emoji: "⬆️", ad: "Girişimci", eylem: ["yukselt", "gelistir"], esik: 10 },
   { emoji: "🏗️", ad: "İnşaatçı", eylem: ["proje_bagis", "proje_mal", "proje_sec"], esik: 5 },
   { emoji: "📣", ad: "Kampanyacı", eylem: ["kampanya"], esik: 3 },
+  { emoji: "🎉", ad: "Festivalci", eylem: ["festival"], esik: 3 },
   { emoji: "💬", ad: "Sohbet ustası", eylem: ["mesaj"], esik: 30 },
 ];
 export function rozetler(ist: Record<string, number> = {}) {

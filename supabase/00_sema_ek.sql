@@ -45,3 +45,8 @@ do $$ begin
     delete from oyun.mallar where mal = 'sebze';
   end if;
 end $$;
+
+-- Enerji: kapasiteyle çalışan rollerde canlı oynamanın yakıtı (oyuncu başına)
+alter table oyun.oyuncular add column if not exists enerji numeric not null default 40;
+alter table oyun.oyuncular add column if not exists enerji_t timestamptz not null default now();
+alter table oyun.oyuncular add column if not exists reklam jsonb not null default '{}'::jsonb;

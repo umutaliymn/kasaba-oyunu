@@ -1,3 +1,4 @@
+import { enerjiBirim } from "../enerji";
 // Market 3D işletme oyunu: müşteriler raflardan sepete ürün alır, kasada sıraya girer.
 // Kasaya sen bakarsın (dokun → okut), kasiyer tutarsan diğer kasalar kendi çalışır.
 // Fırında ekmek ve simit pişer. Raflar, kasa bandı, soğutucu, vitrin geliştirilir.
@@ -126,9 +127,8 @@ export async function marketKur(s: Sahne3D, c0: Ctx, uyar: (m: string) => void):
   const birak = (sp: Partial<Record<Mal, number>>) => { for (const [m, n] of Object.entries(sp)) rez(m as Mal, -(n ?? 0)); };
   const gonderici = new Gonderici<Partial<Record<Mal, number>>>(async (sp) => { await c.sessiz("kasa", { sepet: sp }); birak(sp); },
     /yetişemiyor/, (m, sp) => { birak(sp); uyar(m); }, 2500);
-  const gunlukSinir = () => (c.d.ayar.market_canli?.[isl().seviye] ?? 30) + 15 * gv("bant");
   let yolda = 0;
-  const kalanBugun = () => Math.max(0, gunlukSinir() - (c.d.kasaba.gunluk?.canli_musteri ?? 0) - yolda - gonderici.bekleyen);
+  const kalanBugun = () => enerjiBirim(c, "market", yolda + gonderici.bekleyen);
   const fiyat = (m: Mal) => TABAN[m] * c.d.ayar.kar_markup * (isl().veri.fiyat?.[m] ?? 1) * (1 + 0.02 * gv("vitrin"));
   const okumaSn = (m: Musteri) => (0.9 + 0.45 * Object.values(m.sepet).reduce((a, b) => a + (b ?? 0), 0)) / (1 + 0.3 * gv("bant"));
 
@@ -168,7 +168,7 @@ export async function marketKur(s: Sahne3D, c0: Ctx, uyar: (m: string) => void):
   }
 
   async function musteriGelsin() {
-    if (kalanBugun() <= 0) return;
+    if (!s.acik || kalanBugun() <= 0) return;
     const mevcut = (Object.keys(sepetOran) as Mal[]).filter((m) => stok(m) >= 1);
     if (!mevcut.length) return;
     yolda++;
@@ -262,7 +262,7 @@ export async function marketKur(s: Sahne3D, c0: Ctx, uyar: (m: string) => void):
     const hazir = isler.filter((j) => hazirMi(j.bitis));
     firinBalon.set(hazir.length ? `✅ ${hazir.map((j) => `${MAL_EMOJI[j.mal as Mal]}${j.miktar}`).join(" ")}` : isler.length ? `🔥 ${kalanYazi(isler[0].bitis)}` : "➕🍞 Pişir");
     firinBalon.el.classList.toggle("hazir", hazir.length > 0);
-    hudYazi = kalanBugun() <= 0 && !kasalar.some((k) => k.sira.length) ? "Bugünkü kasa vardiyan bitti. Kasiyer ve kasa bandı daha çok müşteri demek." :
+    hudYazi = kalanBugun() <= 0 && !kasalar.some((k) => k.sira.length) ? "Enerjin bitti ⚡ Müşterilerin kendi halinde alışverişe devam ediyor." :
       !(Object.keys(sepetOran) as Mal[]).some((m) => stok(m) >= 1) ? "Raflar boş! Depo'dan mal iste." : "";
   });
 
@@ -283,7 +283,7 @@ export async function marketKur(s: Sahne3D, c0: Ctx, uyar: (m: string) => void):
     dur() { sil(); },
     hud() {
       return {
-        rozetler: [`💰 ${tl(isl().para)}`, `👥 Bugün ${kalanBugun()} müşteri daha`, `🧾 ${musteriSay} müşteri · ${tl(kazanc)}`,
+        rozetler: [`💰 ${tl(isl().para)}`, `⚡ ${kalanBugun()} müşterilik enerji`, `🧾 ${musteriSay} müşteri · ${tl(kazanc)}`,
           ...(bulamayan ? [`😕 ${bulamayan} ürün bulunamadı`] : []), ...(kizgin ? [`😠 ${kizgin}`] : [])],
         mesaj: hudYazi,
       };

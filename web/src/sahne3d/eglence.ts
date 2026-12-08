@@ -1,3 +1,4 @@
+import { enerjiBirim } from "../enerji";
 // Eğlence 3D oyunu: ziyaretçiler gişeden girer, istedikleri oyuncağın/salonun sırasına geçer.
 // Oyuncağa dokun → tur başlar (tam dolu tur %25 bonus). Çıkanlar büfeye uğrar.
 // Lunaparkta oyuncaklar ara sıra bozulur: dokun, tamir et. Görevli tutarsan turları kendileri başlatır.
@@ -129,7 +130,7 @@ export async function eglenceKur(s: Sahne3D, c0: Ctx, uyar: (m: string) => void)
   type Etkinlik = { kisi: number; bufe: number; urun: string; bonus: number };
   const gonderici = new Gonderici<Etkinlik>((e) => c.sessiz("etkinlik", e), /yetişemiyor/, (m) => uyar(m), 2500);
   const kapasite = () => c.d.ayar.eglence_canli ?? Math.floor(c.d.ayar.mekanlar[mekan].kapasite * c.d.ayar.eglence_sv[isl().seviye] * (1 + 0.1 * gv("koltuk")));
-  const kalanBugun = () => Math.max(0, kapasite() - (c.d.kasaba.gunluk?.canli_ziyaretci ?? 0) - yolda - gonderici.ogeler.reduce((t, e) => t + e.kisi, 0));
+  const kalanBugun = () => enerjiBirim(c, "eglence", yolda + gonderici.ogeler.reduce((t, e) => t + e.kisi, 0));
   const bilet = () => c.d.ayar.mekanlar[mekan].bilet * (isl().veri.bilet ?? 1);
   const stok = (m: string) => ((isl().stok as Record<string, number>)[m] ?? 0);
   const bufeUrun = () => {
@@ -193,7 +194,7 @@ export async function eglenceKur(s: Sahne3D, c0: Ctx, uyar: (m: string) => void)
   }
 
   async function gelsin() {
-    if (kalanBugun() <= 0) return;
+    if (!s.acik || kalanBugun() <= 0) return;
     const cz = rastgele(cazibeler);
     if (cz.sira.length >= cz.kap * 1.5) return;
     yolda++;
@@ -250,7 +251,7 @@ export async function eglenceKur(s: Sahne3D, c0: Ctx, uyar: (m: string) => void)
     bufeBalon.set(u ? `${u.k === "patlamis" ? "🍿" : u.k === "ayran" ? "🥛" : "🥪"} ${u.adet}` : "🥪 boş!");
     bufeBalon.el.classList.toggle("uyari", !u);
     const durum = isl().veri.durum ?? 100;
-    hud = kalanBugun() <= 0 && !cazibeler.some((x) => x.sira.length || x.binen.length) ? "Bugünkü kapasite doldu. Kapasite geliştirmesi daha çok misafir demek." :
+    hud = kalanBugun() <= 0 && !cazibeler.some((x) => x.sira.length || x.binen.length) ? "Enerjin bitti ⚡ Mekan kendi halinde misafir almaya devam ediyor." :
       durum < 40 ? `Mekan yıprandı (%${Math.round(durum)}). Aşağıdan tamir ettir.` : !u ? "Büfe boş: ekmek, peynir, mısır, yoğurt iste." : "";
   });
 
@@ -270,7 +271,7 @@ export async function eglenceKur(s: Sahne3D, c0: Ctx, uyar: (m: string) => void)
     dur() { sil(); },
     hud() {
       return {
-        rozetler: [`💰 ${tl(isl().para)}`, `🎟️ Bugün ${kalanBugun()} misafir daha`, `😄 ${misafir} misafir · ${tl(kazanc)}`, `🔧 %${Math.round(isl().veri.durum ?? 100)}`,
+        rozetler: [`💰 ${tl(isl().para)}`, `⚡ ${kalanBugun()} misafirlik enerji`, `😄 ${misafir} misafir · ${tl(kazanc)}`, `🔧 %${Math.round(isl().veri.durum ?? 100)}`,
           ...(bonusTur ? [`🎉 ${bonusTur} dolu tur`] : []), ...(kizgin ? [`😠 ${kizgin}`] : [])],
         mesaj: hud,
       };

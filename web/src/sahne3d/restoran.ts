@@ -1,3 +1,4 @@
+import { enerjiBirim } from "../enerji";
 // Restoran 3D işletme oyunu: müşteriler kapıdan girer, masaya oturur, sipariş verir.
 // Sipariş ilgili istasyonda pişer (aşçın varsa kendisi yakar), tabağı sen ya da garsonun götürür,
 // müşteri yer, öder, bahşiş bırakır. İstasyonlar, masalar, aşçı, garson ve dekor geliştirilir.
@@ -175,10 +176,9 @@ export async function restoranKur(s: Sahne3D, c0: Ctx, uyar: (m: string) => void
   const stok = (m: string) => (isl().stok as Record<string, number>)[m] ?? 0;
   const ayrilan = (m: string) => rezerve.reduce((t, y) => t + (yemekler()[y]?.malzeme[m] ?? 0), 0);
   const yapilabilir = (y: string) => Object.entries(yemekler()[y].malzeme).every(([m, n]) => stok(m) - ayrilan(m) >= n - 1e-4);
-  const gunlukSinir = () => 12 * (3 + gv("masa"));
   const yoldaki = () => masalar.filter((m) => m.dolu && m.dolu.durum !== "gidiyor").length + yollanacak.length
     + gonderici.ogeler.reduce((t, g) => t + (g.tabaklar?.length ?? 0), 0);
-  const kalanBugun = () => Math.max(0, gunlukSinir() - (c.d.kasaba.gunluk?.canli_porsiyon ?? 0) - yoldaki());
+  const kalanBugun = () => enerjiBirim(c, "restoran", yoldaki());
   const carpan = (y: string) => 1 + 0.1 * gv("ist_" + y);
   const pismeSn = (y: string) => PISME_SN[y] / (1 + 0.08 * gv("ist_" + y)) / (1 + 0.15 * gv("asci"));
 
@@ -282,7 +282,7 @@ export async function restoranKur(s: Sahne3D, c0: Ctx, uyar: (m: string) => void
   let sonrakiMusteri = 1.5;
   async function musteriGelsin() {
     const acik = masalar.filter((m, n) => n < 3 + gv("masa") && !m.dolu);
-    if (!acik.length || kalanBugun() <= 0) return;
+    if (!s.acik || !acik.length || kalanBugun() <= 0) return;
     const secenek = menu().filter((y) => yemekler()[y] && yapilabilir(y));
     if (!secenek.length) return;
     const masa = rastgele(acik);
@@ -386,7 +386,7 @@ export async function restoranKur(s: Sahne3D, c0: Ctx, uyar: (m: string) => void
     });
     const kalan = kalanBugun();
     hudYazi = !menu().length ? "Menün boş: bir istasyonun etiketine dokunup menüye ekle." :
-      kalan <= 0 ? "Bugünkü masa kapasiten doldu. Masa ekle ya da yarın gel." :
+      kalan <= 0 ? "Enerjin bitti ⚡ Restoran kendi halinde müşteri almaya devam ediyor." :
       !menu().some((y) => yapilabilir(y)) && !masalar.some((m) => m.dolu) ? "Malzeme bitti! Depo ya da Çiftlik'ten malzeme iste." : "";
   });
 
@@ -414,7 +414,7 @@ export async function restoranKur(s: Sahne3D, c0: Ctx, uyar: (m: string) => void
     hud() {
       const ort = servisSay ? Math.round((bahsisTop / servisSay) * 100) : 0;
       return {
-        rozetler: [`💰 ${tl(isl().para)}`, `👥 Bugün ${kalanBugun()} müşteri daha`, `🍽️ ${servisSay} servis · ${tl(kazanc)}`, ...(ort ? [`💛 bahşiş %${ort}`] : []),
+        rozetler: [`💰 ${tl(isl().para)}`, `⚡ ${kalanBugun()} tabaklık enerji`, `🍽️ ${servisSay} servis · ${tl(kazanc)}`, ...(ort ? [`💛 bahşiş %${ort}`] : []),
           ...(kizgin ? [`😠 ${kizgin}`] : []), ...(yanikSay ? [`🗑️ ${yanikSay}`] : [])],
         mesaj: hudYazi,
       };

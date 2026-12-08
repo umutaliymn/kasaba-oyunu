@@ -395,3 +395,21 @@ label > input, label > select, label > .adet { margin-top: 4px; }
 .uyari-kutu { background: #f9eeda; border-radius: 10px; padding: 8px 10px; margin: 6px 0; }
 .kamyon-yuk { display: flex; flex-direction: column; gap: 4px; margin-top: 6px; }
 .kamyon-yuk .satir { gap: 8px; }
+.s3-vardiya { position: absolute; inset: 0; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 8px; padding: 24px; text-align: center; background: rgba(20, 30, 25, 0.45); backdrop-filter: blur(2px); color: #fff; z-index: 5; }
+.s3-vardiya small { max-width: 280px; line-height: 1.35; }
+.s3-vardiya .ana { font-size: 1.1rem; padding: 12px 22px; }
+.s3-reklam { display: flex; flex-direction: column; align-items: center; gap: 6px; background: #222; border-radius: 14px; padding: 22px 28px; }
+.s3-reklam .buyuk { font-size: 2.2rem; }
+.enerji-cubuk { position: relative; width: 200px; height: 18px; background: rgba(255,255,255,0.25); border-radius: 9px; overflow: hidden; }
+.enerji-cubuk > i { position: absolute; left: 0; top: 0; bottom: 0; background: linear-gradient(90deg, #f6c445, #f39c12); }
+.enerji-cubuk > span { position: relative; font-size: 0.8rem; font-weight: 700; color: #fff; text-shadow: 0 1px 2px #0008; }
+.s3-kapat { position: absolute; right: 8px; top: 8px; z-index: 4; }
+.para-gosterge { position: relative; display: inline-block; }
+.para-ucan { position: absolute; right: 0; top: 100%; font-weight: 800; color: #ffd84d; text-shadow: 0 1px 3px #0009; white-space: nowrap; pointer-events: none; animation: para-ucan 1.6s ease-out forwards; z-index: 50; }
+.para-ucan .altin { position: absolute; font-style: normal; font-size: 0.9rem; animation: altin 1s ease-out forwards; }
+.para-ucan .a1 { left: -14px; top: 4px; }
+.para-ucan .a2 { left: 30%; top: 12px; animation-delay: 0.1s; }
+.para-ucan .a3 { right: -10px; top: 6px; animation-delay: 0.2s; }
+@keyframes para-ucan { 0% { transform: translateY(18px) scale(0.6); opacity: 0; } 15% { transform: translateY(6px) scale(1.15); opacity: 1; } 70% { opacity: 1; } 100% { transform: translateY(-6px) scale(1); opacity: 0; } }
+@keyframes altin { 0% { transform: translate(0, 10px) rotate(0); opacity: 0; } 30% { opacity: 1; } 100% { transform: translate(0, -26px) rotate(200deg); opacity: 0; } }
+.s3-kap::after, .sahne::after { content: ""; position: absolute; inset: 0; pointer-events: none; border-radius: inherit; box-shadow: inset 0 0 36px rgba(20, 40, 20, 0.18); z-index: 1; }

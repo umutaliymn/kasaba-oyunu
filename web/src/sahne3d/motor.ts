@@ -1,6 +1,7 @@
 // Rol oyunlarının ortak 3D motoru: hazır CC0 modeller (Kenney, KayKit, Styloo), izometrik kamera,
 // yürüyen/oturan karakterler, dokunma ve modellerin üstünde HTML balonlar.
 import * as THREE from "three";
+import { RoomEnvironment } from "three/examples/jsm/environments/RoomEnvironment.js";
 import { GLTFLoader, type GLTF } from "three/examples/jsm/loaders/GLTFLoader.js";
 import { clone as iskeletKlonla } from "three/examples/jsm/utils/SkeletonUtils.js";
 
@@ -67,11 +68,29 @@ type Guncelle = (dt: number, t: number) => void;
 
 export interface SahneAyar { merkez?: [number, number]; boy?: number; aci?: number; egim?: number; zemin?: number; gok?: number; }
 
+
+/** Ortak görsel kalite: yumuşak gölge, film benzeri ton, hafif ortam yansıması (modeller daha hacimli görünür) */
+export function gorselKalite(renderer: THREE.WebGLRenderer, scene: THREE.Scene, ortam = 0.35) {
+  renderer.shadowMap.enabled = true;
+  renderer.shadowMap.type = THREE.PCFSoftShadowMap;
+  renderer.outputColorSpace = THREE.SRGBColorSpace;
+  renderer.toneMapping = THREE.ACESFilmicToneMapping;
+  renderer.toneMappingExposure = 1.08;
+  try {
+    const pm = new THREE.PMREMGenerator(renderer);
+    scene.environment = pm.fromScene(new RoomEnvironment(), 0.04).texture;
+    scene.environmentIntensity = ortam;
+    pm.dispose();
+  } catch { /* eski cihaz: ortam yansıması olmadan devam */ }
+}
+
 export class Sahne3D {
   renderer: THREE.WebGLRenderer;
   scene = new THREE.Scene();
   camera: THREE.OrthographicCamera;
   katman: HTMLDivElement;
+  /** Vardiya açık mı: kapalıyken yeni müşteri gelmez (kapasiteli roller) */
+  acik = true;
   private guncelleyiciler = new Set<Guncelle>();
   private tiklar: { obj: THREE.Object3D; fn: () => void }[] = [];
   private balonlar = new Set<Balon>();
@@ -87,11 +106,7 @@ export class Sahne3D {
     this.katman = katman;
     this.renderer = new THREE.WebGLRenderer({ canvas, antialias: true, alpha: false });
     this.renderer.setPixelRatio(Math.min(window.devicePixelRatio, 2));
-    this.renderer.shadowMap.enabled = true;
-    this.renderer.shadowMap.type = THREE.PCFShadowMap;
-    this.renderer.outputColorSpace = THREE.SRGBColorSpace;
-    this.renderer.toneMapping = THREE.ACESFilmicToneMapping;
-    this.renderer.toneMappingExposure = 1.05;
+    gorselKalite(this.renderer, this.scene);
     this.scene.background = new THREE.Color(ayar.gok ?? 0xbfe3f2);
     this.boy = ayar.boy ?? 12;
     this.camera = new THREE.OrthographicCamera(-1, 1, 1, -1, 0.1, 200);
@@ -100,7 +115,7 @@ export class Sahne3D {
     this.merkez = new THREE.Vector3(ayar.merkez?.[0] ?? 0, 0, ayar.merkez?.[1] ?? 0);
     this.kameraKoy();
 
-    this.scene.add(new THREE.HemisphereLight(0xfff6e6, 0x8aa070, 1.6));
+    this.scene.add(new THREE.HemisphereLight(0xfff6e6, 0x8aa070, 1.25));
     const gunes = new THREE.DirectionalLight(0xffffff, 2.2);
     gunes.position.set(8, 16, 6);
     gunes.castShadow = true;
@@ -108,6 +123,8 @@ export class Sahne3D {
     const sk = gunes.shadow.camera as THREE.OrthographicCamera;
     sk.left = -20; sk.right = 20; sk.top = 20; sk.bottom = -20; sk.near = 1; sk.far = 60;
     gunes.shadow.bias = -0.0008;
+    gunes.shadow.normalBias = 0.02;
+    gunes.shadow.radius = 3;
     gunes.target.position.copy(this.merkez);
     this.scene.add(gunes, gunes.target);
 
@@ -219,11 +236,20 @@ export class Balon {
     if (tik) { this.el.addEventListener("pointerup", (e) => { e.stopPropagation(); tik(); }); this.el.classList.add("tiklanir"); }
     s.katman.appendChild(this.el);
   }
-  set(html: string) { if (this.el.innerHTML !== html) this.el.innerHTML = html; }
+  private olcu: [number, number] | null = null;
+  set(html: string) { if (this.el.innerHTML !== html) { this.el.innerHTML = html; this.olcu = null; } }
   yerlestir() {
     this.hedef.getWorldPosition(this.v);
     this.v.y += this.yukseklik;
     const p = this.s.ekranda(this.v);
+    // balon (ve üstündeki buton) ekranın dışına taşmasın: kenarlara yasla
+    const W = this.s.katman.clientWidth, H = this.s.katman.clientHeight;
+    if (!this.olcu || !this.olcu[0]) this.olcu = [this.el.offsetWidth, this.el.offsetHeight];
+    const [w, h] = this.olcu;
+    if (W && H && w) {
+      p.x = Math.min(Math.max(p.x, w / 2 + 4), W - w / 2 - 4);
+      p.y = this.alta ? Math.min(Math.max(p.y, 4), H - h - 4) : Math.min(Math.max(p.y, h + 4), H - 4);
+    }
     this.el.style.transform = `translate(${p.x}px, ${p.y}px) translate(-50%, ${this.alta ? "0" : "-100%"})`;
     this.el.style.display = this.hedef.visible && this.hedef.parent ? "" : "none";
   }

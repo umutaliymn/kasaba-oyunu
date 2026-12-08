@@ -152,7 +152,10 @@ export function App() {
           <span title="Nüfus">👥 {d.kasaba.nufus}</span>
           <span title="Mutluluk">{yuz(d.kasaba.mutluluk)} {Math.round(d.kasaba.mutluluk)}</span>
           <span title="Kasaba puanı">⭐ {d.kasaba.puan.toLocaleString("tr-TR")}</span>
-          {roller.filter((r) => r !== "belediye").slice(0, 1).map((r) => <span key={r} title="İşletme paran">💰 {tl(d.isletmeler[r].para)}</span>)}
+          {(() => {
+            const r = (roller.includes(sekme as Rol) && sekme !== "belediye" ? sekme : roller.find((x) => x !== "belediye")) as Rol | undefined;
+            return r ? <ParaGostergesi key={r} deger={d.isletmeler[r].para} /> : null;
+          })()}
           <span title={HAVA[d.kasaba.hava]?.ad}>{HAVA[d.kasaba.hava]?.emoji}</span>
           <SesDugmesi />
         </div>
@@ -205,4 +208,44 @@ function bekleyenIs(d: Durum): Record<string, boolean> {
 function SesDugmesi() {
   const [acik, setAcik] = useState(sesAyar.efekt);
   return <button class="ses-dugme" title="Ses efektleri" onClick={() => { sesAyar.efekt = !acik; setAcik(!acik); if (!acik) cal("tik"); }}>{acik ? "🔊" : "🔇"}</button>;
+}
+
+/** Üst çubuktaki para: para gelince sayı tırmanır, "+X ₺" ve altınlar uçar */
+function ParaGostergesi({ deger }: { deger: number }) {
+  const [gosterilen, setGosterilen] = useState(deger);
+  const [ucanlar, setUcanlar] = useState<{ id: number; miktar: number }[]>([]);
+  const onceki = useRef(deger);
+  const sayac = useRef(0);
+  useEffect(() => {
+    const fark = deger - onceki.current;
+    const bas = onceki.current;
+    onceki.current = deger;
+    if (Math.abs(fark) < 1) { setGosterilen(deger); return; }
+    if (fark > 0) {
+      const id = ++sayac.current;
+      setUcanlar((u) => [...u.slice(-3), { id, miktar: fark }]);
+      setTimeout(() => setUcanlar((u) => u.filter((x) => x.id !== id)), 1600);
+    }
+    // sayı 0,6 saniyede yeni değere tırmanır
+    const t0 = performance.now();
+    let raf = 0;
+    const adim = (t: number) => {
+      const k = Math.min(1, (t - t0) / 600);
+      setGosterilen(bas + fark * (1 - Math.pow(1 - k, 3)));
+      if (k < 1) raf = requestAnimationFrame(adim);
+    };
+    raf = requestAnimationFrame(adim);
+    return () => cancelAnimationFrame(raf);
+  }, [deger]);
+  return (
+    <span class="para-gosterge" title="İşletme paran">
+      💰 {tl(gosterilen)}
+      {ucanlar.map((u) => (
+        <span key={u.id} class="para-ucan">
+          +{tl(u.miktar)}
+          <i class="altin a1">🪙</i><i class="altin a2">🪙</i><i class="altin a3">🪙</i>
+        </span>
+      ))}
+    </span>
+  );
 }

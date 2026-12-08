@@ -164,6 +164,7 @@ async function eglence(o, d) {
 async function belediye(o, d) {
   const k = d.kasaba;
   if (!k.proje?.tur) { const t = Object.keys(k.projeler).find((x) => !k.proje?.biten?.[x]); if (t) await e(o.j, "proje_sec", { tur: t }); }
+  if (k.festival && k.kasa > 3 * k.festival.ucret && !(new Date(k.festival.hazir) > new Date(d.simdi))) await e(o.j, "festival", {});
   for (let i = 0; i < 6; i++) { if (!(await e(o.j, "sikayet", {}))) break; ileri(6); }
   if (k.nufus > k.konut_kap * 0.85) await e(o.j, "konut", {});
   if (k.nufus > k.hizmet_kap * 0.9) await e(o.j, "hizmet", { bina: rnd(["okul", "saglik", "park"]) });
@@ -198,7 +199,7 @@ while (simdi < bitis) {
     const d = await durum(ali);
     const k = d.kasaba;
     gunluk.push({ gun, nufus: k.nufus, mutluluk: Math.round(k.mutluluk), gida: k.gosterge.ihtiyac, eg: k.gosterge.eglence, hz: k.gosterge.hizmet,
-      kasa: k.kasa, proje: (k.proje?.tur || "-") + ":" + (k.proje?.asama ?? "") + " biten:" + (k.proje?.toplam ?? 0), olay: k.olay?.ad ? k.olay.ad + ":" + (k.olay.sonuc || "sürüyor") : "", hava: k.hava,
+      kasa: k.kasa, fest: k.dun?.festival ?? 0, proje: (k.proje?.tur || "-") + ":" + (k.proje?.asama ?? "") + " biten:" + (k.proje?.toplam ?? 0), olay: k.olay?.ad ? k.olay.ad + ":" + (k.olay.sonuc || "sürüyor") : "", hava: k.hava,
       hafta: (k.hafta?.no || 0) + (k.hafta?.tamam ? "✓" : ""), roller: Object.entries(d.isletmeler).map(([r, v]) => `${r.slice(0, 4)}:${v.seviye}:${v.para}`).join(" "),
       maas: Object.entries(k.gunluk || {}).filter(([x]) => x.startsWith("maas_")).map(([x, v]) => x.slice(5, 9) + ":" + Math.round(v)).join(" "),
       ms_max: Math.max(...sureler.splice(0)) });

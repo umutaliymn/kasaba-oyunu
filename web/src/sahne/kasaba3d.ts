@@ -6,7 +6,7 @@ import type { Durum, Rol, Siparis } from "../api";
 export type SeferBilgi = { depo: boolean; teslim: number; donus: number; siparisler: Siparis[] };
 import { simdi } from "../ui";
 import * as M from "./modeller";
-import { model, V } from "../sahne3d/motor";
+import { gorselKalite, model, V } from "../sahne3d/motor";
 import { clone as iskeletKlonla } from "three/examples/jsm/utils/SkeletonUtils.js";
 
 // Hazır CC0 modeller (Kenney City Kit, KayKit City Builder, Cozy Farm, Car Kit, Nature Kit)
@@ -68,20 +68,58 @@ function guzergah(a: { kapi: Nokta; kavsak: Nokta }, b: { kapi: Nokta; kavsak: N
   return yol.filter((n, i) => i === 0 || n[0] !== yol[i - 1][0] || n[1] !== yol[i - 1][1]);
 }
 
+/** Yolun orta çizgisinden sağ şeride kaydırılmış rota. Geri dönüşlerde (çıkmaz uç, kapı önü) şerit değiştirmek için
+ *  yarım daire çizerek döner; böylece araç diğer şeride ışınlanmaz. `durak[j]` = j. köşeye kadar alınan yol. */
+function seritYolu(yol: Nokta[], o = 0.5): { pts: Nokta[]; kum: number[]; durak: number[] } {
+  const P = yol.filter((n, i) => i === 0 || n[0] !== yol[i - 1][0] || n[1] !== yol[i - 1][1]);
+  const pts: Nokta[] = [];
+  const durakIdx: number[] = [0];
+  if (P.length < 2) return { pts: [P[0], P[0]], kum: [0, 0], durak: [0, 0] };
+  const yon = (a: Nokta, b: Nokta): Nokta => { const L = Math.hypot(b[0] - a[0], b[1] - a[1]) || 1; return [(b[0] - a[0]) / L, (b[1] - a[1]) / L]; };
+  const sag = (d: Nokta): Nokta => [-d[1], d[0]];
+  let d0 = yon(P[0], P[1]);
+  pts.push([P[0][0] + sag(d0)[0] * o, P[0][1] + sag(d0)[1] * o]);
+  for (let j = 1; j < P.length - 1; j++) {
+    const d1 = yon(P[j - 1], P[j]), d2 = yon(P[j], P[j + 1]);
+    const n1 = sag(d1), n2 = sag(d2);
+    const dot = d1[0] * d2[0] + d1[1] * d2[1];
+    if (dot < -0.9) {
+      // U dönüşü: ucun etrafında yarım daire
+      for (let k = 0; k <= 8; k++) {
+        const t = (k / 8) * Math.PI;
+        pts.push([P[j][0] + (n1[0] * Math.cos(t) + d1[0] * Math.sin(t)) * o, P[j][1] + (n1[1] * Math.cos(t) + d1[1] * Math.sin(t)) * o]);
+        if (k === 4) durakIdx.push(pts.length - 1);
+      }
+    } else if (dot > 0.99) {
+      pts.push([P[j][0] + n1[0] * o, P[j][1] + n1[1] * o]); durakIdx.push(pts.length - 1);
+    } else {
+      pts.push([P[j][0] + (n1[0] + n2[0]) * o, P[j][1] + (n1[1] + n2[1]) * o]); durakIdx.push(pts.length - 1);
+    }
+    d0 = d2;
+  }
+  const son = P[P.length - 1];
+  pts.push([son[0] + sag(d0)[0] * o, son[1] + sag(d0)[1] * o]); durakIdx.push(pts.length - 1);
+  const kum = [0];
+  for (let i = 1; i < pts.length; i++) kum.push(kum[i - 1] + Math.hypot(pts[i][0] - pts[i - 1][0], pts[i][1] - pts[i - 1][1]));
+  return { pts, kum, durak: durakIdx.map((x) => kum[x]) };
+}
+
+/** Şerit rotasında `m` uzunluk ilerideki konum ve yön */
+function seritKonum(r: { pts: Nokta[]; kum: number[] }, m: number): { x: number; z: number; aci: number } {
+  const L = r.kum[r.kum.length - 1];
+  m = Math.max(0, Math.min(L, m));
+  let i = 1;
+  while (i < r.kum.length - 1 && r.kum[i] < m) i++;
+  const [ax, az] = r.pts[i - 1], [bx, bz] = r.pts[i];
+  const seg = r.kum[i] - r.kum[i - 1] || 1;
+  const f = Math.min(1, Math.max(0, (m - r.kum[i - 1]) / seg));
+  return { x: ax + (bx - ax) * f, z: az + (bz - az) * f, aci: -Math.atan2(bz - az, bx - ax) };
+}
+
 /** Sağ şeritte giden, uzunluğa göre eşit hızlı konum */
 function yoldaKonum(yol: Nokta[], oran: number): { x: number; z: number; aci: number } {
-  const boy = yol.slice(1).map((n, i) => Math.hypot(n[0] - yol[i][0], n[1] - yol[i][1]));
-  let kalan = Math.max(0, Math.min(1, oran)) * boy.reduce((a, b) => a + b, 0);
-  for (let i = 0; i < boy.length; i++) {
-    if (kalan <= boy[i] || i === boy.length - 1) {
-      const [ax, az] = yol[i], [bx, bz] = yol[i + 1];
-      const f = boy[i] ? Math.min(1, kalan / boy[i]) : 1;
-      const dx = (bx - ax) / (boy[i] || 1), dz = (bz - az) / (boy[i] || 1);
-      return { x: ax + (bx - ax) * f - dz * 0.5, z: az + (bz - az) * f + dx * 0.5, aci: -Math.atan2(bz - az, bx - ax) };
-    }
-    kalan -= boy[i];
-  }
-  return { x: yol[0][0], z: yol[0][1], aci: 0 };
+  const r = seritYolu(yol);
+  return seritKonum(r, Math.max(0, Math.min(1, oran)) * r.kum[r.kum.length - 1]);
 }
 
 const TARLA_YER: [number, number][] = [
@@ -144,17 +182,17 @@ export class KasabaSahne {
     if (import.meta.env.DEV) (window as any).__ks = this;
     this.renderer = new THREE.WebGLRenderer({ canvas, antialias: true });
     this.renderer.setPixelRatio(Math.min(window.devicePixelRatio, 2));
-    this.renderer.shadowMap.enabled = true;
-    this.renderer.shadowMap.type = THREE.PCFShadowMap;
+    gorselKalite(this.renderer, this.scene, 0.3);
     this.camera = new THREE.OrthographicCamera(-10, 10, 10, -10, 0.1, 200);
     this.scene.background = new THREE.Color(0xbfe3f2);
 
-    const hemi = this.hemi = new THREE.HemisphereLight(0xffffff, 0x8cc66d, 1.6);
+    const hemi = this.hemi = new THREE.HemisphereLight(0xffffff, 0x8cc66d, 1.3);
     this.scene.add(hemi);
     const gunes = this.gunes = new THREE.DirectionalLight(0xfff2d6, 2.2);
     gunes.position.set(15, 25, 10);
     gunes.castShadow = true;
-    gunes.shadow.mapSize.set(1024, 1024);
+    gunes.shadow.mapSize.set(2048, 2048);
+    gunes.shadow.bias = -0.0006; gunes.shadow.normalBias = 0.03; gunes.shadow.radius = 3;
     const sc = gunes.shadow.camera; sc.left = -25; sc.right = 25; sc.top = 25; sc.bottom = -25; sc.far = 80;
     this.scene.add(gunes);
 
@@ -180,6 +218,11 @@ export class KasabaSahne {
       y.position.set(x, 0.03, z); y.receiveShadow = true; this.scene.add(y);
     }
     this.kapiKur();
+    // çıkmaz uçlarda dönüş cepleri (araçlar burada yarım daire çizip döner)
+    for (const [x, z] of [[0, 13.6], [0, -12.6], [14.6, 0]] as Nokta[]) {
+      const c = new THREE.Mesh(new THREE.CylinderGeometry(1.9, 1.9, 0.06, 24), M.mat(M.R.yol));
+      c.position.set(x, 0.031, z); c.receiveShadow = true; this.scene.add(c);
+    }
     // işletmelere giden yan yollar
     for (const { kapi, kavsak } of [...Object.values(YAN_YOL), SANTIYE]) {
       const w = Math.abs(kapi[0] - kavsak[0]) || 1.4, dd = Math.abs(kapi[1] - kavsak[1]) || 1.4;
@@ -442,6 +485,10 @@ export class KasabaSahne {
       for (let n = 1; n < duraklar.length; n++) gidis.push(...guzergah(duraklar[n - 1], duraklar[n]).slice(1));
       const son = duraklar[duraklar.length - 1];
       const donus = guzergah(son, sf.depo ? YAN_YOL.depo : KENAR);
+      // gidiş + dönüş tek şerit rotası: kapı önlerinde ve uçlarda yarım daireyle döner
+      const tam = seritYolu([...gidis, ...donus.slice(1)]);
+      const gidisBoy = tam.durak[gidis.length - 1] ?? tam.kum[tam.kum.length - 1] / 2;
+      const tamBoy = tam.kum[tam.kum.length - 1];
       const toplam = sf.depo ? kamyonSure : Math.max(kamyonSure, sf.teslim - sf.hazir);
       if (sf.depo) disaridaDepo++;
       this.dinamik.add(k);
@@ -453,16 +500,19 @@ export class KasabaSahne {
         obj: k,
         guncelle: () => {
           const t = simdi();
-          const p = t < sf.teslim ? yoldaKonum(gidis, 1 - (sf.teslim - t) / toplam - i * 0.004) : yoldaKonum(donus, (t - sf.teslim) / donusSure);
+          const p = t < sf.teslim
+            ? seritKonum(tam, Math.max(0, Math.min(1, 1 - (sf.teslim - t) / toplam - i * 0.004)) * gidisBoy)
+            : seritKonum(tam, gidisBoy + Math.min(1, (t - sf.teslim) / donusSure) * (tamBoy - gidisBoy));
           k.visible = t < sf.teslim + donusSure;
           k.position.set(p.x, 0, p.z);
           k.rotation.y = p.aci;
         },
       });
     });
-    const bosKamyon = Math.max(0, I.depo.seviye - disaridaDepo);
-    for (let i = 0; i < Math.min(bosKamyon, 5); i++) {
-      const k = this.arac("kamyon"); k.position.set(-2.4 - i * 1.3, 0, 4.0); k.rotation.y = Math.PI / 2; this.dinamik.add(k);
+    // rampadaki boş kamyonlar: Depo seviyesi + filo geliştirmesi kadar kamyon var
+    const bosKamyon = Math.max(0, (d.ayar.kamyon_sayi ?? I.depo.seviye) - disaridaDepo);
+    for (let i = 0; i < Math.min(bosKamyon, 8); i++) {
+      const k = this.arac("kamyon"); k.position.set(-2.6 - (i % 4) * 1.3, 0, i < 4 ? 4.0 : 3.1); k.rotation.y = Math.PI / 2; this.dinamik.add(k);
       this.tiklanabilir.push({ obj: k, rol: "depo", sefer: { depo: true, teslim: 0, donus: 0, siparisler: [] } });
     }
 
@@ -548,7 +598,8 @@ export class KasabaSahne {
     const arabalar = Math.min(4, Math.floor(d.kasaba.nufus / 50));
     for (let i = 0; i < arabalar; i++) {
       const a = this.arac(["araba1", "araba2", "araba3"][i % 3]);
-      const yol: Nokta[] = i % 2 ? [[-16, 0], [0, 0], [0, 13.5], [0, 0], [-16, 0]] : [[0, -12.5], [0, 0], [14, 0], [0, 0], [0, -12.5]];
+      // kapalı döngü: başladığı yere aynı yönde döner, uçlarda dönüş cebinde yarım daire çizer
+      const yol: Nokta[] = i % 2 ? [[-8, 0], [0, 0], [0, 13.6], [0, 0], [-16.5, 0], [-8, 0]] : [[0, -6], [0, 0], [14.6, 0], [0, 0], [0, -12.6], [0, -6]];
       const sure = 50000 + i * 9000, faz = i * 7000;
       this.dinamik.add(a);
       this.hareketliler.push({ obj: a, guncelle: (t) => { const q = yoldaKonum(yol, ((t + faz) % sure) / sure); a.position.set(q.x, 0, q.z); a.rotation.y = q.aci; } });
@@ -588,9 +639,9 @@ export class KasabaSahne {
     this.ortamImza = imza;
     const m = d.kasaba.mutluluk / 100;
     const gok = this.scene.background as THREE.Color;
-    if (evre === "gece") { gok.setHex(0x1d2747); this.hemi.intensity = 0.55; this.hemi.color.setHex(0x9fb2e8); this.gunes.intensity = 0.35; this.gunes.color.setHex(0xa8b8ff); }
-    else if (evre === "aksam") { gok.setHex(0xf0b383); this.hemi.intensity = 1.2; this.hemi.color.setHex(0xffe2c4); this.gunes.intensity = 1.5; this.gunes.color.setHex(0xffb37a); }
-    else { gok.setRGB(0.55 + 0.2 * m, 0.7 + 0.19 * m, 0.8 + 0.15 * m); this.hemi.intensity = 1.6; this.hemi.color.setHex(0xffffff); this.gunes.intensity = 2.2; this.gunes.color.setHex(0xfff2d6); }
+    if (evre === "gece") { gok.setHex(0x1d2747); this.hemi.intensity = 0.55; this.scene.environmentIntensity = 0.08; this.hemi.color.setHex(0x9fb2e8); this.gunes.intensity = 0.35; this.gunes.color.setHex(0xa8b8ff); }
+    else if (evre === "aksam") { gok.setHex(0xf0b383); this.hemi.intensity = 1.0; this.scene.environmentIntensity = 0.22; this.hemi.color.setHex(0xffe2c4); this.gunes.intensity = 1.5; this.gunes.color.setHex(0xffb37a); }
+    else { gok.setRGB(0.55 + 0.2 * m, 0.7 + 0.19 * m, 0.8 + 0.15 * m); this.hemi.intensity = 1.3; this.scene.environmentIntensity = 0.3; this.hemi.color.setHex(0xffffff); this.gunes.intensity = 2.2; this.gunes.color.setHex(0xfff2d6); }
     if (kriz) { gok.lerp(new THREE.Color(0x7d8589), 0.6); this.gunes.intensity *= 0.6; }
     else if (hava === "yagmur" || hava === "bulut") { gok.lerp(new THREE.Color(0x9aa6ad), hava === "yagmur" ? 0.45 : 0.25); this.gunes.intensity *= 0.8; }
     else if (hava === "kar") { gok.lerp(new THREE.Color(0xdfe7ee), 0.5); }

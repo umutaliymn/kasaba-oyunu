@@ -17,7 +17,7 @@ export function Restoran({ c }: { c: Ctx }) {
 
   return (
     <div class="sayfa">
-      <OyunEkrani c={c} kur={restoranKur} ayar={{ boy: 10.6, merkez: [0, 1.5], aci: 0, egim: 0.98, gok: 0x9fc98a }} />
+      <OyunEkrani c={c} vardiya="restoran" kur={restoranKur} ayar={{ boy: 10.6, merkez: [0, 1.5], aci: 0, egim: 0.98, gok: 0x9fc98a }} />
       <p class="soluk kucuk-yazi oyun-ipucu">Oturan müşteriye dokun → sipariş. Pişen istasyona dokun → tabağı götür. İstasyon etiketine dokun → yükselt. Aşçı ve garson tutunca kendileri yapar.</p>
       <Kutu baslik="🍽️ Restoran" sag={<b>{tl(i.para)}</b>}>
         <Stok stok={i.stok} bos="Mutfak boş! Depo ya da Çiftlik'ten malzeme iste." />

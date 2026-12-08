@@ -94,12 +94,28 @@ export async function ciftlikKur(s: Sahne3D, c0: Ctx, uyar: (m: string) => void)
   ciftci.obj.position.set(1.95, 0, 0); ciftci.hiz = 3.6;
   s.balon(ciftci.obj, "Sen", 1.15, "s3-etiket");
   const isKuyrugu: { x: number; z: number; fn: () => void }[] = [];
+  // Yürüme rotası: tarlaların arasındaki ince yollardan en kısa yoldan gider; sağdaki ahır/atölyelere ana yoldan geçer
+  const ARA_Z = [-6.5, -4.3, -2.1, 0.1, 2.3, 4.5, 6.7];
+  const YOL_X = 1.95;
+  function rota(p: { x: number; z: number }, t: { x: number; z: number }): [number, number][] {
+    const sagP = p.x > 1.5, sagT = t.x > 1.5;
+    const ara = (x1: number, z1: number, x2: number, z2: number) =>
+      ARA_Z.reduce((en, z) => Math.abs(z1 - z) + Math.abs(z - z2) < Math.abs(z1 - en) + Math.abs(en - z2) ? z : en, ARA_Z[0]);
+    if (sagP && sagT) return [[YOL_X, p.z], [YOL_X, t.z], [t.x, t.z]];
+    if (!sagP && !sagT) {
+      if (Math.abs(p.x - t.x) < 0.05) return [[t.x, t.z]];
+      const zh = ara(p.x, p.z, t.x, t.z);
+      return [[p.x, zh], [t.x, zh], [t.x, t.z]];
+    }
+    if (sagP) { const zh = ara(YOL_X, p.z, t.x, t.z); return [[YOL_X, p.z], [YOL_X, zh], [t.x, zh], [t.x, t.z]]; }
+    const zh = ara(p.x, p.z, YOL_X, t.z);
+    return [[p.x, zh], [YOL_X, zh], [YOL_X, t.z], [t.x, t.z]];
+  }
   const isYap = (x: number, z: number, fn: () => void) => { isKuyrugu.push({ x, z, fn }); if (isKuyrugu.length === 1) siradaki(); };
   function siradaki() {
     const i = isKuyrugu[0];
     if (!i) return;
-    const p = ciftci.obj.position;
-    ciftci.git([[1.95, p.z], [1.95, i.z], [i.x, i.z]], () => {
+    ciftci.git(rota(ciftci.obj.position, i), () => {
       ciftci.oynat("interact-right", false);
       i.fn();
       setTimeout(() => { isKuyrugu.shift(); ciftci.oynat("idle"); siradaki(); }, 500);

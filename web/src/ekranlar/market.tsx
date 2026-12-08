@@ -20,7 +20,7 @@ export function Market({ c }: { c: Ctx }) {
   const SEPET: Partial<Record<Mal, number>> = Object.fromEntries((d.ayar.mallar ?? []).filter((m: any) => m.sepet > 0).map((m: any) => [m.mal, Number(m.sepet)]));
   return (
     <div class="sayfa">
-      <OyunEkrani c={c} kur={marketKur} ayar={{ boy: 9.6, merkez: [0, 0.4], aci: 0, egim: 0.98, gok: 0x9fc98a }} />
+      <OyunEkrani c={c} vardiya="market" kur={marketKur} ayar={{ boy: 9.6, merkez: [0, 0.4], aci: 0, egim: 0.98, gok: 0x9fc98a }} />
       <p class="soluk kucuk-yazi oyun-ipucu">Müşteriler raflardan alır, kasaya gelir. Kasada bekleyene dokun → okut. Fırına dokun → ekmek pişir / topla. Kasiyer tutarsan diğer kasalar kendi çalışır.</p>
       <Kutu baslik="🛒 Market" sag={<b>{tl(i.para)}</b>}>
         <p class="soluk kucuk-yazi">Sen yokken de halk alışverişe gelir: kasaların günde {sayi(kasaKap)} kişiye yetiyor, nüfus {nufus}.</p>
