@@ -2719,6 +2719,11 @@ begin
     if jsonb_array_length(v_veri->'gorev'->'alinan') = jsonb_array_length(oyun.aj('gorevler', v_rol)) then v_kazanc := v_kazanc + oyun.a('gorev_bonus') * v_sv; end if;
     perform oyun.para(k.id, v_rol, v_kazanc);
     update oyun.isletmeler set veri = v_veri where kasaba_id = k.id and rol = v_rol;
+    -- vardiyası olmayan rollerde (Çiftlik, Depo, Belediye) yıldız görevlerden gelir: görev başı 3, hepsi bitince +3
+    if v_rol in ('ciftlik', 'depo', 'belediye') then
+      v_n := 3 + case when jsonb_array_length(v_veri->'gorev'->'alinan') = jsonb_array_length(oyun.aj('gorevler', v_rol)) then 3 else 0 end;
+      update oyun.oyuncular set istatistik = istatistik || jsonb_build_object('yildiz_gorev_' || v_rol, coalesce((istatistik->>('yildiz_gorev_' || v_rol))::int, 0) + v_n) where id = o.id;
+    end if;
     perform oyun.akis_ekle(k.id, v_rol, format('%s günlük görev ödülü aldı: %s ₺.', oyun.rol_ad(v_rol), round(v_kazanc)));
   when 'hibe' then
     perform oyun.rolum(o, 'belediye');

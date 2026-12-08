@@ -101,7 +101,7 @@ export function EsyaPaneli({ c, rol }: { c: Ctx; rol: Rol }) {
   const bakiye = yildizBakiye(ist);
   return (
     <Kutu baslik="🎒 Kalıcı eşyalar" sag={<b>⭐ {bakiye}</b>}>
-      <p class="soluk kucuk-yazi">Vardiyada ve istasyon yıldızlarında (10/25/50/75/100) kazandığın yıldızlarla alınır. Eşyalar senin; yeni sezonda da seninle kalır.</p>
+      <p class="soluk kucuk-yazi">Vardiyada, günlük görevlerde (Çiftlik, Depo, Belediye) ve istasyon eşiklerinde (10/25/50/75/100) kazandığın yıldızlarla alınır. Eşyalar senin; yeni sezonda da seninle kalır.</p>
       {Object.entries(tanim).map(([k, t]) => {
         const lv = +(ist.esya?.[rol]?.[k] ?? 0);
         const fiyat = Math.round(t.taban * Math.pow(t.artis, lv));
