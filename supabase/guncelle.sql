@@ -152,7 +152,7 @@ select '{
                    {"ad": "Çay bahçesi", "para": 28000, "mallar": {"simit": 120, "bal": 30, "yogurt": 100}}]}
   },
   "proje_mutluluk": 1,
-  "maas": {"kasiyer": 90, "asci": 100, "garson": 80, "gorevli": 80, "bakim": 60, "coban": 80, "zabita": 60, "temizlik": 60, "mudur": 120, "filo": 90, "komi": 50, "bufeci": 60, "temizlikci": 50, "reyoncu": 60}, "proje_asama_odul": 3, "enerji_max": 100, "enerji_dk": 4, "enerji_maliyet": {"market": 1, "restoran": 1, "eglence": 0.5}, "reklam_enerji": 0, "reklam_gunluk": 3, "reklam_kat": 1, "reklam_tavan": 5000, "bufe_rezerv": 20, "festival_taban": 3000, "festival_kisi": 30, "festival_dk": 360, "festival_ara_dk": 1440, "festival_mutluluk": 4, "hafta_zorlasma": 0.15, "kampanya_dk": 480, "kampanya_indirim": 0.15, "kampanya_ek": 0.5,
+  "maas": {"kasiyer": 90, "asci": 100, "garson": 80, "gorevli": 80, "bakim": 60, "coban": 80, "zabita": 60, "temizlik": 60, "mudur": 120, "filo": 90, "komi": 50, "bufeci": 60, "temizlikci": 50, "reyoncu": 60}, "proje_asama_odul": 3, "enerji_max": 100, "enerji_dk": 4, "enerji_maliyet": {"market": 1, "restoran": 1, "eglence": 0.25}, "reklam_enerji": 0, "reklam_gunluk": 3, "reklam_kat": 1, "reklam_tavan": 5000, "bufe_rezerv": 20, "festival_taban": 3000, "festival_kisi": 30, "festival_dk": 360, "festival_ara_dk": 1440, "festival_mutluluk": 4, "hafta_zorlasma": 0.15, "kampanya_dk": 480, "kampanya_indirim": 0.15, "kampanya_ek": 0.5,
   "hava_olasilik": {"gunes": 45, "bulut": 15, "yagmur": 25, "kar": 15},
   "mevsimler": {
     "ilkbahar": {"ad": "İlkbahar", "emoji": "🌸", "tarla_hiz": 1.2, "tarla_verim": 1.0, "eglence": 1.0, "bakim": 1.0,

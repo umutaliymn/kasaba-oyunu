@@ -345,8 +345,12 @@ export class KasabaSahne {
     // süsler
     const cizgi = (x: number, z: number, w: number, d: number) => this.scene.add(M.kutu(w, 0.01, d, M.R.yolCizgi, x, 0.03, z));
     // Depo: kamyon park yerleri ve palet yığınları
-    for (let i = 0; i < 5; i++) cizgi(-3.0 - i * 1.3, 3.55, 0.06, 1.6);
-    for (const [x, z] of [[-10.6, 3.4], [-10.6, 4.4], [-9.6, 3.4]] as Nokta[]) { this.scene.add(M.kutu(0.8, 0.12, 0.8, M.R.ahsap, x, 0, z)); this.scene.add(M.kutu(0.6, 0.5, 0.6, M.R.toprakAcik, x, 0.12, z)); }
+    // doğu şeridi: kapının iki yanında 2'şer cep; kuzey çit boyunca 4 cep (çizgili)
+    for (const z of [2.72, 3.55, 4.38, 7.42, 8.25, 8.98]) cizgi(-3.75, z, 1.5, 0.05);
+    cizgi(-4.5, 3.55, 0.05, 1.7); cizgi(-4.5, 8.2, 0.05, 1.6);
+    for (let i = 0; i < 5; i++) cizgi(-5.6 - i * 1.4, 3.1, 0.05, 0.85);
+    cizgi(-8.4, 3.55, 5.6, 0.05);
+    for (const [x, z] of [[-10.9, 8.3], [-10.0, 8.3], [-10.9, 7.4]] as Nokta[]) { this.scene.add(M.kutu(0.8, 0.12, 0.8, M.R.ahsap, x, 0, z)); this.scene.add(M.kutu(0.6, 0.5, 0.6, M.R.toprakAcik, x, 0.12, z)); }
     // Market: otopark ve alışveriş arabası durağı
     for (let i = 0; i < 4; i++) cizgi(-10.9 + i * 1.4, 15.3, 0.06, 1.8);
     this.scene.add(M.kutu(1.2, 0.5, 0.5, M.R.gri, -4.0, 0, 15.8));
@@ -792,7 +796,7 @@ export class KasabaSahne {
     // Depo ve park halindeki kamyonlar
     const depo = new THREE.Group();
     depo.add(this.k("depo"));
-    if (I.depo.seviye >= 2) { const t = this.k("tank"); t.position.set(-1.4, 0, -2.6); depo.add(t); }
+    if (I.depo.seviye >= 2) { const t = this.k("tank"); t.position.set(-2.3, 0, -1.9); depo.add(t); }
     if (I.depo.seviye >= 3) { const e = this.k("depo2"); e.position.set(1.0, 0, -3.2); depo.add(e); }
     yerlestir("depo", depo, Math.PI / 2);
     // Kamyonlar: aynı anda yola çıkan siparişler aynı kamyondadır (teslim zamanı aynı).
@@ -860,9 +864,9 @@ export class KasabaSahne {
     // rampadaki boş kamyonlar: Depo seviyesi + filo geliştirmesi kadar kamyon var
     const bosKamyon = Math.max(0, (d.ayar.kamyon_sayi ?? I.depo.seviye) - disaridaDepo);
     // park yerleri: depo binasının doğusundaki şeritte, kapının iki yanında (binayla iç içe girmesin)
-    const PARK: [number, number][] = [[-3.15, 3.3], [-3.15, 4.35], [-3.15, 7.4], [-3.15, 8.35], [-4.05, 3.3], [-4.05, 4.35], [-4.05, 7.4], [-4.05, 8.35]];
+    const PARK: [number, number][] = [[-3.75, 3.13], [-3.75, 3.96], [-3.75, 7.83], [-3.75, 8.6], [-6.3, 3.1], [-7.7, 3.1], [-9.1, 3.1], [-10.5, 3.1]];
     for (let i = 0; i < Math.min(bosKamyon, PARK.length); i++) {
-      const k = this.arac("kamyon"); k.position.set(PARK[i][0], 0, PARK[i][1]); k.rotation.y = 0; this.dinamik.add(k);
+      const k = this.arac("kamyon"); k.position.set(PARK[i][0], 0, PARK[i][1]); k.rotation.y = i < 4 ? Math.PI : 0; this.dinamik.add(k);
       this.tiklanabilir.push({ obj: k, rol: "depo", sefer: { depo: true, teslim: 0, donus: 0, siparisler: [] } });
     }
 
