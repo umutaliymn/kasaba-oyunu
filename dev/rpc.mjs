@@ -18,7 +18,7 @@ http.createServer(async (req, res) => {
     res.setHeader("Content-Type", "application/json");
     res.end(JSON.stringify(r.rows[0].r));
   } catch (e) {
-    res.statusCode = 400;
+    console.error("HATA", m[1], body.slice(0,200), e.message); res.statusCode = 400;
     res.setHeader("Content-Type", "application/json");
     res.end(JSON.stringify({ message: e.message, code: e.code }));
   }

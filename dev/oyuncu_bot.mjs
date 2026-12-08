@@ -124,11 +124,13 @@ async function market(o, d) {
   if (bol && bol[1] > 30) await e(o.j, "kampanya", { mal: bol[0] });
   // canlı kasa: birkaç müşteri
   const mallar = Object.entries(stok).filter(([, n]) => n >= 2).map(([m]) => m);
+  await e(o.j, "vardiya_baslat", { rol: "market" });
   for (let i = 0; i < 12 && mallar.length; i++) {
     const sepet = {}; for (let k = 0; k < 3; k++) sepet[rnd(mallar)] = 1;
     if (!(await e(o.j, "kasa", { sepet, yanlis: Math.random() < 0.1 }))) break;
     ileri(5);
   }
+  await e(o.j, "vardiya_bitir", {});
   await ortak(o, d, "market");
 }
 
@@ -137,14 +139,22 @@ async function restoran(o, d) {
   const stok = d.isletmeler.restoran.stok;
   const acik = Object.entries(d.ayar.yemekler).filter(([, y]) => y.sv <= sv);
   const yapilir = acik.filter(([, y]) => Object.entries(y.malzeme).every(([m, n]) => (stok[m] || 0) >= n * 5)).map(([k]) => k);
-  const menu = (yapilir.length ? yapilir : acik.map(([k]) => k)).slice(0, 1 + sv);
+  const menu = (yapilir.length ? yapilir : acik.map(([k]) => k)).slice(0, 2 + 2 * sv);
   if (JSON.stringify(menu) !== JSON.stringify(d.isletmeler.restoran.veri.menu)) await e(o.j, "menu", { menu });
+  if (sv >= 3 && !d.isletmeler.restoran.veri.uzmanlik) await e(o.j, "uzmanlik", { rol: "restoran", secim: Math.random() < 0.5 ? "kahvalti" : "esnaf" });
+  await e(o.j, "vardiya_baslat", { rol: "restoran" });
+  let kombo = 0;
   for (let i = 0; i < 8; i++) {
-    const tabaklar = [rnd(menu), rnd(menu), rnd(menu)].map((y) => ({ yemek: y, bahsis: Math.random() * 0.3 }));
+    const tabaklar = [rnd(menu), rnd(menu), rnd(menu)].map((y) => { kombo++; return { yemek: y, bahsis: Math.random() * 0.3, m: Math.random() < 0.4, k: Math.min(1.5, 1 + 0.05 * kombo), b: Math.random() < 0.2 ? 1.25 : 1 }; });
+    const kizgin = Math.random() < 0.15 ? 1 : 0;
+    if (kizgin) kombo = 0;
     const yanik = Math.random() < 0.1 ? [rnd(menu)] : [];
-    if (!(await e(o.j, "servis", { tabaklar, yanik }))) break;
+    const arg = { tabaklar, yanik, kizgin, kombo };
+    if (i === 4 && Math.random() < 0.3) arg.elestirmen = Math.random() < 0.6;
+    if (!(await e(o.j, "servis", arg))) break;
     ileri(15);
   }
+  await e(o.j, "vardiya_bitir", {});
   await ortak(o, d, "restoran");
 }
 
@@ -154,11 +164,13 @@ async function eglence(o, d) {
   if ((v.durum ?? 100) < 60) await e(o.j, "tamir", {});
   const stok = d.isletmeler.eglence.stok;
   const bufe = Object.entries(d.ayar.bufe).filter(([, b]) => Object.entries(b.malzeme).every(([m, n]) => (stok[m] || 0) >= n * 4)).map(([k]) => k);
+  await e(o.j, "vardiya_baslat", { rol: "eglence" });
   for (let i = 0; i < 10; i++) {
     const urun = bufe.length ? rnd(bufe) : "tost";
     if (!(await e(o.j, "etkinlik", { kisi: 8, bufe: bufe.length ? 3 : 0, urun, bonus: Math.random() * 0.25 }))) break;
     ileri(12);
   }
+  await e(o.j, "vardiya_bitir", {});
   await ortak(o, d, "eglence");
 }
 
@@ -203,7 +215,8 @@ while (simdi < bitis) {
       kasa: k.kasa, fest: k.dun?.festival ?? 0, proje: (k.proje?.tur || "-") + ":" + (k.proje?.asama ?? "") + " biten:" + (k.proje?.toplam ?? 0), olay: k.olay?.ad ? k.olay.ad + ":" + (k.olay.sonuc || "sürüyor") : "", hava: k.hava,
       hafta: (k.hafta?.no || 0) + (k.hafta?.tamam ? "✓" : ""), roller: Object.entries(d.isletmeler).map(([r, v]) => `${r.slice(0, 4)}:${v.seviye}:${v.para}`).join(" "),
       maas: Object.entries(k.dun || {}).filter(([x]) => x.startsWith("maas_")).map(([x, v]) => x.slice(5, 9) + ":" + Math.round(v)).join(" "),
-      ms_max: Math.max(...sureler.splice(0)) });
+      ms_max: Math.max(...sureler.splice(0)), itibar: d.isletmeler.restoran.veri.itibar, uzm: d.isletmeler.restoran.veri.uzmanlik,
+      oyuncu: (d.oyuncular || []).map((x) => `${x.ad}:xp${x.istatistik?.xp ?? 0}:⭐${(x.istatistik?.yildiz_restoran ?? 0) + (x.istatistik?.yildiz_market ?? 0) + (x.istatistik?.yildiz_eglence ?? 0)}`).join(" ") });
     console.log(JSON.stringify(gunluk.at(-1)));
   }
 }

@@ -15,7 +15,7 @@ const RAMPA_Z = 3.4;
 const KAMYON_X = [-2.9, 0, 2.9, -5.8, 5.8];
 
 interface Palet { s: Siparis; kok: THREE.Group; balon: Balon; yuklendi: boolean; kaldir: () => void }
-interface Kamyon { n: number; kok: THREE.Group; balon: Balon; kasa: THREE.Group; gidiyor: number; }
+interface Kamyon { n: number; kok: THREE.Group; balon: Balon; kasa: THREE.Group; gidiyor: number; geliyor: number; }
 
 export async function depoKur(s: Sahne3D, c0: Ctx, uyar: (m: string) => void): Promise<RolOyunu> {
   let c = c0;
@@ -67,10 +67,27 @@ export async function depoKur(s: Sahne3D, c0: Ctx, uyar: (m: string) => void): P
     const kok = new THREE.Group(); kok.position.set(KAMYON_X[n], 0, RAMPA_Z + 1.6); s.scene.add(kok);
     const t = await model(V.arac("truck-flat"), 1.5); t.rotation.y = Math.PI; kok.add(t);
     const kasa = new THREE.Group(); kasa.position.set(0, 0.72, -0.45); kok.add(kasa);
-    const k: Kamyon = { n, kok, kasa, gidiyor: 0, balon: s.balon(kok, "", 1.9, "s3-balon s3-kucuk", () => kamyonTik(k)) };
+    const k: Kamyon = { n, kok, kasa, gidiyor: 0, geliyor: 0, balon: s.balon(kok, "", 1.9, "s3-balon s3-kucuk", () => kamyonTik(k)) };
     s.tikla(kok, () => kamyonTik(k));
     kamyonlar.push(k);
   }
+
+  // ---------- Bakım noktası (yıpranan kamyon) ve ihale panosu
+  const bakimYer = new THREE.Object3D(); bakimYer.position.set(-5.2, 0, RAMPA_Z + 0.6); s.scene.add(bakimYer);
+  let bakimTik = 0;
+  const bakimBalon = s.balon(bakimYer, "", 1.4, "s3-balon s3-kucuk", () => {
+    bakimTik++;
+    s.ucanYazi(bakimYer.position.clone().setY(1.8), ["🔧", "🔩", "🛠️"][bakimTik % 3]);
+    if (bakimTik >= 3) { bakimTik = 0; c.e("kamyon_bakim", {}, "Kamyonlar bakımdan çıktı, yine hızlılar! 🔧"); }
+  });
+  const pano = new THREE.Group(); pano.position.set(5.0, 0, RAMPA_Z + 0.4); s.scene.add(pano);
+  { const ay = new THREE.MeshStandardMaterial({ color: 0x6b4a2b });
+    for (const x of [-0.45, 0.45]) { const d = new THREE.Mesh(new THREE.BoxGeometry(0.08, 1.4, 0.08), ay); d.position.set(x, 0.7, 0); pano.add(d); }
+    const t = new THREE.Mesh(new THREE.BoxGeometry(1.1, 0.7, 0.06), new THREE.MeshStandardMaterial({ color: 0xf3e6c4 })); t.position.set(0, 1.15, 0.03); t.castShadow = true; pano.add(t); }
+  const panoBalon = s.balon(pano, "", 1.8, "s3-balon s3-kucuk", () => uyar("İhaleler aşağıdaki 📋 Nakliye ihaleleri kutusunda: ücret peşin, kamyon saatlerce yolda."));
+
+  // forklift kombosu: sandıkları art arda hızlı yükle
+  let kombo = 0, sonYukleme = 0;
 
   // ---------- Paletler (hazır siparişler)
   const paletler = new Map<number, Palet>();
@@ -81,8 +98,10 @@ export async function depoKur(s: Sahne3D, c0: Ctx, uyar: (m: string) => void): P
   const yoldaKamyon = () => ((isl().veri.kamyonlar ?? []) as string[]).filter((t) => new Date(t).getTime() > simdi()).sort();
   const bosKamyon = () => (c.d.ayar.kamyon_sayi as number) - yoldaKamyon().length;
 
+  const ekspresDk = () => (c.d.ayar.ekspres_dk as number) ?? 10;
+  const gecDk = () => (c.d.ayar.gec_dk as number) ?? 45;
+  const bekleDk = (x: Siparis) => (simdi() - new Date(x.hazir_zaman ?? x.olusturma).getTime()) / 60000;
   const hedefAd = (x: Siparis) => (x.alici === "gumruk" ? "🛃" : ROL_EMOJI[x.alici]);
-  const kaynakAd = (x: Siparis) => (x.satici ? ROL_EMOJI[x.satici] : "🛃");
 
   async function paletEkle(sp: Siparis, yer: [number, number]) {
     const kok = new THREE.Group(); kok.position.set(yer[0], 0, yer[1]); s.scene.add(kok);
@@ -107,6 +126,9 @@ export async function depoKur(s: Sahne3D, c0: Ctx, uyar: (m: string) => void): P
     if (p.s.miktar > kapasite()) uyar(`Büyük sipariş: kamyon ${Math.ceil(p.s.miktar / kapasite())} sefer yapacak, süre uzar.`);
     if (aktifKamyon < 0) aktifKamyon = 0;
     p.yuklendi = true; yukleniyor.push(p.s.id);
+    const an = performance.now();
+    kombo = an - sonYukleme < 4500 ? kombo + 1 : 1; sonYukleme = an;
+    if (kombo >= 2) s.ucanYazi(p.kok.position.clone().setY(1.6), `Kombo ×${kombo}!`, kombo >= 4 ? "s3-ucan altin" : undefined);
     const hedef = kamyonlar[aktifKamyon];
     const [px, pz] = [p.kok.position.x, p.kok.position.z];
     const tasinan = new THREE.Group();
@@ -138,20 +160,31 @@ export async function depoKur(s: Sahne3D, c0: Ctx, uyar: (m: string) => void): P
     if (!yukleniyor.length) return uyar("Önce sandıklara dokunup kamyona yükle.");
     const tamDolu = yuk() >= 0.8 * kapasite();
     const ids = [...yukleniyor];
-    c.e("gonder", { siparisler: ids }, tamDolu ? "Dolu kamyon yola çıktı, prim kazandın! 🏅" : "Kamyon yola çıktı!").then((ok) => {
+    const mukemmel = yuk() >= 0.95 * kapasite();
+    const eks = ids.filter((id) => { const p = paletler.get(id); return p && bekleDk(p.s) < ekspresDk(); }).length;
+    const rota = ids.length >= 2 && new Set(ids.map((id) => paletler.get(id)?.s.alici)).size <= 2;
+    const etiket = [mukemmel ? "💎 Mükemmel yük" : tamDolu ? "🏅 Dolu sefer" : "", eks ? `⚡ ${eks} ekspres` : "", rota ? "🧭 Tek rota" : ""].filter(Boolean).join(" · ");
+    c.e("gonder", { siparisler: ids, kombo }, etiket ? `Kamyon yola çıktı! ${etiket}` : "Kamyon yola çıktı!").then((ok) => {
       if (!ok) return;
       const ucret = ids.reduce((t, id) => { const p = paletler.get(id); return p ? t + p.s.miktar * TABAN[p.s.mal] * (p.s.kaynak === "kasaba" ? c.d.ayar.depo_ucret : 0.08) : t; }, 0);
-      s.ucanYazi(k.kok.position.clone().setY(2.2), `+${tl(ucret)}${tamDolu ? " 🏅" : ""}`);
+      s.ucanYazi(k.kok.position.clone().setY(2.2), `+${tl(ucret)}${mukemmel ? " 💎" : tamDolu ? " 🏅" : ""}`, mukemmel ? "s3-ucan altin" : undefined);
+      if (eks) s.ucanYazi(k.kok.position.clone().setY(2.8), `⚡ Ekspres ×${eks}`, "s3-ucan mor");
+      kombo = 0;
       yukleniyor.length = 0;
       k.gidiyor = 0.01;
     });
   }
 
   // ---------- Her kare
-  let sayac = 0;
+  let sayac = 0, oncekiBos = -1;
   const sil = s.her((dt) => {
     // yola çıkan kamyon avludan çıkıp gider
     for (const k of kamyonlar) {
+      if (k.geliyor > 0) {
+        k.geliyor = Math.max(0, k.geliyor - dt * 0.6);
+        k.kok.position.z = RAMPA_Z + 1.6 + k.geliyor * 9;
+        k.kok.rotation.y = 0;
+      }
       if (k.gidiyor > 0) {
         k.gidiyor += dt;
         const t = k.gidiyor;
@@ -166,6 +199,15 @@ export async function depoKur(s: Sahne3D, c0: Ctx, uyar: (m: string) => void): P
     const toplam = c.d.ayar.kamyon_sayi as number;
     const yolda = yoldaKamyon();
     const bos = toplam - yolda.length;
+    // dönen kamyon avluya girer
+    if (oncekiBos >= 0 && bos > oncekiBos) for (let n = oncekiBos; n < bos; n++) if (kamyonlar[n] && !kamyonlar[n].gidiyor) kamyonlar[n].geliyor = 1;
+    oncekiBos = bos;
+    const yip = (isl().veri.yipranma as number) ?? 0;
+    bakimBalon.set(yip >= 50 ? `🔧 Bakım ${Math.round(yip)}% (3 dokun)` : "");
+    bakimBalon.el.style.visibility = yip >= 50 ? "" : "hidden";
+    bakimBalon.el.classList.toggle("uyari", yip >= ((c.d.ayar.yipranma_sinir as number) ?? 70));
+    const ihaleler = ((isl().veri.ihale ?? []) as { tamam: boolean }[]).filter((x) => !x.tamam).length;
+    panoBalon.set(ihaleler ? `📋 ${ihaleler} ihale` : "📋");
     // kamyonlar: boş olanlar rampada, yoldakiler yok (balonda kalan süre)
     kamyonlar.forEach((k, n) => {
       if (k.gidiyor > 0) return;
@@ -177,7 +219,9 @@ export async function depoKur(s: Sahne3D, c0: Ctx, uyar: (m: string) => void): P
       else if (!rampada) html = `🛣️ ${kalanYazi(yolda[n - bos])}`;
       else if (n === Math.max(0, aktifKamyon) && yukleniyor.length) {
         const y = yuk(), kap = kapasite();
-        html = `🚚 ${y}/${kap}${y >= 0.8 * kap ? " 🏅" : ""} ▶️`;
+        const hedefler = [...new Set(yukleniyor.map((id) => paletler.get(id)?.s).filter(Boolean).map((x) => hedefAd(x!)))];
+        const rota = yukleniyor.length >= 2 && hedefler.length <= 2;
+        html = `🚚 ${Math.round((100 * y) / kap)}%${y >= 0.95 * kap ? " 💎" : y >= 0.8 * kap ? " 🏅" : ""} → ${hedefler.join("")}${rota ? " 🧭" : ""} ▶️`;
       } else html = n === 0 ? "🚚 Boş" : "🚚";
       k.balon.set(html);
       k.balon.el.style.visibility = html ? "" : "hidden";
@@ -200,11 +244,13 @@ export async function depoKur(s: Sahne3D, c0: Ctx, uyar: (m: string) => void): P
       paletEkle(sp, yer);
     }
     for (const p of paletler.values()) {
-      const bekleme = (simdi() - new Date(p.s.hazir_zaman ?? p.s.olusturma).getTime()) / 60000;
-      p.balon.set(`${MAL_EMOJI[p.s.mal as Mal]}${p.s.miktar} ${kaynakAd(p.s)}→${hedefAd(p.s)}${bekleme > 30 ? "⏰" : ""}`);
+      const bekleme = bekleDk(p.s);
+      const eks = bekleme < ekspresDk() ? `⚡${Math.ceil(ekspresDk() - bekleme)}` : "";
+      p.balon.set(`${MAL_EMOJI[p.s.mal as Mal]}${p.s.miktar}→${hedefAd(p.s)}${eks}${bekleme > gecDk() ? "⏰" : ""}`);
+      p.balon.el.classList.toggle("altin", !!eks);
       p.balon.el.style.visibility = p.yuklendi ? "hidden" : "";
       p.balon.el.classList.toggle("hazir", !p.yuklendi && bosKamyon() > 0);
-      p.balon.el.classList.toggle("uyari", bekleme > 30);
+      p.balon.el.classList.toggle("uyari", bekleme > gecDk());
     }
     // stok rafları
     const st = Object.entries(isl().stok as Record<string, number>).filter(([, n]) => n >= 1).sort((a, b) => b[1] - a[1]);
@@ -221,7 +267,7 @@ export async function depoKur(s: Sahne3D, c0: Ctx, uyar: (m: string) => void): P
     hud() {
       const hazir = c.d.siparisler.filter((x) => x.durum === "hazir").length;
       return {
-        rozetler: [`💰 ${tl(isl().para)}`, `📦 ${hazir} sandık bekliyor`, `🚚 ${bosKamyon()}/${c.d.ayar.kamyon_sayi} kamyon rampada`, `⚖️ ${kapasite()} adet/kamyon`],
+        rozetler: [`💰 ${tl(isl().para)}`, `⭐ ${((isl().veri.itibar as number) ?? 3).toFixed(1)}`, `🔧 ${Math.round((isl().veri.yipranma as number) ?? 0)}%`, `📦 ${hazir} sandık bekliyor`, `🚚 ${bosKamyon()}/${c.d.ayar.kamyon_sayi} kamyon rampada`, `⚖️ ${kapasite()} adet/kamyon`],
         mesaj: !hazir && !yukleniyor.length ? "Taşınacak sandık yok. Hazırlanan siparişler buraya gelir." : "",
         dugmeler: yukleniyor.length ? [{ yazi: `🚚 Yola çık (${yuk()}/${kapasite()})`, fn: () => kamyonTik(kamyonlar[Math.max(0, aktifKamyon)]) }] : [],
       };

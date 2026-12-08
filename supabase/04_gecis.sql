@@ -17,3 +17,10 @@ update oyun.isletmeler set veri = veri || '{"kural_oto": true}' where rol in ('m
 -- Vardiya müdürü artık işe alınan bir çalışan: zaten kural kullanan oyuncuların işletmelerinde müdür işe alınmış sayılır
 update oyun.isletmeler set veri = jsonb_set(veri, '{gelisim}', coalesce(veri->'gelisim', '{}') || '{"mudur": 1}')
   where rol in ('market', 'restoran', 'eglence') and oyuncu_id is not null and not coalesce(veri->'gelisim', '{}') ? 'mudur';
+
+-- Pazar tahtası boş olan çiftliklere ilk siparişler
+select oyun.pazar_yenile(i.kasaba_id) from oyun.isletmeler i where i.rol = 'ciftlik' and not i.veri ? 'pazar';
+
+-- Nakliye ihalesi olmayan depolara ilk işler
+select oyun.ihale_yenile(i.kasaba_id) from oyun.isletmeler i where i.rol = 'depo' and not i.veri ? 'ihale';
+update oyun.isletmeler set veri = veri || jsonb_build_object('komsuluk', oyun.komsuluk(coalesce(veri->'harita', '[]'))) where rol = 'belediye';

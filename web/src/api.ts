@@ -53,7 +53,7 @@ export interface Siparis {
   hazir_zaman: string | null; teslim_zaman: string | null; nakliye: string | null;
 }
 export interface Ilan { id: number; bot: string; benim: boolean; rol: Rol | null; mal: Mal; miktar: number; fiyat: number; alis: number; bitis: string }
-export interface Is { id: number; rol: Rol; tur: "tarla" | "atolye"; yuva: number; mal: string; miktar: number; bitis: string; sulama?: number }
+export interface Is { id: number; rol: Rol; tur: "tarla" | "atolye"; yuva: number; mal: string; miktar: number; bitis: string; sulama?: number; ot?: number }
 export interface Kart { id: number; baslik: string; secenekler: { etiket: string; para: number; mutluluk: number }[]; secilen: number | null }
 export interface Durum {
   simdi: string;

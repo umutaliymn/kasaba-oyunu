@@ -308,6 +308,7 @@ label > input, label > select, label > .adet { margin-top: 4px; }
 .s3-balon::after { content: ""; position: absolute; left: 50%; bottom: -5px; margin-left: -5px; border: 5px solid transparent; border-bottom: 0; border-top-color: #fff; }
 .s3-balon.hazir { background: #ffe066; animation: s3-zipla .8s infinite; }
 .s3-balon.uyari { background: #ffb3a7; }
+.s3-balon.altin { background: #ffe58a; }
 .s3-ucan { position: absolute; transform: translate(-50%, -100%); font: 800 16px system-ui; color: #1d7a2e; text-shadow: 0 1px 0 #fff, 0 0 4px #fff; animation: s3-ucan 1.3s ease-out forwards; }
 .s3-ucan.kirmizi { color: #c0392b; }
 @keyframes s3-ucan { from { opacity: 1; margin-top: 0 } to { opacity: 0; margin-top: -50px } }
@@ -450,3 +451,5 @@ label > input, label > select, label > .adet { margin-top: 4px; }
 .r-tip { font-size: 12px; margin-right: 2px; }
 .s3-ucan.altin { color: #c98a00; font-size: 18px; }
 .s3-ucan.mor { color: #8e44ad; }
+.s3-etiket.hazir { background: #ffe066; animation: s3-zipla .8s infinite; }
+.s3-secim small { display: block; font-weight: 400; opacity: .8; margin-bottom: 4px; }

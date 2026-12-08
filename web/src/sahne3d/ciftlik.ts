@@ -69,11 +69,14 @@ export async function ciftlikKur(s: Sahne3D, c0: Ctx, uyar: (m: string) => void)
     const toplam = (tarlaCfg()[j.mal]?.dk ?? 120) * 60000 / c.d.kasaba.hiz;
     return Math.max(0, Math.min(1, 1 - (new Date(j.bitis).getTime() - simdi()) / toplam));
   };
+  // yabani ot: ekimin üçte biri geçince görünür, dokunup temizle (temizlenmezse hasat -%25)
+  const otVar = (j: Is) => j.ot === 1 && ilerleme(j) >= 0.3;
+  const kaliteli = (j: Is) => (j.sulama ?? 0) >= 2 && j.ot !== 1;
   const susadi = (j: Is) => !hazirMi(j.bitis) && (j.sulama ?? 0) < 2 && ilerleme(j) >= 0.25 + (j.sulama ?? 0) * 0.5;
 
   async function bitkiKur(t: Tarla, j: Is | undefined) {
     const evre = !j ? "bos" : hazirMi(j.bitis) ? "olgun" : ilerleme(j) < 0.35 ? "filiz" : "genc";
-    const anahtar = `${j?.mal}-${evre}`;
+    const anahtar = `${j?.mal}-${evre}-${j && otVar(j) ? "ot" : ""}`;
     if (anahtar === t.anahtar) return;
     t.anahtar = anahtar;
     t.bitkiler.clear();
@@ -85,6 +88,11 @@ export async function ciftlikKur(s: Sahne3D, c0: Ctx, uyar: (m: string) => void)
       const b = await model(yol, j.mal === "domates" && evre === "olgun" ? 0.3 : h);
       b.position.set(-0.6 + k * 0.6, 0.1, -0.6 + r * 0.6); b.rotation.y = (r * 3 + k) * 1.3;
       t.bitkiler.add(b);
+    }
+    if (otVar(j)) for (const [ox, oz] of [[-0.75, 0.3], [0.45, -0.75], [0.7, 0.7]]) {
+      const o = await model(V.doga("plant_bush"), 0.28); o.position.set(ox, 0.08, oz);
+      o.traverse((x) => { const me = x as THREE.Mesh; if (me.isMesh) { const m = (me.material as THREE.MeshStandardMaterial).clone(); m.color.setHex(0x6b7d2a); me.material = m; } });
+      t.bitkiler.add(o);
     }
     if (j.mal === "domates" && evre === "olgun") for (const ch of [...t.bitkiler.children]) { const yap = await model(genc, 0.5); yap.position.copy(ch.position); t.bitkiler.add(yap); }
   }
@@ -131,9 +139,14 @@ export async function ciftlikKur(s: Sahne3D, c0: Ctx, uyar: (m: string) => void)
     const j = tarlaIs(t.n);
     const [x, z] = TARLA_YER[t.n];
     if (j && hazirMi(j.bitis)) {
-      isYap(x + 1.1, z, () => c.e("hasat", { id: j.id }).then((ok) => ok && s.ucanYazi(t.kok.position.clone().setY(1), `+${Math.floor(j.miktar)} ${MAL_EMOJI[j.mal as Mal]}`)));
+      const n = Math.floor(j.miktar * (j.ot === 1 ? 0.75 : kaliteli(j) ? 1.15 : 1));
+      isYap(x + 1.1, z, () => c.e("hasat", { id: j.id }).then((ok) => {
+        if (!ok) return;
+        s.ucanYazi(t.kok.position.clone().setY(1), `+${n} ${MAL_EMOJI[j.mal as Mal]}${kaliteli(j) ? " ⭐ Kaliteli hasat!" : j.ot === 1 ? " (ot verimi düşürdü)" : ""}`, kaliteli(j) ? "s3-ucan altin" : "s3-ucan");
+      }));
       return;
     }
+    if (j && otVar(j)) { isYap(x + 1.1, z, () => c.e("ot_temizle", { id: j.id }).then((ok) => ok && s.ucanYazi(t.kok.position.clone().setY(1), "🌿 Ot temizlendi"))); return; }
     if (j && susadi(j)) { isYap(x + 1.1, z, () => c.e("sula", { id: j.id }).then((ok) => ok && s.ucanYazi(t.kok.position.clone().setY(1), "💧 Hızlandı"))); return; }
     if (j) return uyar(`${MAL_AD[j.mal as Mal]} büyüyor: ${kalanYazi(j.bitis)}`);
     secim = document.createElement("div");
@@ -210,6 +223,19 @@ export async function ciftlikKur(s: Sahne3D, c0: Ctx, uyar: (m: string) => void)
     const bonus = 1 + 0.15 * (tur === "inek" ? gv("sagim") : tur === "tavuk" ? gv("kumes") : 0);
     return Math.floor(saat * (hayvanSayi()[tur] ?? 0) * c.d.ayar.hayvan[tur].saatlik * bonus);
   };
+  const sevilebilir = () => Object.keys(c.d.ayar.hayvan).filter((tur) => (hayvanSayi()[tur] ?? 0) > 0
+    && !(isl().veri.sevgi?.[tur] && simdi() - new Date(isl().veri.sevgi[tur]).getTime() < 2 * 3600000));
+  const sevYer = new THREE.Object3D(); sevYer.position.set(agilMerkez.position.x + 1.2, 0, agilMerkez.position.z - 0.8); s.scene.add(sevYer);
+  const sevBalon = s.balon(sevYer, "", 1.0, "s3-balon s3-kucuk", () => sevTik());
+  function sevTik() {
+    const liste = sevilebilir();
+    if (!liste.length) return uyar("Hayvanlar zaten keyifli 💕");
+    isYap(AGIL[0] - 0.4, (AGIL[1] + AGIL[3]) / 2, async () => {
+      for (const tur of liste) await c.sessiz("sev", { tur }).catch(() => {});
+      for (const h of hayvanlar) if (liste.includes(h.tur)) s.ucanYazi(h.obj.position.clone().setY(0.9), "💕");
+      s.ucanYazi(agilMerkez.position.clone().setY(1.6), "Hayvanlar mutlu! Sonraki toplamada +%15", "s3-ucan altin");
+    });
+  }
   function toplaTik() {
     const yazi = Object.keys(c.d.ayar.hayvan).filter((t) => birikmis(t) > 0).map((t) => `+${birikmis(t)} ${MAL_EMOJI[c.d.ayar.hayvan[t].urun as Mal]}`).join(" ");
     if (!yazi) return uyar("Hayvanlar ürün veriyor, biraz sonra topla.");
@@ -288,7 +314,8 @@ export async function ciftlikKur(s: Sahne3D, c0: Ctx, uyar: (m: string) => void)
       bitkiKur(t, j);
       let html = "", hazir = false;
       if (!j) { html = "🌱 Ek"; hazir = true; }
-      else if (hazirMi(j.bitis)) { html = `✋ ${Math.floor(j.miktar)}${MAL_EMOJI[j.mal as Mal]}`; hazir = true; }
+      else if (hazirMi(j.bitis)) { html = `✋ ${Math.floor(j.miktar * (j.ot === 1 ? 0.75 : kaliteli(j) ? 1.15 : 1))}${MAL_EMOJI[j.mal as Mal]}${kaliteli(j) ? "⭐" : ""}`; hazir = true; }
+      else if (otVar(j)) { html = "🌿 Ot! Temizle"; hazir = true; }
       else if (susadi(j)) { html = "💧 Sula"; hazir = true; }
       else html = `${MAL_EMOJI[j.mal as Mal]}<i class="s3-bar"><i style="width:${Math.round(ilerleme(j) * 100)}%;background:#7cb342"></i></i>`;
       t.balon.set(html); t.balon.el.style.visibility = ""; t.balon.el.classList.toggle("hazir", hazir);
@@ -296,6 +323,9 @@ export async function ciftlikKur(s: Sahne3D, c0: Ctx, uyar: (m: string) => void)
     const yazi = Object.keys(c.d.ayar.hayvan).filter((t) => birikmis(t) > 0).map((t) => `${birikmis(t)}${MAL_EMOJI[c.d.ayar.hayvan[t].urun as Mal]}`).join(" ");
     agilBalon.set(yazi ? `✋ ${yazi}` : "🐄 …");
     agilBalon.el.classList.toggle("hazir", !!yazi);
+    const sevilecek = sevilebilir();
+    sevBalon.set(sevilecek.length ? `💕 Sev ${sevilecek.map((x) => HAYVAN_EMOJI[x]).join("")}` : "");
+    sevBalon.el.style.visibility = sevilecek.length ? "" : "hidden";
     // hayvan satın al düğmeleri
     const sv = isl().seviye;
     satinBalon.set(Object.entries(c.d.ayar.hayvan as Record<string, any>).map(([tur, cf]) => {

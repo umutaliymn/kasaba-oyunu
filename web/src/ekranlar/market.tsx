@@ -21,7 +21,7 @@ export function Market({ c }: { c: Ctx }) {
   return (
     <div class="sayfa">
       <OyunEkrani c={c} vardiya="market" kur={marketKur} ayar={{ boy: 9.6, merkez: [0, 0.4], aci: 0, egim: 0.98, gok: 0x9fc98a }} />
-      <p class="soluk kucuk-yazi oyun-ipucu">Müşteriler raflardan alır, kasaya gelir. Kasada bekleyene dokun → okut. Fırına dokun → ekmek pişir / topla. Kasiyer tutarsan diğer kasalar kendi çalışır.</p>
+      <p class="soluk kucuk-yazi oyun-ipucu">Müşteriler raflardan alır, kasaya gelir. Kasaya her dokunuş bir ürün okutur (bip!), sonra doğru para üstünü seç: hızlı ve doğru kasa ✨ kombo yapar. Boşalan rafa dokun → diz. Fırına dokun → ekmek pişir / topla. Kasiyer ve reyon görevlisi tutarsan kendileri yapar.</p>
       <Kutu baslik="🛒 Market" sag={<b>{tl(i.para)}</b>}>
         <p class="soluk kucuk-yazi">Sen yokken de halk alışverişe gelir: kasaların günde {sayi(kasaKap)} kişiye yetiyor, nüfus {nufus}.</p>
         <Cubuk deger={Math.min(1, kasaKap / Math.max(nufus, 1))} />

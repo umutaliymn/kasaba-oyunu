@@ -38,9 +38,10 @@ export function Eglence({ c }: { c: Ctx }) {
   return (
     <div class="sayfa">
       <OyunEkrani c={c} vardiya="eglence" kur={eglenceKur} ayar={{ disari: true, boy: 11.2, merkez: [0, 1.0], aci: 0, egim: 0.95, gok: 0x9fd4ef }} />
-      <p class="soluk kucuk-yazi oyun-ipucu">Ziyaretçiler istedikleri {i.veri.mekan === "sinema" ? "salonun" : "oyuncağın"} sırasına girer. Dokun → tur başlar; tam dolu tur %25 fazla kazandırır. Bozulan oyuncağa dokunup tamir et. Görevli tutarsan turları kendileri başlatır.</p>
+      <p class="soluk kucuk-yazi oyun-ipucu">Ziyaretçiler istedikleri {i.veri.mekan === "sinema" ? "salonun" : "oyuncağın"} sırasına girer. Dokun → tur başlar; tam dolu tur %25 fazla kazandırır ve kombo yapar. Tur sırasında 📸 çıkınca dokun → hatıra fotoğrafı. Büfe sırasına dokun → servis. Yerdeki çöpe dokun → topla. Bozulan oyuncağa üç kez dokun → tamir. Yeni {i.veri.mekan === "sinema" ? "salonlar" : "oyuncaklar"} seviye atladıkça açılır.</p>
       <Kutu baslik={`${i.veri.mekan === "sinema" ? "🎬" : "🎢"} ${m.ad}`} sag={<b>{tl(i.para)}</b>}>
         <p>Bugün {sayi(d.kasaba.gunluk?.ziyaretci)} ziyaretçi geldi, {sayi(canli)}/{kapasite} misafiri sen ağırladın. Sen yokken görevliler idare ediyor.</p>
+        <p><b class="itibar">{"★★★★★".slice(0, Math.round(Number(i.veri.itibar ?? 3)))}{"☆☆☆☆☆".slice(0, 5 - Math.round(Number(i.veri.itibar ?? 3)))}</b> İtibar {Number(i.veri.itibar ?? 3).toFixed(1)} <small class="soluk">· dolu turlar, fotoğraflar, sürprizler yükseltir; kızgın misafir düşürür. Yüksek itibar sen yokken daha çok ziyaretçi getirir.</small></p>
         <div class="satir"><span>🔧 Bakım durumu</span><b>%{Math.round(durum)}</b></div>
         <Cubuk deger={durum / 100} />
         <small class="soluk">Bakım düştükçe daha az ziyaretçi alırsın.</small>

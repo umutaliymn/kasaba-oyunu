@@ -33,6 +33,7 @@ export function Ciftlik({ c }: { c: Ctx }) {
       </Kutu>
 
       <KaliteKutusu kalite={c.d.isletmeler.ciftlik.veri.kalite ?? 60} />
+      <PazarTahtasi c={c} />
       <GunlukGorevler c={c} rol="ciftlik" />
       <GelisimPaneli c={c} rol="ciftlik" baslik="⬆️ Çiftliği geliştir" />
       <GelenSiparisler c={c} rol="ciftlik" />
@@ -67,6 +68,27 @@ function KaliteKutusu({ kalite }: { kalite: number }) {
         Hayvanlar ambardaki mısır ve buğdayla doyarsa kalite artar, yemi parayla alırsan düşer. Sağım makinesi ve ahır geliştirmesi de kaliteyi yükseltir.
         Kasabadaki siparişlerde süt, peynir, yoğurt ve tereyağın bu çarpanla satılır. {kalite >= 80 ? "Kalite 80'in üstünde: mandırada %10 fazla ürün çıkıyor." : "80'i geçince mandıra %10 fazla ürün çıkarır."}
       </p>
+    </Kutu>
+  );
+}
+
+/** Pazar tahtası: kasabalıların günlük özel siparişleri (her gün yenilenir) */
+function PazarTahtasi({ c }: { c: Ctx }) {
+  const i = c.d.isletmeler.ciftlik;
+  const liste: { kim: string; mallar: Record<string, number>; odul: number; tamam: boolean }[] = i.veri.pazar ?? [];
+  if (!liste.length) return null;
+  return (
+    <Kutu baslik="🧺 Pazar tahtası" sag={<small class="soluk">her gün yenilenir</small>}>
+      <p class="soluk kucuk-yazi">Kasabalıların özel siparişleri: normal fiyattan %30 fazla öder, usta XP'si verir.</p>
+      {liste.map((p, n) => {
+        const yeter = Object.entries(p.mallar).every(([m, k]) => (i.stok[m as Mal] ?? 0) >= k);
+        return (
+          <div key={n} class={"secim" + (p.tamam ? " kilitli" : "")}>
+            <span><b>{p.kim}</b><br /><small>{Object.entries(p.mallar).map(([m, k]) => `${k} ${MAL_EMOJI[m as Mal]} ${mal(m as Mal)}`).join(" + ")}</small></span>
+            {p.tamam ? <span>✅</span> : <button class="kucuk" disabled={!yeter} onClick={() => c.e("pazar_teslim", { rol: "ciftlik", i: n }, `${p.kim} siparişi teslim edildi!`)}>{tl(p.odul)}</button>}
+          </div>
+        );
+      })}
     </Kutu>
   );
 }
