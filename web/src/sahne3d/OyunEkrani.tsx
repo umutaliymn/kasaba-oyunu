@@ -3,6 +3,7 @@ import type { Ctx } from "../app";
 import { Sahne3D, type SahneAyar } from "./motor";
 import type { Rol } from "../api";
 import { enerjiBirim, enerjiSimdi, sonrakiEnerjiDk } from "../enerji";
+import { tl } from "../ui";
 
 /** Bir rol oyununun ortak yaşam döngüsü: sahneyi kurar, oyun durumunu (Ctx) her yoklamada iletir. */
 export interface RolOyunu {
@@ -52,21 +53,28 @@ export function OyunEkrani({ c, kur, ayar, yukseklik, vardiya }: {
     return () => { bitti = true; clearInterval(hudZaman); oyun.current?.dur(); oyun.current = null; s?.dur(); };
   }, []);
 
-  useEffect(() => { oyun.current?.guncelle(c); }, [c.d]);
+  useEffect(() => { oyun.current?.guncelle(c); if (ayar.disari) sahne.current?.mevsim(c.d.kasaba.mevsim ?? ""); }, [c.d]);
 
   const h = oyun.current?.hud();
   const birim = vardiya ? enerjiBirim(c, vardiya) : 1;
   // enerji bitince vardiya kendiliğinden kapanır; içerideki müşteriler işini bitirir
-  useEffect(() => { if (vardiya && acik && birim <= 0) { setAcik(false); if (sahne.current) sahne.current.acik = false; } }, [birim <= 0, acik]);
+  const [ozet, setOzet] = useState(false);
   const ac = (v: boolean) => { setAcik(v); if (sahne.current) sahne.current.acik = v; };
+  const bitir = () => { ac(false); setOzet(true); };
+  // enerji bitince vardiya kendiliğinden kapanır; içerideki müşteriler işini bitirir, özet gösterilir
+  useEffect(() => { if (vardiya && acik && birim <= 0) bitir(); }, [birim <= 0, acik]);
+  const baslat = () => { c.sessiz("vardiya_baslat", { rol: vardiya }).catch(() => {}); setOzet(false); ac(true); };
   const en = c.d.ben.enerji;
+  const vd = en?.vardiya;
+  const vKazanc = vd?.rol === vardiya ? Math.round(vd?.kazanc ?? 0) : 0;
   const reklamIzle = () => {
     setReklam(15);
     const i = setInterval(() => setReklam((n) => {
-      if (n <= 1) { clearInterval(i); c.e("reklam", {}, `+${en?.reklam_enerji ?? 15} ⚡ enerji`); return 0; }
+      if (n <= 1) { clearInterval(i); c.e("reklam", {}, "Vardiya kazancın ikiye katlandı! 🎉"); return 0; }
       return n - 1;
     }), 1000);
   };
+  const birimAd = vardiya === "restoran" ? "tabak" : vardiya === "eglence" ? "misafir" : "müşteri";
   return (
     <div class="s3-kap" style={yukseklik ? { height: yukseklik } : undefined}>
       <canvas ref={kanvas} />
@@ -79,20 +87,27 @@ export function OyunEkrani({ c, kur, ayar, yukseklik, vardiya }: {
         </div>
       )}
       {(uyari || h?.mesaj) && <div class="s3-mesaj">{uyari || h?.mesaj}</div>}
-      {vardiya && hazir && acik && <button class="kucuk ikincil s3-kapat" onClick={() => ac(false)}>⏸ Vardiyayı bitir</button>}
+      {vardiya && hazir && acik && <button class="kucuk ikincil s3-kapat" onClick={bitir}>⏸ Vardiyayı bitir</button>}
       {vardiya && hazir && !acik && (
         <div class="s3-vardiya">
           {reklam > 0 ? (
             <div class="s3-reklam"><b>📺 Reklam</b><small>Deneme sürümü: burada kısa bir reklam oynayacak.</small><b class="buyuk">{reklam}</b></div>
+          ) : ozet && vKazanc > 0 ? (
+            <>
+              <b>Vardiya bitti! 🎉</b>
+              <div class="ozet-satir"><span>💰 {tl(vKazanc)}</span><span>👥 {Math.round(vd?.n ?? 0)} {birimAd}</span></div>
+              {vd?.kat ? <small>📺 Reklamla +{tl(vd?.ek ?? 0)} kazandın.</small>
+                : en && en.reklam_kalan > 0 && <button class="ana" onClick={reklamIzle}>📺 Reklam izle, kazancı ikiye katla (+{tl(Math.min(vKazanc, en.reklam_tavan))})</button>}
+              <button class="kucuk ikincil" onClick={() => setOzet(false)}>Tamam</button>
+            </>
           ) : (
             <>
               <b>{birim > 0 ? "Vardiyaya sen geç" : "Enerjin bitti ⚡"}</b>
               <small>{birim > 0 ? "İşletmen kendi halinde çalışıyor. Müşterilere kendin bakarsan daha çok kazanırsın, her müşteri enerji harcar." : "İşletmen kendi halinde çalışmaya devam ediyor. Enerji zamanla dolar."}</small>
               {en && <div class="enerji-cubuk"><i style={{ width: `${Math.min(100, enerjiSimdi(c) / en.max * 100)}%` }} /><span>⚡ {Math.floor(enerjiSimdi(c))}/{en.max}</span></div>}
               {birim > 0
-                ? <button class="ana" onClick={() => ac(true)}>▶ Vardiyayı başlat</button>
+                ? <button class="ana" onClick={baslat}>▶ Vardiyayı başlat</button>
                 : <small class="soluk">Sonraki ⚡ {sonrakiEnerjiDk(c)} dk içinde</small>}
-              {en && enerjiSimdi(c) < en.max && en.reklam_kalan > 0 && <button class="kucuk ikincil" onClick={reklamIzle}>📺 Reklam izle (+{en.reklam_enerji} ⚡, bugün {en.reklam_kalan} hak)</button>}
             </>
           )}
         </div>

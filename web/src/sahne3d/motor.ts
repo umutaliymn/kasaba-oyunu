@@ -66,7 +66,7 @@ export const V = {
 
 type Guncelle = (dt: number, t: number) => void;
 
-export interface SahneAyar { merkez?: [number, number]; boy?: number; aci?: number; egim?: number; zemin?: number; gok?: number; }
+export interface SahneAyar { merkez?: [number, number]; boy?: number; aci?: number; egim?: number; zemin?: number; gok?: number; disari?: boolean; }
 
 
 /** Ortak görsel kalite: yumuşak gölge, film benzeri ton, hafif ortam yansıması (modeller daha hacimli görünür) */
@@ -200,6 +200,33 @@ export class Sahne3D {
     const p = this.ekranda(konum);
     el.style.left = p.x + "px"; el.style.top = p.y + "px";
     setTimeout(() => el.remove(), 1300);
+  }
+
+  private mevsimNokta?: THREE.Points;
+  private mevsimAd = "";
+  private mevsimSil?: () => void;
+  /** Açık hava sahnelerinde mevsim parçacıkları: ilkbaharda çiçek, sonbaharda yaprak, kışın kar */
+  mevsim(m: string) {
+    if (m === this.mevsimAd) return;
+    this.mevsimAd = m;
+    if (this.mevsimNokta) { this.scene.remove(this.mevsimNokta); this.mevsimNokta.geometry.dispose(); this.mevsimNokta = undefined; this.mevsimSil?.(); }
+    const renk = { ilkbahar: 0xf6b6cf, sonbahar: 0xe08a2e, kis: 0xffffff }[m];
+    if (!renk) return;
+    const n = m === "kis" ? 260 : 90, B = this.boy * 1.3;
+    const konum = new Float32Array(n * 3);
+    for (let i = 0; i < n; i++) { konum[i * 3] = this.merkez.x + (Math.random() - 0.5) * B * 2; konum[i * 3 + 1] = Math.random() * 10; konum[i * 3 + 2] = this.merkez.z + (Math.random() - 0.5) * B * 2; }
+    const geo = new THREE.BufferGeometry(); geo.setAttribute("position", new THREE.BufferAttribute(konum, 3));
+    const nokta = new THREE.Points(geo, new THREE.PointsMaterial({ color: renk, size: m === "kis" ? 0.12 : 0.16, transparent: true, opacity: 0.85 }));
+    this.mevsimNokta = nokta; this.scene.add(nokta);
+    this.mevsimSil = this.her((dt, t) => {
+      const p = geo.getAttribute("position") as THREE.BufferAttribute;
+      for (let i = 0; i < p.count; i++) {
+        let y = p.getY(i) - dt * (m === "kis" ? 1.2 : 0.9);
+        if (y < 0) y += 10;
+        p.setY(i, y); p.setX(i, p.getX(i) + Math.sin(t * 0.8 + i) * dt * 0.25);
+      }
+      p.needsUpdate = true;
+    });
   }
 
   private kare() {

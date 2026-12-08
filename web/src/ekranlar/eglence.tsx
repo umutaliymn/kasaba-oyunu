@@ -37,7 +37,7 @@ export function Eglence({ c }: { c: Ctx }) {
   const tamir = Math.round((100 - durum) * 4 * i.seviye);
   return (
     <div class="sayfa">
-      <OyunEkrani c={c} vardiya="eglence" kur={eglenceKur} ayar={{ boy: 11.2, merkez: [0, 1.0], aci: 0, egim: 0.95, gok: 0x9fd4ef }} />
+      <OyunEkrani c={c} vardiya="eglence" kur={eglenceKur} ayar={{ disari: true, boy: 11.2, merkez: [0, 1.0], aci: 0, egim: 0.95, gok: 0x9fd4ef }} />
       <p class="soluk kucuk-yazi oyun-ipucu">Ziyaretçiler istedikleri {i.veri.mekan === "sinema" ? "salonun" : "oyuncağın"} sırasına girer. Dokun → tur başlar; tam dolu tur %25 fazla kazandırır. Bozulan oyuncağa dokunup tamir et. Görevli tutarsan turları kendileri başlatır.</p>
       <Kutu baslik={`${i.veri.mekan === "sinema" ? "🎬" : "🎢"} ${m.ad}`} sag={<b>{tl(i.para)}</b>}>
         <p>Bugün {sayi(d.kasaba.gunluk?.ziyaretci)} ziyaretçi geldi, {sayi(canli)}/{kapasite} misafiri sen ağırladın. Sen yokken görevliler idare ediyor.</p>

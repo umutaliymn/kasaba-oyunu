@@ -21,6 +21,7 @@ export function KasabaEkrani({ c }: { c: Ctx }) {
     <div class="sayfa">
       {k.gun > (k.sezon_gun || 28) && <Sezon d={d} />}
       <Kasaba3D d={d} git={git} />
+      {k.mevsim && k.mevsimler?.[k.mevsim] && <p class="hava-yazi">{k.mevsimler[k.mevsim].emoji} <b>{k.mevsimler[k.mevsim].ad}</b> ({7 - ((k.gun - 1) % 7)} gün kaldı): {k.mevsimler[k.mevsim].aciklama}</p>}
       <p class="hava-yazi">{HAVA[k.hava]?.emoji} Bugün hava {HAVA[k.hava]?.ad.toLocaleLowerCase("tr-TR")}: {HAVA[k.hava]?.etki}</p>
       <HaftaKarti d={d} />
       <ProjeKarti c={c} />

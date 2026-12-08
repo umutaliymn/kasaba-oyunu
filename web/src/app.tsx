@@ -156,6 +156,7 @@ export function App() {
             const r = (roller.includes(sekme as Rol) && sekme !== "belediye" ? sekme : roller.find((x) => x !== "belediye")) as Rol | undefined;
             return r ? <ParaGostergesi key={r} deger={d.isletmeler[r].para} /> : null;
           })()}
+          {d.kasaba.mevsim && <span title={d.kasaba.mevsimler?.[d.kasaba.mevsim]?.ad}>{d.kasaba.mevsimler?.[d.kasaba.mevsim]?.emoji}</span>}
           <span title={HAVA[d.kasaba.hava]?.ad}>{HAVA[d.kasaba.hava]?.emoji}</span>
           <SesDugmesi />
         </div>

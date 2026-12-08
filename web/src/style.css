@@ -423,3 +423,4 @@ label > input, label > select, label > .adet { margin-top: 4px; }
 .s3-secim { z-index: 7 !important; }
 .s3-miktar button { color: #2b2a26; }
 .s3-miktar button.tamam { color: #fff; }
+.ozet-satir { display: flex; gap: 14px; font-size: 1.15rem; font-weight: 800; }

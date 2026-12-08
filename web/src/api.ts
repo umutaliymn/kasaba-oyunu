@@ -57,13 +57,13 @@ export interface Is { id: number; rol: Rol; tur: "tarla" | "atolye"; yuva: numbe
 export interface Kart { id: number; baslik: string; secenekler: { etiket: string; para: number; mutluluk: number }[]; secilen: number | null }
 export interface Durum {
   simdi: string;
-  ben: { id: string; ad: string; roller: Rol[]; enerji?: { deger: number; max: number; dk: number; maliyet: Partial<Record<Rol, number>>; reklam_enerji: number; reklam_kalan: number } };
+  ben: { id: string; ad: string; roller: Rol[]; enerji?: { deger: number; max: number; dk: number; maliyet: Partial<Record<Rol, number>>; reklam_enerji: number; reklam_kalan: number; reklam_tavan: number; vardiya?: { rol?: string; kazanc?: number; n?: number; kat?: boolean; ek?: number } } };
   kasaba: { yetisiyor?: boolean; 
     ad: string; kod: string; gun: number; nufus: number; mutluluk: number; kasa: number; vergi: number; konut: number;
     konut_kap: number; hizmet: number; hizmet_kap: number; hiz: number; konut_maliyet: number; hizmet_maliyet: number;
     gosterge: { ihtiyac: number; fiyat: number; hizmet: number; eglence: number };
     puan: number; servet: number; gunluk: Record<string, number>; dun: Record<string, number>; gun_bitis: string; hafta: any;
-    olay: Olay | Record<string, never>; hava: Hava; sezon_gun: number; proje: Proje; projeler: Record<string, ProjeTanim>; festival: { ucret: number; hazir: string };
+    olay: Olay | Record<string, never>; hava: Hava; sezon_gun: number; proje: Proje; projeler: Record<string, ProjeTanim>; festival: { ucret: number; hazir: string }; mevsim?: string; mevsimler?: Record<string, { ad: string; emoji: string; aciklama: string }>;
   };
   oyuncular: { ad: string; son_gorulme: string; roller: Rol[]; istatistik: Record<string, number>; ben: boolean }[];
   mesajlar: { id: number; ad: string; rol: Rol | null; metin: string; zaman: string; ben: boolean }[];

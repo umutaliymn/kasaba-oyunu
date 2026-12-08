@@ -26,7 +26,7 @@ export function Ciftlik({ c }: { c: Ctx }) {
 
   return (
     <div class="sayfa">
-      <OyunEkrani c={c} kur={ciftlikKur} ayar={{ boy: 10.6, merkez: [0.4, 0.6], aci: 0, egim: 0.98, gok: 0x9fd4ef }} yukseklik="68vh" />
+      <OyunEkrani c={c} kur={ciftlikKur} ayar={{ disari: true, boy: 10.6, merkez: [0.4, 0.6], aci: 0, egim: 0.98, gok: 0x9fd4ef }} yukseklik="68vh" />
       <p class="soluk kucuk-yazi oyun-ipucu">Toprağa dokun → ek. 💧 çıkınca sula, ✋ çıkınca hasat et. Ağıla dokun → süt, yumurta, bal topla (hayvanlar ambardaki mısır ve buğdayı yer, yoksa yem parası ödersin). Mandıra ve değirmene dokun → peynir, yoğurt, tereyağı, un yap.</p>
       <Kutu baslik="🚜 Çiftlik" sag={<b>{tl(i.para)}</b>}>
         <Stok stok={i.stok} bos="Ambar boş. Tarla ek, hayvanları topla." />

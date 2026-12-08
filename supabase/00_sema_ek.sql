@@ -50,3 +50,4 @@ end $$;
 alter table oyun.oyuncular add column if not exists enerji numeric not null default 40;
 alter table oyun.oyuncular add column if not exists enerji_t timestamptz not null default now();
 alter table oyun.oyuncular add column if not exists reklam jsonb not null default '{}'::jsonb;
+alter table oyun.oyuncular add column if not exists vardiya jsonb not null default '{}'::jsonb;

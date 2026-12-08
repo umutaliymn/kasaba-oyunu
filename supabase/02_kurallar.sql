@@ -96,8 +96,22 @@ select '{
                    {"ad": "Çay bahçesi", "para": 28000, "mallar": {"simit": 120, "bal": 30, "yogurt": 100}}]}
   },
   "proje_mutluluk": 1,
-  "maas": {"kasiyer": 90, "asci": 100, "garson": 80, "gorevli": 80, "bakim": 60, "coban": 80, "zabita": 60, "temizlik": 60, "mudur": 120, "filo": 90}, "proje_asama_odul": 3, "enerji_max": 40, "enerji_dk": 15, "enerji_maliyet": {"market": 1, "restoran": 1, "eglence": 0.5}, "reklam_enerji": 15, "reklam_gunluk": 3, "bufe_rezerv": 20, "festival_taban": 3000, "festival_kisi": 30, "festival_dk": 360, "festival_ara_dk": 1440, "festival_mutluluk": 4, "hafta_zorlasma": 0.15, "kampanya_dk": 480, "kampanya_indirim": 0.15, "kampanya_ek": 0.5,
+  "maas": {"kasiyer": 90, "asci": 100, "garson": 80, "gorevli": 80, "bakim": 60, "coban": 80, "zabita": 60, "temizlik": 60, "mudur": 120, "filo": 90}, "proje_asama_odul": 3, "enerji_max": 100, "enerji_dk": 4, "enerji_maliyet": {"market": 1, "restoran": 1, "eglence": 0.5}, "reklam_enerji": 0, "reklam_gunluk": 3, "reklam_kat": 1, "reklam_tavan": 5000, "bufe_rezerv": 20, "festival_taban": 3000, "festival_kisi": 30, "festival_dk": 360, "festival_ara_dk": 1440, "festival_mutluluk": 4, "hafta_zorlasma": 0.15, "kampanya_dk": 480, "kampanya_indirim": 0.15, "kampanya_ek": 0.5,
   "hava_olasilik": {"gunes": 45, "bulut": 15, "yagmur": 25, "kar": 15},
+  "mevsimler": {
+    "ilkbahar": {"ad": "İlkbahar", "emoji": "🌸", "tarla_hiz": 1.2, "tarla_verim": 1.0, "eglence": 1.0, "bakim": 1.0,
+                 "hava": {"gunes": 40, "bulut": 20, "yagmur": 40, "kar": 0}, "talep": {"yumurta": 1.15, "bal": 1.1},
+                 "aciklama": "Tarlalar %20 hızlı büyür, yağmur sık yağar. Yumurta ve bal daha çok satılır."},
+    "yaz":      {"ad": "Yaz", "emoji": "☀️", "tarla_hiz": 1.0, "tarla_verim": 0.9, "eglence": 1.25, "bakim": 1.0,
+                 "hava": {"gunes": 75, "bulut": 15, "yagmur": 10, "kar": 0}, "talep": {"yogurt": 1.3, "sut": 1.15, "domates": 1.2},
+                 "aciklama": "Eğlenceye %25 fazla kişi gelir. Yoğurt, süt ve domates daha çok satılır. Sıcakta tarlalar %10 az verir."},
+    "sonbahar": {"ad": "Sonbahar", "emoji": "🍂", "tarla_hiz": 1.0, "tarla_verim": 1.25, "eglence": 0.9, "bakim": 1.0,
+                 "hava": {"gunes": 35, "bulut": 35, "yagmur": 30, "kar": 0}, "talep": {"patates": 1.2, "un": 1.15, "ekmek": 1.1},
+                 "aciklama": "Hasat zamanı: tarlalar %25 fazla verir. Patates, un ve ekmek daha çok satılır."},
+    "kis":      {"ad": "Kış", "emoji": "❄️", "tarla_hiz": 0.7, "tarla_verim": 0.9, "eglence": 0.8, "bakim": 1.3,
+                 "hava": {"gunes": 25, "bulut": 25, "yagmur": 10, "kar": 40}, "talep": {"bal": 1.3, "sut": 1.15, "peynir": 1.15, "tereyag": 1.2},
+                 "aciklama": "Tarlalar yavaş büyür, eğlenceye az kişi gelir, binaların ısınma gideri %30 artar. Bal, süt, peynir ve tereyağı daha çok satılır."}
+  },
   "beklenti_baslangic": 40, "beklenti_kisi": 8, "beklenti_max": 22,
   "hafta_odul": 1500,
   "buyume_carpan": 0.5,
@@ -225,6 +239,13 @@ $$;
 
 create or replace function oyun.a(p text) returns numeric language sql immutable as $$ select (oyun.ayarlar()->>p)::numeric $$;
 create or replace function oyun.aj(variadic p text[]) returns jsonb language sql immutable as $$ select oyun.ayarlar() #> p $$;
+-- Mevsim: sezonun her haftası bir mevsim (1. hafta ilkbahar ... 4. hafta kış)
+create or replace function oyun.mevsim(p_gun int) returns text language sql immutable as $$
+  select (array['ilkbahar', 'yaz', 'sonbahar', 'kis'])[((greatest(p_gun, 1) - 1) / 7) % 4 + 1] $$;
+create or replace function oyun.ms(p_gun int, p_anahtar text) returns numeric language sql immutable as $$
+  select coalesce((oyun.ayarlar() #>> array['mevsimler', oyun.mevsim(p_gun), p_anahtar])::numeric, 1) $$;
+create or replace function oyun.ms_talep(p_gun int, p_mal text) returns numeric language sql immutable as $$
+  select coalesce((oyun.ayarlar() #>> array['mevsimler', oyun.mevsim(p_gun), 'talep', p_mal])::numeric, 1) $$;
 
 -- Kim kimden ne alabilir: üretici veya Depo'dan, ve sadece işine yarayan malı
 create or replace function oyun.tedarik_gecerli(p_alici text, p_satici text, p_mal text) returns boolean language sql immutable as $$
@@ -412,6 +433,13 @@ begin
   if v < p_miktar - 0.0001 then raise exception 'Enerjin bitti ⚡ Biraz dinlen ya da reklam izle.'; end if;
   update oyun.oyuncular set enerji = v - p_miktar, enerji_t = p_zaman where id = p_oid;
 end $$;
+
+-- Vardiya: oyuncunun şu anki canlı oturumunda kazandığı (özet ekranı ve reklamla ikiye katlama için)
+create or replace function oyun.vardiya_ekle(p_oid uuid, p_rol text, p_kazanc numeric, p_n numeric) returns void language sql as $$
+  update oyun.oyuncular set vardiya = case when vardiya->>'rol' = p_rol and not coalesce((vardiya->>'kat')::boolean, false)
+      then vardiya || jsonb_build_object('kazanc', round(coalesce((vardiya->>'kazanc')::numeric, 0) + p_kazanc, 2), 'n', coalesce((vardiya->>'n')::numeric, 0) + p_n)
+      else jsonb_build_object('rol', p_rol, 'kazanc', round(p_kazanc, 2), 'n', p_n, 'bas', now(), 'kat', false) end
+  where id = p_oid $$;
 
 -- Belediye festivali: kasadaki fazla parayı kasabaya geri döndüren tekrarlanabilir harcama
 create or replace function oyun.festival_ucret(p_k oyun.kasabalar) returns numeric language sql stable as $$
@@ -772,7 +800,8 @@ begin
     v_olcek := greatest(oyun.seviye(p_k.id, 'ciftlik'), p_k.nufus / 60.0);
     for r in select * from (values ('bugday', 460), ('misir', 50), ('domates', 80), ('patates', 60), ('sut', 400), ('yumurta', 100), ('bal', 12)) t(mal, gunluk) loop
       v := r.gunluk * v_olcek * v_verim * p_f
-           * (case when r.mal in ('bugday', 'misir', 'domates', 'patates') then (case when oyun.olay_var(p_k, 'kuraklik') then 0.6 when p_k.hava = 'yagmur' then 1.1 else 1 end) else 1 end);
+           * (case when r.mal in ('bugday', 'misir', 'domates', 'patates') then (case when oyun.olay_var(p_k, 'kuraklik') then 0.6 when p_k.hava = 'yagmur' then 1.1 else 1 end)
+              * oyun.ms(p_k.gun, 'tarla_hiz') * oyun.ms(p_k.gun, 'tarla_verim') else 1 end);
       perform oyun.stok_ekle(p_k.id, 'ciftlik', r.mal, v);
       perform oyun.sayac(p_k.id, 'uretim_' || r.mal, v);
       perform oyun.para(p_k.id, 'ciftlik', -v * oyun.taban(r.mal) * oyun.a('yem_orani'));
@@ -975,7 +1004,7 @@ begin
     -- kampanyalı mal: indirimli satılır, komşu kasabalardan da müşteri gelir
     if v_kampanya then v_carpan := v_carpan * (1 - oyun.a('kampanya_indirim')); end if;
     v_fiyat := m.taban * oyun.a('kar_markup') * v_carpan;
-    v_talep := k.nufus * m.sepet * f;
+    v_talep := k.nufus * m.sepet * f * oyun.ms_talep(k.gun, m.mal);
     v_satis := least(oyun.stok(k.id, 'market', m.mal), v_talep * (case when v_kampanya then 1 + oyun.a('kampanya_ek') else 1 end)
                * v_kap_oran * greatest(0.2, 1 - greatest(0, v_carpan - 1) * 1.5));
     if v_satis > 0 then
@@ -1005,7 +1034,7 @@ begin
                   + k.nufus * 0.08) * f);
   -- bayramda herkes eğlenceye çıkar (kapasite yine sınır)
   if (k.hafta->>'bayram_bitis')::timestamptz > p_zaman then v_eg_ziyaret := least(v_eg_kap * f, v_eg_ziyaret * 1.4); end if;
-  v_eg_ziyaret := least(v_eg_kap * f, v_eg_ziyaret * (case k.hava when 'gunes' then 1.1 when 'kar' then 0.8 when 'yagmur' then 0.9 else 1 end)
+  v_eg_ziyaret := least(v_eg_kap * f, v_eg_ziyaret * oyun.ms(k.gun, 'eglence') * (case k.hava when 'gunes' then 1.1 when 'kar' then 0.8 when 'yagmur' then 0.9 else 1 end)
                   * (case when oyun.olay_var(k, 'firtina') then 0.4 else 1 end));
   if v_eg_ziyaret > 0 then
     perform oyun.gelir(k.id, 'eglence', v_eg_ziyaret * (v_mekan->>'bilet')::numeric * v_carpan);
@@ -1210,7 +1239,7 @@ begin
     servet = excluded.servet, puan = excluded.puan;
 
   -- hizmet bakımı
-  update oyun.kasabalar set kasa = kasa - hizmet * oyun.a('hizmet_bakim') where id = k.id;
+  update oyun.kasabalar set kasa = kasa - hizmet * oyun.a('hizmet_bakim') * oyun.ms(k.gun, 'bakim') where id = k.id;
 
   -- çalışan maaşları (her gün): kasiyer, aşçı, garson, görevli, çoban, şoför, vardiya müdürü...
   -- büyüyen işletmede maaşlar da artar (her seviye +%25)
@@ -1227,7 +1256,7 @@ begin
   end loop;
 
   -- yeni günün havası (aralık: kış) ve belki bir kriz
-  update oyun.kasabalar set hava = (select h.key from jsonb_each_text(oyun.aj('hava_olasilik')) h
+  update oyun.kasabalar set hava = (select h.key from jsonb_each_text(coalesce(oyun.aj('mevsimler', oyun.mevsim(k.gun + 1), 'hava'), oyun.aj('hava_olasilik'))) h
       order by -ln(random()) / greatest((h.value)::numeric, 0.001) limit 1) where id = k.id;
   select * into k from oyun.kasabalar where id = p_kid;
   -- kriz uzun süre gelmediyse ihtimal artar (her sakin gün +%10)
@@ -1263,6 +1292,10 @@ begin
   from (select c from jsonb_array_elements(oyun.kart_havuzu()) c order by random() limit 3) t;
 
   perform oyun.akis_ekle(k.id, null, format('%s. gün başladı. Nüfus %s, mutluluk %s.', k.gun + 1, round(k.nufus), round(k.mutluluk)), p_zaman);
+  if oyun.mevsim(k.gun + 1) <> oyun.mevsim(k.gun) then
+    perform oyun.akis_ekle(k.id, null, format('%s %s geldi! %s', oyun.aj('mevsimler', oyun.mevsim(k.gun + 1), 'emoji') #>> '{}',
+      oyun.aj('mevsimler', oyun.mevsim(k.gun + 1), 'ad') #>> '{}', oyun.aj('mevsimler', oyun.mevsim(k.gun + 1), 'aciklama') #>> '{}'), p_zaman);
+  end if;
 end $$;
 
 -- =====================================================================

@@ -27,7 +27,7 @@ export function Depo({ c }: { c: Ctx }) {
 
   return (
     <div class="sayfa">
-      <OyunEkrani c={c} kur={depoKur} ayar={{ boy: 11.6, merkez: [0, 0.4], aci: 0, egim: 0.95, gok: 0x9fd4ef }} />
+      <OyunEkrani c={c} kur={depoKur} ayar={{ disari: true, boy: 11.6, merkez: [0, 0.4], aci: 0, egim: 0.95, gok: 0x9fd4ef }} />
       <p class="soluk kucuk-yazi oyun-ipucu">Sandığa dokun → işçin kamyona yükler (tekrar dokun → indirir). Kamyona dokun → yola çıkar. %80 dolu sefer prim kazandırır. 🛃 Gümrük kapısına giden/gelen yükler de senin kamyonlarınla taşınır.</p>
       <Kutu baslik="🚚 Depo ve Nakliye" sag={<b>{tl(i.para)}</b>}>
         <div class="kamyonlar">

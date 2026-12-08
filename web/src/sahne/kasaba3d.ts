@@ -206,11 +206,11 @@ export class KasabaSahne {
   }
 
   private sabitleriKur() {
-    const zemin = new THREE.Mesh(new THREE.BoxGeometry(42, 1, 42), M.mat(M.R.cimen));
-    zemin.position.y = -0.5; zemin.receiveShadow = true;
+    // Kasaba geniş bir arazinin ortasında: uzaklara uzanan çayır, ormanlar, tepeler, tarlalar, dağlar
+    const zemin = new THREE.Mesh(new THREE.PlaneGeometry(320, 320), this.zeminMat);
+    zemin.rotation.x = -Math.PI / 2; zemin.receiveShadow = true;
     this.scene.add(zemin);
-    const kenar = new THREE.Mesh(new THREE.BoxGeometry(42.4, 1.6, 42.4), M.mat(M.R.toprak));
-    kenar.position.y = -1.3; this.scene.add(kenar);
+    this.araziKur();
     // yollar
     // tek giriş: doğu-batı yolu batıdaki kasaba kapısından girer; diğer uçlar kasabanın içinde biter
     for (const [w, d, x, z] of [[36.5, 2.2, -3, 0], [2.2, 27, 0, 0.5]]) {
@@ -241,6 +241,113 @@ export class KasabaSahne {
     this.scene.add(M.silindir(0.35, 0.3, M.R.mavi, 0, 0.5, 0, 8));
   }
 
+  zeminMat = new THREE.MeshStandardMaterial({ color: 0x8cc66d, roughness: 1 });
+  private yaprakMat = new THREE.MeshStandardMaterial({ color: 0x5fa04a, roughness: 0.9, flatShading: true });
+  private yaprakMat2 = new THREE.MeshStandardMaterial({ color: 0x77b552, roughness: 0.9, flatShading: true });
+  private tepeMat = new THREE.MeshStandardMaterial({ color: 0x86bd62, roughness: 1, flatShading: true });
+  private tarlaMatlar = [0xd9c06a, 0x9cc65a, 0xa47a4c, 0xc8d77a].map((c) => new THREE.MeshStandardMaterial({ color: c, roughness: 1 }));
+  private agacModelleri: THREE.Object3D[] = [];
+  private mevsimAd = "";
+
+  /** Kasabanın dışındaki doğa: hep aynı görünsün diye sabit tohumlu rastgele */
+  private araziKur() {
+    let tohum = 7;
+    const r = () => { tohum = (tohum * 16807) % 2147483647; return tohum / 2147483647; };
+    const disarida = (x: number, z: number) => Math.abs(x) > 23 || Math.abs(z) > 23;
+    // kasabadan dışarı uzanan batı yolu (kapıdan ufka)
+    const yol = new THREE.Mesh(new THREE.BoxGeometry(140, 0.05, 2.2), M.mat(M.R.yol));
+    yol.position.set(-21 - 70, 0.025, 0); yol.receiveShadow = true; this.scene.add(yol);
+    // yamalı tarlalar (kuzeybatı ve güneydoğu)
+    for (let i = 0; i < 26; i++) {
+      const x = (r() < 0.5 ? -1 : 1) * (30 + r() * 45), z = (r() < 0.5 ? -1 : 1) * (28 + r() * 45);
+      if (Math.abs(z) < 4) continue;
+      const t = new THREE.Mesh(new THREE.BoxGeometry(5 + r() * 6, 0.04, 4 + r() * 5), this.tarlaMatlar[i % 4]);
+      t.position.set(x, 0.02, z); t.rotation.y = Math.round(r()) * 0.05; t.receiveShadow = true; this.scene.add(t);
+    }
+    // ormanlar: tek çizimde yüzlerce ağaç (InstancedMesh)
+    const govde = new THREE.CylinderGeometry(0.12, 0.16, 0.7, 5); govde.translate(0, 0.35, 0);
+    const tac1 = new THREE.ConeGeometry(0.85, 2.0, 6); tac1.translate(0, 1.6, 0);
+    const tac2 = new THREE.IcosahedronGeometry(0.9, 0); tac2.translate(0, 1.4, 0);
+    const N = 420;
+    const g1 = new THREE.InstancedMesh(govde, M.mat(M.R.toprak), N);
+    const y1 = new THREE.InstancedMesh(tac1, this.yaprakMat, N);
+    const y2 = new THREE.InstancedMesh(tac2, this.yaprakMat2, N);
+    const mtx = new THREE.Matrix4(), q = new THREE.Quaternion(), v = new THREE.Vector3(), sc = new THREE.Vector3();
+    let n1 = 0, n2 = 0, ng = 0;
+    const merkezler: [number, number][] = [[-45, -40], [40, -48], [55, 30], [-38, 52], [-70, 10], [70, -5], [5, 70], [0, -72]];
+    for (const [mx, mz] of merkezler) for (let i = 0; i < 52; i++) {
+      const a = r() * Math.PI * 2, d = Math.sqrt(r()) * 16;
+      const x = mx + Math.cos(a) * d, z = mz + Math.sin(a) * d;
+      if (!disarida(x, z) || Math.abs(z) < 3.5) continue;
+      const s0 = 0.8 + r() * 0.9;
+      mtx.compose(v.set(x, 0, z), q.setFromAxisAngle(new THREE.Vector3(0, 1, 0), r() * 6), sc.set(s0, s0, s0));
+      if (ng < N) g1.setMatrixAt(ng++, mtx);
+      if (r() < 0.55) { if (n1 < N) y1.setMatrixAt(n1++, mtx); } else if (n2 < N) y2.setMatrixAt(n2++, mtx);
+    }
+    // seyrek tek ağaçlar
+    for (let i = 0; i < 160; i++) {
+      const x = r() * 180 - 90, z = r() * 180 - 90;
+      if (!disarida(x, z) || Math.abs(z) < 3.5) continue;
+      const s0 = 0.7 + r() * 0.8;
+      mtx.compose(v.set(x, 0, z), q.setFromAxisAngle(new THREE.Vector3(0, 1, 0), r() * 6), sc.set(s0, s0, s0));
+      if (ng < N) g1.setMatrixAt(ng++, mtx);
+      if (r() < 0.5) { if (n1 < N) y1.setMatrixAt(n1++, mtx); } else if (n2 < N) y2.setMatrixAt(n2++, mtx);
+    }
+    g1.count = ng; y1.count = n1; y2.count = n2;
+    for (const m of [g1, y1, y2]) { m.castShadow = true; m.receiveShadow = true; this.scene.add(m); }
+    // yumuşak tepeler ve uzakta karlı dağlar
+    for (let i = 0; i < 14; i++) {
+      const a = (i / 14) * Math.PI * 2 + r() * 0.3, d = 60 + r() * 30;
+      const t = new THREE.Mesh(new THREE.IcosahedronGeometry(1, 1), this.tepeMat);
+      t.scale.set(10 + r() * 10, 3 + r() * 4, 10 + r() * 10); t.position.set(Math.cos(a) * d, -1, Math.sin(a) * d);
+      if (Math.abs(t.position.z) < 12 && t.position.x < 0) continue;
+      t.receiveShadow = true; this.scene.add(t);
+    }
+    const dagMat = new THREE.MeshStandardMaterial({ color: 0x8f9aa6, roughness: 1, flatShading: true });
+    const karMat = new THREE.MeshStandardMaterial({ color: 0xf6f8fb, roughness: 1, flatShading: true });
+    for (let i = 0; i < 9; i++) {
+      const a = -0.6 + i * 0.32, d = 115 + r() * 15, h = 18 + r() * 14;
+      const dag = new THREE.Mesh(new THREE.ConeGeometry(14 + r() * 8, h, 6), dagMat);
+      dag.position.set(Math.cos(a) * d, h / 2 - 2, Math.sin(a) * d - 40); this.scene.add(dag);
+      const tepe = new THREE.Mesh(new THREE.ConeGeometry(5.5, h * 0.32, 6), karMat);
+      tepe.position.set(dag.position.x, dag.position.y + h * 0.34, dag.position.z); this.scene.add(tepe);
+    }
+    // küçük bir göl
+    const gol = new THREE.Mesh(new THREE.CircleGeometry(9, 24), new THREE.MeshStandardMaterial({ color: 0x6fb3d9, roughness: 0.3, metalness: 0.1 }));
+    gol.rotation.x = -Math.PI / 2; gol.scale.set(1.4, 1, 1); gol.position.set(34, 0.03, 34); this.scene.add(gol);
+  }
+
+  /** Mevsime göre çimen, yaprak ve ağaç renkleri */
+  private mevsimUygula(mevsim: string) {
+    if (mevsim === this.mevsimAd) return;
+    this.mevsimAd = mevsim;
+    const R: Record<string, [number, number, number, number]> = { // çimen, yaprak, yaprak2, tepe
+      ilkbahar: [0x8fcf6a, 0x5fae4a, 0xf2a7c3, 0x8cc866],
+      yaz: [0xa9c95e, 0x4f9a3c, 0x6aab45, 0xa6c45c],
+      sonbahar: [0xc2b46a, 0xd9822b, 0xe0b33a, 0xb9a85e],
+      kis: [0xe9eff3, 0x4d7a5a, 0xdfe8ee, 0xe4ebf0],
+    };
+    const [c, y1, y2, t] = R[mevsim] ?? R.ilkbahar;
+    this.zeminMat.color.setHex(c); this.yaprakMat.color.setHex(y1); this.yaprakMat2.color.setHex(y2); this.tepeMat.color.setHex(t);
+    // kasabadaki ağaç modelleri: yeşil yaprakları mevsim rengine boya
+    const hedef = new THREE.Color(mevsim === "sonbahar" ? 0xd98a2e : mevsim === "kis" ? 0xe6edf2 : mevsim === "yaz" ? 0x4f9a3c : 0x6fbf55);
+    for (const a of this.agacModelleri) a.traverse((o) => {
+      const m = o as THREE.Mesh;
+      if (!m.isMesh) return;
+      const mat = m.material as THREE.MeshStandardMaterial;
+      if (!mat?.color) return;
+      if (!m.userData.asilRenk) { m.userData.asilRenk = mat.color.getHex(); m.material = mat.clone(); }
+      const asil = new THREE.Color(m.userData.asilRenk);
+      const yeni = m.material as THREE.MeshStandardMaterial;
+      yeni.color.copy(asil);
+      if (yeni.map) {
+        // dokulu (renk atlası) modeller: tüm modeli mevsim tonuyla çarp
+        const ton = { sonbahar: 0xffb068, kis: 0xe4ecf2, yaz: 0xeef6d8, ilkbahar: 0xffffff }[mevsim] ?? 0xffffff;
+        yeni.color.setHex(ton);
+      } else if (asil.g > asil.r * 1.1 && asil.g > asil.b) yeni.color.lerp(hedef, mevsim === "kis" ? 0.75 : 0.7);
+    });
+  }
+
   /** Modeller yüklenince: kenar ağaçları, sokak lambaları, banklar */
   private sabitModeller() {
     const g = new THREE.Group();
@@ -251,7 +358,7 @@ export class KasabaSahne {
       const z = Math.max(-20.4, Math.min(20.4, Math.sin(a) * r * 1.2));
       if (x < -14 && Math.abs(z) < 6) continue; // kapı ve gümrük alanı
       const t = this.k(AGACLAR[i % AGACLAR.length]); t.position.set(x, 0, z); t.rotation.y = Math.random() * 6;
-      t.scale.setScalar(0.8 + Math.random() * 0.6); g.add(t);
+      t.scale.setScalar(0.8 + Math.random() * 0.6); g.add(t); this.agacModelleri.push(t);
     }
     // ana yol boyunca sokak lambaları
     for (let x = -13; x <= 13; x += 5.2) { const l = this.k("lamba"); l.position.set(x, 0, 1.45); l.rotation.y = Math.PI; g.add(l); this.lambaYer.push([x, 1.45]); }
@@ -320,7 +427,7 @@ export class KasabaSahne {
     this.camera.lookAt(0, 0, 0);
   }
 
-  yakinlas(k: number) { this.zoom = Math.max(0.8, Math.min(3, this.zoom * k)); this.boyutla(); }
+  yakinlas(k: number) { this.zoom = Math.max(0.45, Math.min(3, this.zoom * k)); this.boyutla(); }
 
   private kontroller() {
     let basX = 0, basAci = 0, surukledi = false, aktif = false;
@@ -340,7 +447,7 @@ export class KasabaSahne {
       dokunmalar.set(e.pointerId, { x: e.clientX, y: e.clientY });
       if (dokunmalar.size === 2 && pinchBas) {
         const [a, b] = [...dokunmalar.values()];
-        this.zoom = Math.max(0.8, Math.min(3, zoomBas * Math.hypot(a.x - b.x, a.y - b.y) / pinchBas));
+        this.zoom = Math.max(0.45, Math.min(3, zoomBas * Math.hypot(a.x - b.x, a.y - b.y) / pinchBas));
         this.boyutla(); surukledi = true; return;
       }
       const dx = e.clientX - basX;
@@ -634,9 +741,11 @@ export class KasabaSahne {
     const olayVar = !!olay?.tur && !olay.bitti && new Date(olay.bitis).getTime() > simdi();
     const kriz = olayVar || d.kasaba.gosterge.ihtiyac < 0.7 || d.kasaba.mutluluk < 40;
     const hava = d.kasaba.hava;
-    const imza = [evre, bayram, kriz, hava, Math.round(d.kasaba.mutluluk / 10)].join();
+    const mevsim = d.kasaba.mevsim ?? "ilkbahar";
+    const imza = [evre, bayram, kriz, hava, mevsim, Math.round(d.kasaba.mutluluk / 10)].join();
     if (imza === this.ortamImza) return;
     this.ortamImza = imza;
+    this.mevsimUygula(mevsim);
     const m = d.kasaba.mutluluk / 100;
     const gok = this.scene.background as THREE.Color;
     if (evre === "gece") { gok.setHex(0x1d2747); this.hemi.intensity = 0.55; this.scene.environmentIntensity = 0.04; this.hemi.color.setHex(0x9fb2e8); this.gunes.intensity = 0.35; this.gunes.color.setHex(0xa8b8ff); }
@@ -648,6 +757,16 @@ export class KasabaSahne {
     this.ortamGrup.clear();
     this.yagis = null;
     // yağmur ve kar: düşen parçacıklar
+    // mevsim parçacıkları: ilkbaharda çiçek yaprakları, sonbaharda dökülen yapraklar
+    const parca = hava === "yagmur" || hava === "kar" ? hava : mevsim === "sonbahar" ? "yaprak" : mevsim === "ilkbahar" ? "cicek" : "";
+    if (parca === "yaprak" || parca === "cicek") {
+      const n = 160;
+      const konum = new Float32Array(n * 3);
+      for (let i = 0; i < n; i++) { konum[i * 3] = Math.random() * 44 - 22; konum[i * 3 + 1] = Math.random() * 18; konum[i * 3 + 2] = Math.random() * 44 - 22; }
+      const geo = new THREE.BufferGeometry(); geo.setAttribute("position", new THREE.BufferAttribute(konum, 3));
+      this.ortamGrup.add(new THREE.Points(geo, new THREE.PointsMaterial({ color: parca === "yaprak" ? 0xe08a2e : 0xf6b6cf, size: 0.22, transparent: true, opacity: 0.9 })));
+      this.yagis = { geo, hiz: 1.3, kar: true };
+    }
     if (hava === "yagmur" || hava === "kar") {
       const n = hava === "yagmur" ? 900 : 600;
       const konum = new Float32Array(n * 3);
@@ -657,9 +776,9 @@ export class KasabaSahne {
       this.ortamGrup.add(nokta);
       this.yagis = { geo, hiz: hava === "yagmur" ? 14 : 2.2, kar: hava === "kar" };
     }
-    if (hava === "kar") {
-      // yerde ince kar örtüsü
-      const ort = new THREE.Mesh(new THREE.BoxGeometry(41.8, 0.02, 41.8), new THREE.MeshStandardMaterial({ color: 0xf4f8fb, transparent: true, opacity: 0.55 }));
+    if (hava === "kar" && mevsim !== "kis") {
+      // yerde ince kar örtüsü (kışın zemin zaten karlı)
+      const ort = new THREE.Mesh(new THREE.BoxGeometry(120, 0.02, 120), new THREE.MeshStandardMaterial({ color: 0xf4f8fb, transparent: true, opacity: 0.55 }));
       ort.position.y = 0.075; ort.receiveShadow = true; this.ortamGrup.add(ort);
     }
     // gece ve akşam sokak lambaları yanar
