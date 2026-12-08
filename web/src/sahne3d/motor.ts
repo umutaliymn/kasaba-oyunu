@@ -70,12 +70,13 @@ export interface SahneAyar { merkez?: [number, number]; boy?: number; aci?: numb
 
 
 /** Ortak görsel kalite: yumuşak gölge, film benzeri ton, hafif ortam yansıması (modeller daha hacimli görünür) */
-export function gorselKalite(renderer: THREE.WebGLRenderer, scene: THREE.Scene, ortam = 0.35) {
+export function gorselKalite(renderer: THREE.WebGLRenderer, scene: THREE.Scene, ortam = 0.12, ton = true) {
   renderer.shadowMap.enabled = true;
   renderer.shadowMap.type = THREE.PCFSoftShadowMap;
   renderer.outputColorSpace = THREE.SRGBColorSpace;
-  renderer.toneMapping = THREE.ACESFilmicToneMapping;
-  renderer.toneMappingExposure = 1.08;
+  // önceki renkler korunur: rol sahnelerinde eski ton ayarı, kasabada ton eşleme yok
+  renderer.toneMapping = ton ? THREE.ACESFilmicToneMapping : THREE.NoToneMapping;
+  renderer.toneMappingExposure = 1.0;
   try {
     const pm = new THREE.PMREMGenerator(renderer);
     scene.environment = pm.fromScene(new RoomEnvironment(), 0.04).texture;
@@ -115,7 +116,7 @@ export class Sahne3D {
     this.merkez = new THREE.Vector3(ayar.merkez?.[0] ?? 0, 0, ayar.merkez?.[1] ?? 0);
     this.kameraKoy();
 
-    this.scene.add(new THREE.HemisphereLight(0xfff6e6, 0x8aa070, 1.25));
+    this.scene.add(new THREE.HemisphereLight(0xfff6e6, 0x8aa070, 1.4));
     const gunes = new THREE.DirectionalLight(0xffffff, 2.2);
     gunes.position.set(8, 16, 6);
     gunes.castShadow = true;

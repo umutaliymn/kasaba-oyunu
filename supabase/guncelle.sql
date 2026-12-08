@@ -200,7 +200,7 @@ select '{
     "lunapark": {"ad": "Lunapark", "kapasite": 80, "bilet": 28, "yipranma": 2.5}
   },
   "eglence_sv": [0, 1, 1.8, 3, 4.8, 7.5],
-  "eglence_cevre": 20,
+  "eglence_cevre": 15,
   "gelisim": {
     "restoran": {
       "istasyon": {"ad": "Ocak", "taban": 60, "artis": 1.16, "max": 60},
@@ -269,8 +269,8 @@ select '{
   },
   "bot_ilan": {"bugday": 110, "misir": 80, "domates": 90, "patates": 80, "sut": 150, "yumurta": 100, "bal": 10,
                "un": 80, "peynir": 25, "yogurt": 40, "tereyag": 8, "ekmek": 70, "simit": 40},
-  "bot_alim": {"bugday": 80, "misir": 50, "domates": 60, "patates": 50, "sut": 80, "yumurta": 60, "bal": 8,
-               "un": 50, "peynir": 20, "yogurt": 30, "tereyag": 6, "ekmek": 50, "simit": 30},
+  "bot_alim": {"bugday": 120, "misir": 80, "domates": 90, "patates": 80, "sut": 120, "yumurta": 90, "bal": 30,
+               "un": 80, "peynir": 50, "yogurt": 60, "tereyag": 20, "ekmek": 80, "simit": 50},
   "botlar": ["Yeşilova", "Karapınar", "Akçakent", "Gölbaşı"],
   "baslangic_para": 1500
 }'::jsonb
@@ -1179,15 +1179,17 @@ begin
       v_kis := oyun.bot_kisilik(v_bot);
       continue when v_kis->'uzman' ? i.mal;   -- kendi ürettiğini almaz
       -- bugünkü fiyat sınırı ve ihtiyaç (bota ve güne göre sabit)
-      v_sinir := v_taban * (0.8 + 0.35 * oyun.zar(v_bot || i.mal || v_gun) + case when v_kis->'muhtac' ? i.mal then 0.25 else 0 end);
+      v_sinir := v_taban * (0.88 + 0.32 * oyun.zar(v_bot || i.mal || v_gun) + case when v_kis->'muhtac' ? i.mal then 0.25 else 0 end);
       continue when i.fiyat > v_sinir;
       v_ihtiyac := round((oyun.aj('bot_alim')->>i.mal)::numeric / 4 * (0.5 + oyun.zar(v_gun || v_bot || i.mal))
-                   * case when v_kis->'muhtac' ? i.mal then 2 else 1 end);
+                   * case when v_kis->'muhtac' ? i.mal then 2 else 1 end
+                   -- büyük ilan dikkat çeker: ilanın bir kısmını da ihtiyacına ekler
+                   + 0.12 * i.miktar);
       v_anahtar := 'bot_' || v_bot || '_' || i.mal;
       v_alinan := coalesce((select (gunluk->>v_anahtar)::numeric from oyun.kasabalar where id = p_k), 0);
       continue when v_alinan >= v_ihtiyac;
       -- saatlik bakma ihtimali: ucuz ilana daha sık gelir
-      v_oran := least(2.5, 0.2 + 2 * (v_sinir - i.fiyat) / v_taban);
+      v_oran := least(2.5, 0.35 + 2 * (v_sinir - i.fiyat) / v_taban);
       continue when random() > 1 - exp(-v_oran * v_dk / 60.0);
       v_q := least(v_kalan, v_ihtiyac - v_alinan, greatest(3, round((5 + random() * 20) * (1 + (v_sinir - i.fiyat) / v_taban))));
       continue when v_q < 1;

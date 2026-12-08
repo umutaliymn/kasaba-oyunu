@@ -110,7 +110,7 @@ function IlanVer({ c }: { c: Ctx }) {
         {mallar.map((x) => <option key={x} value={x}>{mal(x)} (elde {sayi(stok[x])})</option>)}
       </select></label>
       <label>Kaç adet<Adet deger={n} set={setN} max={Math.floor(stok[secili] ?? 0)} /></label>
-      <label>İlan fiyatı: {tl(fiyat)} <small class="soluk">(tabanın %{Math.round(oran * 100)}'i)</small>
+      <label>İlan fiyatı: {tl(fiyat)} <small class="soluk">(tabanın %{Math.round(oran * 100)}'i · {oran <= 0.85 ? "hızlı satılır" : oran <= 0.95 ? "1-2 günde satılır" : "yavaş satılır"})</small>
         <input type="range" min={0.5} max={1} step={0.05} value={oran} onInput={(e) => setOran(Number((e.target as HTMLInputElement).value))} />
       </label>
       <button class="ana" onClick={() => c.e("gumruk_sat", { rol, mal: secili, miktar: n, fiyat }, "Mal Gümrük'e yola çıkıyor")}>İlan ver (en fazla {tl(n * fiyat * 0.9)} kazanç)</button>

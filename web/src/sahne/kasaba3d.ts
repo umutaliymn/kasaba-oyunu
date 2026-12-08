@@ -182,11 +182,11 @@ export class KasabaSahne {
     if (import.meta.env.DEV) (window as any).__ks = this;
     this.renderer = new THREE.WebGLRenderer({ canvas, antialias: true });
     this.renderer.setPixelRatio(Math.min(window.devicePixelRatio, 2));
-    gorselKalite(this.renderer, this.scene, 0.3);
+    gorselKalite(this.renderer, this.scene, 0.06, false);
     this.camera = new THREE.OrthographicCamera(-10, 10, 10, -10, 0.1, 200);
     this.scene.background = new THREE.Color(0xbfe3f2);
 
-    const hemi = this.hemi = new THREE.HemisphereLight(0xffffff, 0x8cc66d, 1.3);
+    const hemi = this.hemi = new THREE.HemisphereLight(0xffffff, 0x8cc66d, 1.5);
     this.scene.add(hemi);
     const gunes = this.gunes = new THREE.DirectionalLight(0xfff2d6, 2.2);
     gunes.position.set(15, 25, 10);
@@ -639,9 +639,9 @@ export class KasabaSahne {
     this.ortamImza = imza;
     const m = d.kasaba.mutluluk / 100;
     const gok = this.scene.background as THREE.Color;
-    if (evre === "gece") { gok.setHex(0x1d2747); this.hemi.intensity = 0.55; this.scene.environmentIntensity = 0.08; this.hemi.color.setHex(0x9fb2e8); this.gunes.intensity = 0.35; this.gunes.color.setHex(0xa8b8ff); }
-    else if (evre === "aksam") { gok.setHex(0xf0b383); this.hemi.intensity = 1.0; this.scene.environmentIntensity = 0.22; this.hemi.color.setHex(0xffe2c4); this.gunes.intensity = 1.5; this.gunes.color.setHex(0xffb37a); }
-    else { gok.setRGB(0.55 + 0.2 * m, 0.7 + 0.19 * m, 0.8 + 0.15 * m); this.hemi.intensity = 1.3; this.scene.environmentIntensity = 0.3; this.hemi.color.setHex(0xffffff); this.gunes.intensity = 2.2; this.gunes.color.setHex(0xfff2d6); }
+    if (evre === "gece") { gok.setHex(0x1d2747); this.hemi.intensity = 0.55; this.scene.environmentIntensity = 0.04; this.hemi.color.setHex(0x9fb2e8); this.gunes.intensity = 0.35; this.gunes.color.setHex(0xa8b8ff); }
+    else if (evre === "aksam") { gok.setHex(0xf0b383); this.hemi.intensity = 1.0; this.scene.environmentIntensity = 0.04; this.hemi.color.setHex(0xffe2c4); this.gunes.intensity = 1.5; this.gunes.color.setHex(0xffb37a); }
+    else { gok.setRGB(0.55 + 0.2 * m, 0.7 + 0.19 * m, 0.8 + 0.15 * m); this.hemi.intensity = 1.5; this.scene.environmentIntensity = 0.06; this.hemi.color.setHex(0xffffff); this.gunes.intensity = 2.2; this.gunes.color.setHex(0xfff2d6); }
     if (kriz) { gok.lerp(new THREE.Color(0x7d8589), 0.6); this.gunes.intensity *= 0.6; }
     else if (hava === "yagmur" || hava === "bulut") { gok.lerp(new THREE.Color(0x9aa6ad), hava === "yagmur" ? 0.45 : 0.25); this.gunes.intensity *= 0.8; }
     else if (hava === "kar") { gok.lerp(new THREE.Color(0xdfe7ee), 0.5); }

@@ -54,6 +54,7 @@ async function ortak(o, d, rol) {
   for (const g of d.ayar.gorevler?.[rol] || []) await e(o.j, "gorev_al", { rol, id: g.id });
   const is = d.isletmeler[rol];
   if (["market", "restoran", "eglence"].includes(rol) && !(is.veri.gelisim?.mudur >= 1) && is.para > 700) await e(o.j, "gelistir", { rol, anahtar: "mudur" });
+  if (["market", "restoran", "eglence"].includes(rol) && d.ben.enerji && d.ben.enerji.deger < 10 && d.ben.enerji.reklam_kalan > 0) await e(o.j, "reklam", {});
   if (is.para > is.yukseltme * 1.4) await e(o.j, "yukselt", { rol });
   await gelisimDene(o.j, d, rol);
   // kasaba projesine katkı
@@ -201,7 +202,7 @@ while (simdi < bitis) {
     gunluk.push({ gun, nufus: k.nufus, mutluluk: Math.round(k.mutluluk), gida: k.gosterge.ihtiyac, eg: k.gosterge.eglence, hz: k.gosterge.hizmet,
       kasa: k.kasa, fest: k.dun?.festival ?? 0, proje: (k.proje?.tur || "-") + ":" + (k.proje?.asama ?? "") + " biten:" + (k.proje?.toplam ?? 0), olay: k.olay?.ad ? k.olay.ad + ":" + (k.olay.sonuc || "sürüyor") : "", hava: k.hava,
       hafta: (k.hafta?.no || 0) + (k.hafta?.tamam ? "✓" : ""), roller: Object.entries(d.isletmeler).map(([r, v]) => `${r.slice(0, 4)}:${v.seviye}:${v.para}`).join(" "),
-      maas: Object.entries(k.gunluk || {}).filter(([x]) => x.startsWith("maas_")).map(([x, v]) => x.slice(5, 9) + ":" + Math.round(v)).join(" "),
+      maas: Object.entries(k.dun || {}).filter(([x]) => x.startsWith("maas_")).map(([x, v]) => x.slice(5, 9) + ":" + Math.round(v)).join(" "),
       ms_max: Math.max(...sureler.splice(0)) });
     console.log(JSON.stringify(gunluk.at(-1)));
   }
