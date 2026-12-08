@@ -172,18 +172,18 @@ select '{
   "ihale_yukler": ["un çuvalı", "kereste", "tuğla", "gübre", "beyaz eşya", "taze balık", "fide", "inşaat demiri", "mobilya", "kırtasiye"],
   "kademe": {
     "restoran": {
-      "tezgah": {"ad": "Hazırlık tezgahı", "emoji": "🥗", "taban": 30, "artis": 1.1},
-      "icecek": {"ad": "İçecek dolabı", "emoji": "🥤", "taban": 25, "artis": 1.1},
-      "ocak":   {"ad": "Ocak", "emoji": "🍳", "taban": 40, "artis": 1.1},
-      "izgara": {"ad": "Izgara ve fritöz", "emoji": "🍟", "taban": 55, "artis": 1.1},
-      "firin":  {"ad": "Taş fırın", "emoji": "🥧", "taban": 70, "artis": 1.1}
+      "tezgah": {"ad": "Hazırlık tezgahı", "emoji": "🥗", "taban": 60, "artis": 1.1},
+      "icecek": {"ad": "İçecek dolabı", "emoji": "🥤", "taban": 50, "artis": 1.1},
+      "ocak":   {"ad": "Ocak", "emoji": "🍳", "taban": 80, "artis": 1.1},
+      "izgara": {"ad": "Izgara ve fritöz", "emoji": "🍟", "taban": 110, "artis": 1.1},
+      "firin":  {"ad": "Taş fırın", "emoji": "🥧", "taban": 140, "artis": 1.1}
     },
     "eglence": {
-      "c1": {"ad": "1. oyuncak / salon", "emoji": "🎠", "taban": 30, "artis": 1.1, "sv": 1},
-      "c2": {"ad": "2. oyuncak / salon", "emoji": "🚂", "taban": 35, "artis": 1.1, "sv": 1},
-      "c3": {"ad": "3. oyuncak / salon", "emoji": "🎡", "taban": 50, "artis": 1.1, "sv": 2},
-      "c4": {"ad": "4. oyuncak / salon", "emoji": "🚗", "taban": 65, "artis": 1.1, "sv": 3},
-      "c5": {"ad": "5. oyuncak / salon", "emoji": "🎢", "taban": 80, "artis": 1.1, "sv": 4}
+      "c1": {"ad": "1. oyuncak / salon", "emoji": "🎠", "taban": 90, "artis": 1.1, "sv": 1},
+      "c2": {"ad": "2. oyuncak / salon", "emoji": "🚂", "taban": 105, "artis": 1.1, "sv": 1},
+      "c3": {"ad": "3. oyuncak / salon", "emoji": "🎡", "taban": 150, "artis": 1.1, "sv": 2},
+      "c4": {"ad": "4. oyuncak / salon", "emoji": "🚗", "taban": 195, "artis": 1.1, "sv": 3},
+      "c5": {"ad": "5. oyuncak / salon", "emoji": "🎢", "taban": 240, "artis": 1.1, "sv": 4}
     },
     "market": {
       "kasa":   {"ad": "Kasa bankosu", "emoji": "🧾", "taban": 35, "artis": 1.1, "sv": 1},

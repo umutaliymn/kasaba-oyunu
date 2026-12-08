@@ -859,8 +859,10 @@ export class KasabaSahne {
     });
     // rampadaki boş kamyonlar: Depo seviyesi + filo geliştirmesi kadar kamyon var
     const bosKamyon = Math.max(0, (d.ayar.kamyon_sayi ?? I.depo.seviye) - disaridaDepo);
-    for (let i = 0; i < Math.min(bosKamyon, 8); i++) {
-      const k = this.arac("kamyon"); k.position.set(-3.65 - (i % 4) * 1.3, 0, i < 4 ? 4.2 : 3.2); k.rotation.y = Math.PI / 2; this.dinamik.add(k);
+    // park yerleri: depo binasının doğusundaki şeritte, kapının iki yanında (binayla iç içe girmesin)
+    const PARK: [number, number][] = [[-3.15, 3.3], [-3.15, 4.35], [-3.15, 7.4], [-3.15, 8.35], [-4.05, 3.3], [-4.05, 4.35], [-4.05, 7.4], [-4.05, 8.35]];
+    for (let i = 0; i < Math.min(bosKamyon, PARK.length); i++) {
+      const k = this.arac("kamyon"); k.position.set(PARK[i][0], 0, PARK[i][1]); k.rotation.y = 0; this.dinamik.add(k);
       this.tiklanabilir.push({ obj: k, rol: "depo", sefer: { depo: true, teslim: 0, donus: 0, siparisler: [] } });
     }
 
