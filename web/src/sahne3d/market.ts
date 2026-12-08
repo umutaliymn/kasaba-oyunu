@@ -251,7 +251,9 @@ export async function marketKur(s: Sahne3D, c0: Ctx, uyar: (m: string) => void):
       else if (yanlis) { if (kombo >= 2) s.ucanYazi(k.kok.position.clone().setY(2), "💔 Kombo bitti", "s3-ucan kirmizi"); kombo = 0; }
     }
     const kk = k.oyuncu ? Math.round(komboCarpan() * 100) / 100 : 1;
-    const tutar = Object.entries(m.sepet).reduce((t, [mm, n]) => t + fiyat(mm as Mal) * (n ?? 0), 0) * (yanlis ? 0.9 : 1) * (mukemmel ? 1.05 : 1) * kk * tipBonus(m);
+    const rk = reyonKombo(m.sepet);
+    const tutar = Object.entries(m.sepet).reduce((t, [mm, n]) => t + fiyat(mm as Mal) * (n ?? 0), 0) * (yanlis ? 0.9 : 1) * (mukemmel ? 1.05 : 1) * kk * tipBonus(m) * rk;
+    if (rk > 1 && k.oyuncu) s.ucanYazi(k.kok.position.clone().setY(2.4), `🧺 Dolu sepet ×${rk.toFixed(2).replace(".", ",")}`, "s3-ucan mor");
     kazanc += tutar; musteriSay++;
     const x: Satis = { sepet: m.sepet, m: mukemmel, k: kk, b: tipBonus(m), yanlis, kombo: enIyiKombo, kizgin: kizginBekleyen };
     kizginBekleyen = 0;
@@ -285,6 +287,12 @@ export async function marketKur(s: Sahne3D, c0: Ctx, uyar: (m: string) => void):
     for (const [k, x] of l) { r -= x.w; if (r <= 0) return k; }
     return "siradan";
   }
+  // reyon kombosu (sunucuyla aynı): sepette 3+ reyon ×1,15, 2 reyon ×1,05
+  const reyonKombo = (sepet: Partial<Record<Mal, number>>) => {
+    const n = new Set((Object.keys(sepet) as Mal[]).filter((x) => (sepet[x] ?? 0) >= 1).map((x) => reyonu(x)).filter(Boolean)).size;
+    return n >= 3 ? 1.15 : n === 2 ? 1.05 : 1;
+  };
+  let gununUrunu: Mal | null = null, gununSaat = 0;
   async function musteriGelsin(zorTip?: string) {
     if (!s.acik || kalanBugun() <= 0) return;
     const mevcut = (Object.keys(sepetOran) as Mal[]).filter((m) => stok(m) >= 1);
@@ -306,6 +314,8 @@ export async function marketKur(s: Sahne3D, c0: Ctx, uyar: (m: string) => void):
       const sec = tum.find((x) => (r -= (sepetOran[x] ?? 0) * (t.sever?.includes(x) ? 4 : 1)) <= 0) ?? tum[0];
       if (!liste.includes(sec)) liste.push(sec);
     }
+    // 🌟 Günün ürünü: rafı doluysa müşterilerin yarısı listesine ekler (raf düzeni önemli)
+    if (gununUrunu && !liste.includes(gununUrunu) && Math.random() < 0.5 && (raflar.find((x) => x.mal === gununUrunu)?.dolu ?? 0) >= 2) liste.push(gununUrunu);
     const yol: [number, number][] = [KAPI, [1.9, 5.4]];
     const ziyaret = (n: number) => {
       if (n >= liste.length) return kasayaGit();
@@ -367,6 +377,13 @@ export async function marketKur(s: Sahne3D, c0: Ctx, uyar: (m: string) => void):
     // reyon görevlisi boşalan rafı dizer
     if (gv("reyoncu")) { reyonSaat -= dt; if (reyonSaat <= 0) { reyonSaat = Math.max(1.2, 4 - gv("reyoncu")); const r = raflar.find((x) => x.dolu < 2 && stok(x.mal) > x.dolu); if (r) rafDiz(r, false); } }
     for (const e of reyonEtiket) e.guncelle(c);
+    // her 90 sn yeni günün ürünü (stokta olanlardan)
+    gununSaat -= dt;
+    if (gununSaat <= 0) {
+      gununSaat = 90;
+      const aday = raflar.filter((x) => stok(x.mal) >= 3 && x.mal !== gununUrunu);
+      if (aday.length) { gununUrunu = rastgele(aday).mal; if (s.acik) uyar(`🌟 Günün ürünü: ${MAL_AD[gununUrunu]}. Rafı dolu tut, müşteriler sepete ekler!`); }
+    }
     for (const k of kasalar) {
       const aktif = k.oyuncu || !!k.kasiyer;
       k.kok.visible = aktif || k.i === kasalar.findIndex((x) => !x.oyuncu && !x.kasiyer);
@@ -403,7 +420,7 @@ export async function marketKur(s: Sahne3D, c0: Ctx, uyar: (m: string) => void):
       const oran = r.dolu / rafKap();
       r.urunler.forEach((u, n) => (u.visible = r.dolu > 0 && n < Math.ceil(oran * 4)));
       const dizilir = r.dolu < 2 && st > r.dolu;
-      r.etiket.set(dizilir ? `📦 ${MAL_EMOJI[r.mal]} Diz!` : `${MAL_EMOJI[r.mal]} ${r.dolu}/${Math.floor(st)}`);
+      r.etiket.set((r.mal === gununUrunu ? "🌟" : "") + (dizilir ? `📦 ${MAL_EMOJI[r.mal]} Diz!` : `${MAL_EMOJI[r.mal]} ${r.dolu}/${Math.floor(st)}`));
       r.etiket.el.classList.toggle("bitti", st < 1);
       r.etiket.el.classList.toggle("hazir", dizilir);
     }

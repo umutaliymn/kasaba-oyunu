@@ -48,28 +48,92 @@ export function Kasaba3D({ d, git }: { d: Durum; git: (s: string) => void }) {
 }
 
 /** Kasabada bir binaya dokununca: kimin, hangi seviyede, elinde ne var, bugün ne kazandı */
+// her rolün ürettiği mallar (bilgi kartında "bugün üretilen")
+const URETIR: Record<Rol, Mal[]> = {
+  ciftlik: ["bugday", "misir", "domates", "patates", "sut", "yumurta", "bal", "un", "peynir", "yogurt", "tereyag"],
+  market: ["ekmek", "simit"], depo: [], restoran: [], eglence: [], belediye: [],
+};
+const kalanDk = (iso: string) => Math.max(0, Math.ceil((new Date(iso).getTime() - simdi()) / 60000));
+
 function BinaKarti({ d, rol, kapat, git }: { d: Durum; rol: Rol; kapat: () => void; git: (s: string) => void }) {
   const i = d.isletmeler[rol];
   const k = d.kasaba;
-  const stok = (Object.entries(i.stok) as [Mal, number][]).filter(([, v]) => v >= 1).sort((a, b) => b[1] - a[1]).slice(0, 5);
+  const g = k.gunluk ?? {};
+  const stok = (Object.entries(i.stok) as [Mal, number][]).filter(([, v]) => v >= 1).sort((a, b) => b[1] - a[1]);
   const benim = d.ben.roller.includes(rol);
   const sahip = i.oyuncu ? (i.aktif ? i.oyuncu : `${i.oyuncu} (uzakta, NPC idare ediyor)`) : "NPC işletiyor";
-  const gelir = k.gunluk?.["gelir_" + rol] ?? 0;
+  const gelir = g["gelir_" + rol] ?? 0;
+  const evre: string = (d.ayar.evre_ad?.[rol === "eglence" && i.veri.mekan ? `eglence_${i.veri.mekan}` : rol] ?? d.ayar.evre_ad?.[rol] ?? [])[i.seviye] ?? "";
+  const itibar = Number(i.veri.itibar ?? 3);
+  const kd = Object.values((i.veri.kademe ?? {}) as Record<string, number>);
+  const kdOrt = kd.length ? Math.round(kd.reduce((a, b) => a + b, 0) / kd.length) : 0;
+  const isler = d.isler.filter((j) => j.rol === rol);
+  const atolye = isler.filter((j) => j.tur === "atolye");
+  const uretim = URETIR[rol].map((m) => [m, g["uretim_" + m] ?? 0] as [Mal, number]).filter(([, v]) => v >= 1);
+  const satis = rol === "market" ? (Object.keys(g).filter((x) => x.startsWith("satis_")).map((x) => [x.slice(6), g[x]] as [Mal, number]).filter(([m, v]) => v >= 1 && (m as string) !== "sebze").sort((a, b) => b[1] - a[1])) : [];
+  const gelen = d.siparisler.filter((s) => s.satici === rol && (s.durum === "acik" || s.durum === "hazir")).length;
+  const bekleyen = d.siparisler.filter((s) => s.alici === rol && (s.durum === "acik" || s.durum === "hazir" || s.durum === "yolda")).length;
+  // dikkat: üretimi durduran eksikler
+  const uyari: string[] = [];
+  const st = (m: Mal) => i.stok[m] ?? 0;
+  if (rol === "market") {
+    if (st("un") < 1) uyari.push("Un yok: fırın ekmek pişiremez. Çiftlik ya da Depo'dan un iste.");
+    if (st("ekmek") < 1) uyari.push("Rafta ekmek kalmadı.");
+  }
+  if (rol === "eglence") for (const m of ["ekmek", "misir"] as Mal[]) if (st(m) < 1) uyari.push(`Büfede ${mal(m)} yok.`);
+  if (rol === "restoran") {
+    const eksik = new Set<Mal>();
+    for (const y of (i.veri.menu ?? []) as string[]) for (const m of Object.keys(d.ayar.yemekler?.[y]?.malzeme ?? {}) as Mal[]) if (st(m) < 1) eksik.add(m);
+    if (eksik.size) uyari.push(`Menü için eksik: ${[...eksik].map((m) => mal(m)).join(", ")}`);
+  }
+  if (rol === "ciftlik" && st("bugday") < 2 && st("misir") < 1) uyari.push("Ambarda yem yok: hayvan yemi parayla alınıyor.");
+  if (rol === "eglence" && (i.veri.durum ?? 100) < 60) uyari.push(`Mekan yıprandı (%${Math.round(i.veri.durum ?? 100)}), tamir gerek.`);
+  if (rol === "depo" && Number(i.veri.yipranma ?? 0) >= (d.ayar.yipranma_sinir ?? 70)) uyari.push("Kamyonlar yıprandı, seferler yavaş. Bakım gerek.");
   return (
     <div class="bina-karti" onClick={(e) => e.stopPropagation()}>
-      <div class="satir"><b>{ROL_EMOJI[rol]} {ROL_AD[rol]} <small class="soluk">Sv{i.seviye}</small></b><button class="kucuk ikincil" onClick={kapat}>✕</button></div>
+      <div class="satir"><b>{ROL_EMOJI[rol]} {ROL_AD[rol]} <small class="soluk">{evre ? `${evre} · ` : ""}Sv{i.seviye}</small></b><button class="kucuk ikincil" onClick={kapat}>✕</button></div>
       <small>{sahip}</small>
-      {rol === "belediye" ? (
-        <div class="bina-bilgi">
-          <span>👥 {k.nufus}/{k.konut_kap} kişi</span><span>🏠 {k.konut} konut bloğu</span><span>🏥 {k.hizmet} hizmet binası</span><span>💰 Kasa {tl(k.kasa)}</span>
-        </div>
-      ) : (
-        <div class="bina-bilgi">
-          <span>💰 {tl(i.para)}</span><span>📈 Bugün {tl(gelir)} satış</span>
-          {stok.map(([m, v]) => <span key={m}>{mal(m)} {sayi(v)}</span>)}
-          {rol === "eglence" && <span>🎟️ {i.veri.mekan === "lunapark" ? "Lunapark" : i.veri.mekan === "sinema" ? "Sinema" : "Mekan seçilmedi"}</span>}
-        </div>
-      )}
+      <div class="bina-kaydir">
+        {rol === "belediye" ? (
+          <div class="bina-bilgi">
+            <span>👥 {k.nufus}/{k.konut_kap} kişi</span><span>😊 Mutluluk {Math.round(k.mutluluk)}</span><span>🏠 {k.konut} konut</span><span>🏥 {k.hizmet} hizmet binası</span>
+            <span>💰 Kasa {tl(k.kasa)}</span><span>🧾 Vergi %{Math.round(k.vergi * 100)} · bugün {tl(g.vergi ?? 0)}</span><span>📣 Bugün {sayi(g.sikayet ?? 0)} şikayet çözüldü</span>
+            {kdOrt > 0 && <span>🪜 Ekipler ort. Lv {kdOrt}</span>}<span>🤝 Güven {itibar.toFixed(1)}</span>
+          </div>
+        ) : (
+          <>
+            <div class="bina-bilgi">
+              <span>💰 {tl(i.para)}</span><span>📈 Bugün {tl(gelir)} gelir</span><span>⭐ İtibar {itibar.toFixed(1)}</span>
+              {kdOrt > 0 && <span>🪜 İstasyonlar ort. Lv {kdOrt}</span>}
+              {rol === "eglence" && <span>🎟️ {i.veri.mekan === "lunapark" ? "Lunapark" : i.veri.mekan === "sinema" ? "Sinema" : "Mekan seçilmedi"} · bugün {sayi(g.ziyaretci ?? 0)} ziyaretçi</span>}
+              {rol === "eglence" && <span>🔧 Bakım %{Math.round(i.veri.durum ?? 100)}</span>}
+              {rol === "restoran" && <span>🍽️ Bugün {sayi(g.porsiyon ?? 0)} porsiyon</span>}
+              {rol === "market" && <span>🛒 Bugün {sayi(g.canli_musteri ?? 0)} müşteri kasada</span>}
+              {rol === "depo" && <span>🚚 {d.ayar.kamyon_sayi} kamyon · {d.ayar.kamyon_kapasite} adet · bugün {sayi(g.sefer ?? 0)} sefer</span>}
+              {rol === "depo" && <span>📦 Bugün {sayi(g.teslim ?? 0)} birim teslim</span>}
+              {gelen > 0 && <span>📥 {gelen} sipariş bekliyor</span>}
+              {bekleyen > 0 && <span>🕒 {bekleyen} siparişi yolda/bekliyor</span>}
+            </div>
+            {(uretim.length > 0 || atolye.length > 0 || rol === "market") && (
+              <div class="bina-blok">
+                <b>🏭 Üretim</b>
+                {atolye.map((j) => <div key={j.id}>{mal(j.mal as Mal)} {sayi(j.miktar)} · {kalanDk(j.bitis) > 0 ? `${kalanDk(j.bitis)} dk kaldı` : "hazır, toplanmayı bekliyor"}</div>)}
+                {rol === "market" && !atolye.some((j) => j.mal === "ekmek") && (
+                  <div class="soluk">{st("un") >= 1 ? (i.aktif ? "Fırında parti yok: çırak yavaş pişiriyor (fırına dokunup parti başlatmak çok daha hızlı)." : "Fırını NPC işletiyor.") : "Fırın duruyor: un yok."}</div>
+                )}
+                {rol === "ciftlik" && <div class="soluk">{isler.filter((j) => j.tur === "tarla").length} tarla ekili, {isler.filter((j) => j.tur === "tarla" && kalanDk(j.bitis) === 0).length} hasat bekliyor</div>}
+                {uretim.length > 0 && <div>Bugün üretilen: {uretim.map(([m, v]) => `${mal(m)} ${sayi(v)}`).join(" · ")}{(g.cirak_ekmek || g.cirak_un) ? <small class="soluk"> (çırak: {g.cirak_ekmek ? `${sayi(g.cirak_ekmek)} ekmek` : ""}{g.cirak_un ? ` ${sayi(g.cirak_un)} un` : ""})</small> : null}</div>}
+              </div>
+            )}
+            {satis.length > 0 && <div class="bina-blok"><b>🧾 Bugün satılan</b><div>{satis.slice(0, 8).map(([m, v]) => `${mal(m)} ${sayi(v)}`).join(" · ")}</div></div>}
+            <div class="bina-blok">
+              <b>📦 Stok</b>
+              <div>{stok.length ? stok.map(([m, v]) => `${mal(m)} ${sayi(v)}`).join(" · ") : <span class="soluk">Boş</span>}</div>
+            </div>
+          </>
+        )}
+        {uyari.length > 0 && <div class="bina-blok uyari">{uyari.map((u) => <div key={u}>⚠️ {u}</div>)}</div>}
+      </div>
       {benim && <button class="ana kucuk" onClick={() => { kapat(); git(rol); }}>İşletmeme git</button>}
     </div>
   );

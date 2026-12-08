@@ -67,6 +67,7 @@ const kademeDene = async (j, d, rol) => {
 
 async function ortak(o, d, rol) {
   await kademeDene(o.j, d, rol);
+  await e(o.j, "sandik_ac", {});
   for (const g of d.ayar.gorevler?.[rol] || []) await e(o.j, "gorev_al", { rol, id: g.id });
   const is = d.isletmeler[rol];
   if (["market", "restoran", "eglence"].includes(rol) && !(is.veri.gelisim?.mudur >= 1) && is.para > 700) await e(o.j, "gelistir", { rol, anahtar: "mudur" });

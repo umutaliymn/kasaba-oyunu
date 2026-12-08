@@ -112,7 +112,7 @@ select '{
                  "hava": {"gunes": 25, "bulut": 25, "yagmur": 10, "kar": 40}, "talep": {"bal": 1.3, "sut": 1.15, "peynir": 1.15, "tereyag": 1.2},
                  "aciklama": "Tarlalar yavaş büyür, eğlenceye az kişi gelir, binaların ısınma gideri %30 artar. Bal, süt, peynir ve tereyağı daha çok satılır."}
   },
-  "beklenti_baslangic": 40, "beklenti_kisi": 8, "beklenti_max": 22,
+  "beklenti_baslangic": 40, "beklenti_kisi": 8, "beklenti_max": 30,
   "hafta_odul": 1500,
   "buyume_carpan": 0.5,
   "altyapi_etkisi": 0.4,
@@ -1063,28 +1063,30 @@ begin
     end loop;
     for r in select * from (values ('peynir', 'sut', 3, 30), ('yogurt', 'sut', 2, 70), ('tereyag', 'sut', 5, 15), ('un', 'bugday', 2, 180)) t(urun, girdi, oran, gunluk) loop
       v := least(oyun.stok(p_k.id, 'ciftlik', r.girdi) / r.oran * 0.3, r.gunluk * v_olcek * v_verim * p_f);
-      if v > 0 then perform oyun.stok_ekle(p_k.id, 'ciftlik', r.girdi, -v * r.oran); perform oyun.stok_ekle(p_k.id, 'ciftlik', r.urun, v); end if;
+      if v > 0 then perform oyun.stok_ekle(p_k.id, 'ciftlik', r.girdi, -v * r.oran); perform oyun.stok_ekle(p_k.id, 'ciftlik', r.urun, v); perform oyun.sayac(p_k.id, 'uretim_' || r.urun, v); end if;
     end loop;
   end if;
   -- Market NPC: fırında undan ekmek ve simit pişirir
   if not oyun.aktif(p_k.id, 'market', p_zaman) then
     v := least(oyun.stok(p_k.id, 'market', 'un') * 0.8, p_k.nufus * 1.3 * p_f);
-    if v > 0 then perform oyun.stok_ekle(p_k.id, 'market', 'un', -v); perform oyun.stok_ekle(p_k.id, 'market', 'ekmek', v); end if;
+    if v > 0 then perform oyun.stok_ekle(p_k.id, 'market', 'un', -v); perform oyun.stok_ekle(p_k.id, 'market', 'ekmek', v); perform oyun.sayac(p_k.id, 'uretim_ekmek', v); end if;
     v := least(oyun.stok(p_k.id, 'market', 'un'), oyun.stok(p_k.id, 'market', 'tereyag') / 0.1, p_k.nufus * 0.35 * p_f);
     if v > 0 then
       perform oyun.stok_ekle(p_k.id, 'market', 'un', -v); perform oyun.stok_ekle(p_k.id, 'market', 'tereyag', -v * 0.1);
-      perform oyun.stok_ekle(p_k.id, 'market', 'simit', v);
+      perform oyun.stok_ekle(p_k.id, 'market', 'simit', v); perform oyun.sayac(p_k.id, 'uretim_simit', v);
     end if;
   elsif not exists (select 1 from oyun.isler where kasaba_id = p_k.id and rol = 'market' and tur = 'atolye' and mal = 'ekmek' and not toplandi) then
     -- Oyuncu fırına bakmıyorsa çırak yarım hızla ekmek pişirir (kasaba ekmeksiz kalmasın; oyuncunun partisi çok daha verimli)
     v := least(oyun.stok(p_k.id, 'market', 'un') * 0.8, p_k.nufus * 0.65 * p_f);
-    if v > 0 then perform oyun.stok_ekle(p_k.id, 'market', 'un', -v); perform oyun.stok_ekle(p_k.id, 'market', 'ekmek', v); end if;
+    if v > 0 then perform oyun.stok_ekle(p_k.id, 'market', 'un', -v); perform oyun.stok_ekle(p_k.id, 'market', 'ekmek', v);
+      perform oyun.sayac(p_k.id, 'uretim_ekmek', v); perform oyun.sayac(p_k.id, 'cirak_ekmek', v); end if;
   end if;
   -- Çiftlik oyuncusu değirmene bakmıyorsa çırak yarım hızla un öğütür (ambarın buğdayının %30'una kadar)
   if oyun.aktif(p_k.id, 'ciftlik', p_zaman)
      and not exists (select 1 from oyun.isler where kasaba_id = p_k.id and rol = 'ciftlik' and tur = 'atolye' and mal = 'un' and not toplandi) then
     v := least(oyun.stok(p_k.id, 'ciftlik', 'bugday') / 2 * 0.3, 90 * greatest(oyun.seviye(p_k.id, 'ciftlik'), p_k.nufus / 60.0) * v_verim * p_f);
-    if v > 0 then perform oyun.stok_ekle(p_k.id, 'ciftlik', 'bugday', -v * 2); perform oyun.stok_ekle(p_k.id, 'ciftlik', 'un', v); end if;
+    if v > 0 then perform oyun.stok_ekle(p_k.id, 'ciftlik', 'bugday', -v * 2); perform oyun.stok_ekle(p_k.id, 'ciftlik', 'un', v);
+      perform oyun.sayac(p_k.id, 'uretim_un', v); perform oyun.sayac(p_k.id, 'cirak_un', v); end if;
   end if;
 
   -- Satıcı tarafı. NPC insan gibi: her siparişe 5-30 dk içinde bakar; elinde yoksa 2 saat bekleyip "yok" der.
@@ -1275,7 +1277,7 @@ begin
                * v_kap_oran * greatest(0.2, 1 - greatest(0, v_carpan - 1) * 1.5));
     if v_satis > 0 then
       perform oyun.stok_ekle(k.id, 'market', m.mal, -v_satis);
-      perform oyun.gelir(k.id, 'market', v_satis * v_fiyat * (1 + 0.02 * coalesce((v_veri->'gelisim'->>'vitrin')::int, 0)) * (1 + 0.006 * (oyun.reyon_lv(k.id, m.mal) - 1)));
+      perform oyun.gelir(k.id, 'market', v_satis * v_fiyat * (1 + 0.02 * coalesce((v_veri->'gelisim'->>'vitrin')::int, 0)) * (1 + 0.01 * (oyun.reyon_lv(k.id, m.mal) - 1)));
       perform oyun.sayac(k.id, 'satis_' || m.mal, v_satis);
     end if;
     v_talep_top := v_talep_top + v_talep;

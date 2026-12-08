@@ -99,8 +99,20 @@ export function EsyaPaneli({ c, rol }: { c: Ctx; rol: Rol }) {
   if (!tanim) return null;
   const ist = benimIst(c);
   const bakiye = yildizBakiye(ist);
+  const gun = c.d.kasaba.gun;
+  const acildi = +(ist.sandik_gun ?? 0) >= gun;
+  const hazir = !acildi && c.d.ben.roller.some((r) => { const g = c.d.isletmeler[r]?.veri?.gorev; return g?.gun === gun && (g.alinan?.length ?? 0) >= 2; });
+  const son = ist.sandik_son as { nadir: number; rol?: Rol; esya?: string; lv?: number; yildiz?: number } | undefined;
+  const sonAd = son?.esya ? c.d.ayar.esyalar?.[son.rol!]?.[son.esya] : null;
   return (
     <Kutu baslik="🎒 Kalıcı eşyalar" sag={<b>⭐ {bakiye}</b>}>
+      <div class={`sandik ${hazir ? "hazir" : ""}`}>
+        <span>🎁 <b>Günlük ekipman sandığı</b><br /><small class="soluk">
+          {acildi ? (son ? `Bugün: ${son.nadir === 3 ? "🟣 EFSANE" : son.nadir === 2 ? "🔵 Nadir" : "⚪ Sıradan"} · ${sonAd ? `${sonAd.emoji} ${sonAd.ad} Lv ${son.lv}` : ""}${son.yildiz ? ` +⭐${son.yildiz}` : ""}. Yarın yenisi.` : "Bugünkü sandık açıldı.")
+            : hazir ? "Hazır! Rastgele bir eşyan +1, +2 ya da +3 seviye atlar." : "Bugün bir işletmende 2 günlük görev ödülü al, sandık açılsın."}
+        </small></span>
+        {!acildi && <button class="kucuk" disabled={!hazir} onClick={() => c.e("sandik_ac", {}, "🎁 Sandık açıldı!")}>Aç</button>}
+      </div>
       <p class="soluk kucuk-yazi">Vardiyada, günlük görevlerde (Çiftlik, Depo, Belediye) ve istasyon eşiklerinde (10/25/50/75/100) kazandığın yıldızlarla alınır. Eşyalar senin; yeni sezonda da seninle kalır.</p>
       {Object.entries(tanim).map(([k, t]) => {
         const lv = +(ist.esya?.[rol]?.[k] ?? 0);

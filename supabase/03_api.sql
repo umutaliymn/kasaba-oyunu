@@ -291,6 +291,32 @@ begin
     update oyun.oyuncular set istatistik = jsonb_set(istatistik || jsonb_build_object('yildiz_harcanan', coalesce((istatistik->>'yildiz_harcanan')::int, 0) + v_maliyet,
         'esya', coalesce(istatistik->'esya', '{}') || jsonb_build_object(v_rol, coalesce(istatistik->'esya'->v_rol, '{}'))),
       array['esya', v_rol, v_tur], to_jsonb(v_n + 1)) where id = o.id;
+  when 'sandik_ac' then
+    -- Günlük ekipman sandığı: o gün bir rolünde en az 2 görev ödülü alındıysa açılır; rastgele eşyaya +1/+2/+3 (sıradan/nadir/efsane)
+    if coalesce((o.istatistik->>'sandik_gun')::int, 0) >= k.gun then raise exception 'Bugünkü sandığını açtın. Yarın yenisi gelir.'; end if;
+    if not exists (select 1 from oyun.isletmeler where kasaba_id = k.id and oyuncu_id = o.id
+                   and (veri->'gorev'->>'gun')::int = k.gun and jsonb_array_length(coalesce(veri->'gorev'->'alinan', '[]')) >= 2) then
+      raise exception 'Sandık için bugün bir işletmende en az 2 günlük görev ödülü al.'; end if;
+    v_oran := random();
+    v_n := case when v_oran < 0.05 then 3 when v_oran < 0.30 then 2 else 1 end;
+    select i.rol, x.key, x.value into v_rol, v_tur, v_cfg
+      from oyun.isletmeler i, jsonb_each(oyun.aj('esyalar', i.rol)) x
+      where i.kasaba_id = k.id and i.oyuncu_id = o.id and coalesce((o.istatistik->'esya'->i.rol->>x.key)::int, 0) < (x.value->>'max')::int
+      order by random() limit 1;
+    if v_tur is null then
+      -- bütün eşyalar dolu: yıldız ver
+      update oyun.oyuncular set istatistik = istatistik || jsonb_build_object('sandik_gun', k.gun, 'yildiz_sandik', coalesce((istatistik->>'yildiz_sandik')::int, 0) + 5 * v_n,
+        'sandik_son', jsonb_build_object('nadir', v_n, 'yildiz', 5 * v_n)) where id = o.id;
+    else
+      v_sv := least((v_cfg->>'max')::int, coalesce((o.istatistik->'esya'->v_rol->>v_tur)::int, 0) + v_n);
+      update oyun.oyuncular set istatistik = jsonb_set(istatistik || jsonb_build_object('sandik_gun', k.gun,
+          'sandik_son', jsonb_build_object('nadir', v_n, 'rol', v_rol, 'esya', v_tur, 'lv', v_sv, 'yildiz', case when v_n = 3 then 5 else 0 end),
+          'yildiz_sandik', coalesce((istatistik->>'yildiz_sandik')::int, 0) + case when v_n = 3 then 5 else 0 end,
+          'esya', coalesce(istatistik->'esya', '{}') || jsonb_build_object(v_rol, coalesce(istatistik->'esya'->v_rol, '{}'))),
+        array['esya', v_rol, v_tur], to_jsonb(v_sv)) where id = o.id;
+      perform oyun.akis_ekle(k.id, v_rol, format('🎁 %s sandıktan %s çıkardı: %s Lv %s!', o.ad,
+        case v_n when 3 then 'EFSANE' when 2 then 'nadir' else 'sıradan' end, v_cfg->>'ad', v_sv));
+    end if;
   when 'gelistir' then
     -- İşletme gelişimi: istasyon, masa, eleman, dekor... maliyet seviyeyle katlanır
     perform oyun.rolum(o, v_rol);
@@ -656,6 +682,10 @@ begin
                  * oyun.kademe_carpan(oyun.reyon_lv(k.id, v_mal)) * (1 + oyun.esya(k.id, 'market', 'etiket'));
       perform oyun.sayac(k.id, 'satis_' || v_mal, v_miktar);
     end loop;
+    -- reyon kombosu: sepette 3+ farklı reyondan mal varsa (dolu alışveriş) ×1,15, 2 reyon ×1,05
+    select count(distinct x.key) into v_n from jsonb_each(oyun.aj('kademe', 'market')) x, jsonb_each_text(p_arg->'sepet') y
+      where x.value->'mallar' ? y.key and y.value::numeric >= 1;
+    v_kazanc := v_kazanc * case when v_n >= 3 then 1.15 when v_n = 2 then 1.05 else 1 end;
     -- para üstünü yanlış verirsen kasa açığı; hızlı ve doğru kasa (mükemmel) ×1,05, kasa serisi (kombo) ≤×1,2, toplu alım/turist ≤×1,2
     if coalesce((p_arg->>'yanlis')::boolean, false) then v_kazanc := v_kazanc * 0.9; end if;
     v_kazanc := v_kazanc * case when coalesce((p_arg->>'m')::boolean, false) then 1.05 else 1 end
