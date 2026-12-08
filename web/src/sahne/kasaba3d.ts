@@ -116,10 +116,38 @@ function seritKonum(r: { pts: Nokta[]; kum: number[] }, m: number): { x: number;
   return { x: ax + (bx - ax) * f, z: az + (bz - az) * f, aci: -Math.atan2(bz - az, bx - ax) };
 }
 
-/** Sağ şeritte giden, uzunluğa göre eşit hızlı konum */
-function yoldaKonum(yol: Nokta[], oran: number): { x: number; z: number; aci: number } {
-  const r = seritYolu(yol);
-  return seritKonum(r, Math.max(0, Math.min(1, oran)) * r.kum[r.kum.length - 1]);
+// Trafik ışıklı kavşaklar: meydan (ana kavşak) ve Depo-Restoran kavşağı
+const KAVSAKLAR = [{ x: 0, z: 0, yari: 2.3, faz: 0 }, { x: 0, z: 6, yari: 1.45, faz: 5000 }];
+type Isik = "yesil" | "sari" | "kirmizi";
+const ISIK_DONGU = 16000;
+function isikDurum(k: number, eksen: "x" | "z", t: number): Isik {
+  const ph = (t + KAVSAKLAR[k].faz) % ISIK_DONGU;
+  if (eksen === "x") return ph < 6500 ? "yesil" : ph < 8000 ? "sari" : "kirmizi";
+  return ph < 8000 ? "kirmizi" : ph < 14500 ? "yesil" : "sari";
+}
+interface Durak { m: number; k: number; eksen: "x" | "z"; anahtar: string }
+type SeritRota = { pts: Nokta[]; kum: number[] };
+/** Rotanın ışıklı kavşaklara girdiği yerler: aracın duracağı çizgi */
+function duraklariBul(r: SeritRota): Durak[] {
+  const L = r.kum[r.kum.length - 1];
+  const out: Durak[] = [];
+  let onceki = seritKonum(r, 0);
+  const icinde = (p: { x: number; z: number }, K: { x: number; z: number; yari: number }) => Math.abs(p.x - K.x) < K.yari && Math.abs(p.z - K.z) < K.yari;
+  const iceride = KAVSAKLAR.map((K) => icinde(onceki, K));
+  for (let m = 0.15; m <= L; m += 0.15) {
+    const p = seritKonum(r, m);
+    KAVSAKLAR.forEach((K, k) => {
+      const ic = icinde(p, K);
+      if (ic && !iceride[k]) {
+        const dx = p.x - onceki.x, dz = p.z - onceki.z;
+        const eksen = Math.abs(dx) > Math.abs(dz) ? "x" : "z";
+        out.push({ m: m - 0.45, k, eksen, anahtar: `${k}${eksen}${Math.sign(eksen === "x" ? dx : dz)}` });
+      }
+      iceride[k] = ic;
+    });
+    onceki = p;
+  }
+  return out;
 }
 
 const TARLA_YER: [number, number][] = [
@@ -234,11 +262,106 @@ export class KasabaSahne {
       if (i < 14) this.scene.add(M.kutu(1, 0.01, 0.12, M.R.yolCizgi, i, 0.06, 0));
       if (Math.abs(i - 0.5) < 13) this.scene.add(M.kutu(0.12, 0.01, 1, M.R.yolCizgi, 0, 0.06, i));
     }
+    this.kaldirimKur();
+    this.isiklariKur();
     // meydan
     const meydan = new THREE.Mesh(new THREE.CylinderGeometry(2.2, 2.2, 0.08, 16), M.mat(M.R.krem));
     meydan.position.y = 0.05; this.scene.add(meydan);
     this.scene.add(M.silindir(0.5, 0.5, M.R.gri, 0, 0, 0, 8));
     this.scene.add(M.silindir(0.35, 0.3, M.R.mavi, 0, 0.5, 0, 8));
+  }
+
+  /** Ana yolların iki yanında kaldırım (yan yol ağızlarında ve meydanda açıklık, yaya geçitleri) */
+  private kaldirimKur() {
+    const H = 0.1, ic = 1.12, dis = 1.92, orta = (ic + dis) / 2, gen = dis - ic;
+    const mat = M.mat(0xcfc8b8);
+    const parca = (x1: number, x2: number, z1: number, z2: number) => {
+      if (x2 - x1 < 0.05 || z2 - z1 < 0.05) return;
+      const m = new THREE.Mesh(new THREE.BoxGeometry(x2 - x1, H, z2 - z1), mat);
+      m.position.set((x1 + x2) / 2, H / 2, (z1 + z2) / 2); m.receiveShadow = true; this.scene.add(m);
+    };
+    // yan yolların ana yola bağlandığı ağızlar: [eksen konumu, işaret (yolun hangi yanı)]
+    const yatayAgiz: [number, number][] = [], dikeyAgiz: [number, number][] = [];
+    for (const { kapi, kavsak } of [...Object.values(YAN_YOL), SANTIYE]) {
+      if (kavsak[1] === 0 && kavsak[0] !== 0) yatayAgiz.push([kavsak[0], Math.sign(kapi[1])]);
+      else if (kavsak[0] === 0) dikeyAgiz.push([kavsak[1], Math.sign(kapi[0])]);
+    }
+    const araliklar = (bas: number, son: number, bosluklar: number[]) => {
+      const r: [number, number][] = []; let a = bas;
+      for (const b of bosluklar.sort((x, y) => x - y)) { if (b - 1.15 > a) r.push([a, b - 1.15]); a = Math.max(a, b + 1.15); }
+      if (son > a) r.push([a, son]);
+      return r;
+    };
+    for (const yan of [-1, 1]) {
+      // doğu-batı yolu (z = 0): kapıdan doğu ucundaki dönüş cebine kadar, meydanda açık
+      const bosX = [...yatayAgiz.filter(([, sg]) => sg === yan).map(([x]) => x), 0, -0.4, 0.4];
+      for (const [a, b] of araliklar(-17.2, 12.6, bosX)) parca(a, b, yan * orta - gen / 2, yan * orta + gen / 2);
+      // kuzey-güney yolu (x = 0)
+      const bosZ = [...dikeyAgiz.filter(([, sg]) => sg === yan).map(([z]) => z), 0, -0.4, 0.4, 0.8, -0.8];
+      for (const [a, b] of araliklar(-10.6, 11.6, bosZ)) parca(yan * orta - gen / 2, yan * orta + gen / 2, a, b);
+    }
+    // yaya geçitleri (zebra): meydanın dört ağzında ve Depo-Restoran kavşağında
+    const zebra = (x: number, z: number, yatay: boolean) => {
+      for (let i = -3; i <= 3; i++) {
+        const c = yatay ? M.kutu(0.5, 0.01, 0.16, M.R.yolCizgi, x, 0.062, z + i * 0.3) : M.kutu(0.16, 0.01, 0.5, M.R.yolCizgi, x + i * 0.3, 0.062, z);
+        this.scene.add(c);
+      }
+    };
+    zebra(-2.75, 0, true); zebra(2.75, 0, true); zebra(0, -2.75, false); zebra(0, 2.75, false);
+    zebra(0, 4.1, false); zebra(0, 7.9, false);
+  }
+
+  private isikKafalari: { mat: THREE.MeshStandardMaterial[]; k: number; eksen: "x" | "z" }[] = [];
+  /** Kavşak köşelerinde trafik ışıkları; her direk kendi yönündeki trafiğe bakar */
+  private isiklariKur() {
+    KAVSAKLAR.forEach((K, k) => {
+      for (const [sx, sz] of [[1, 1], [1, -1], [-1, 1], [-1, -1]] as Nokta[]) {
+        const g = new THREE.Group();
+        const a = K.yari + 0.25;
+        g.position.set(K.x + sx * Math.max(a, 1.55), 0, K.z + sz * Math.max(a, 1.55));
+        g.add(M.silindir(0.045, 1.45, M.R.koyuGri, 0, 0, 0, 6));
+        const kafa = new THREE.Group(); kafa.position.y = 1.45;
+        kafa.add(M.kutu(0.24, 0.62, 0.14, M.R.siyah, 0, 0, 0));
+        const eksen: "x" | "z" = sx * sz > 0 ? "x" : "z";
+        // yaklaşan araca bak: x ekseninde gelenler bu köşeye -sx yönünden gelir
+        kafa.rotation.y = eksen === "x" ? (sx > 0 ? Math.PI / 2 : -Math.PI / 2) : (sz > 0 ? 0 : Math.PI);
+        const matlar = [0xff3b30, 0xffc107, 0x34c759].map((c) => new THREE.MeshStandardMaterial({ color: c, emissive: c, emissiveIntensity: 0.1, roughness: 0.4 }));
+        matlar.forEach((m, i) => { const l = new THREE.Mesh(new THREE.SphereGeometry(0.08, 10, 8), m); l.position.set(0, 0.5 - i * 0.19, 0.075); kafa.add(l); });
+        g.add(kafa);
+        this.scene.add(g);
+        this.isikKafalari.push({ mat: matlar, k, eksen });
+      }
+    });
+  }
+  private isiklariGuncelle(t: number) {
+    for (const h of this.isikKafalari) {
+      const d = isikDurum(h.k, h.eksen, t);
+      const i = d === "kirmizi" ? 0 : d === "sari" ? 1 : 2;
+      h.mat.forEach((m, n) => { m.emissiveIntensity = n === i ? 2.2 : 0.05; m.color.setScalar(n === i ? 1 : 0.25); if (n === i) m.color.setHex([0xff3b30, 0xffc107, 0x34c759][n]); });
+    }
+  }
+
+  /** Araç ilerletme: hedef konuma (zamana bağlı) yetişmeye çalışır, kırmızı ışıkta durak çizgisinde sıraya girer. */
+  private kuyruk = new Map<string, Map<object, number>>();
+  private trafikAdim(arac: object, duraklar: Durak[], tur: number, durum: { m: number }, hedef: number, vmax: number, dt: number, t: number) {
+    if (durum.m < 0) durum.m = hedef;
+    let adim = Math.max(0, Math.min(hedef - durum.m, vmax * dt));
+    for (const d of duraklar) {
+      const tabanlar = tur ? [Math.floor(durum.m / tur) * tur, (Math.floor(durum.m / tur) + 1) * tur] : [0];
+      for (const off of tabanlar) {
+        const kalan = d.m + off - durum.m;
+        if (kalan < -0.01 || kalan > 7) continue;
+        let q = this.kuyruk.get(d.anahtar);
+        if (!q) { q = new Map(); this.kuyruk.set(d.anahtar, q); }
+        const isik = isikDurum(d.k, d.eksen, t);
+        if (isik === "yesil" || (isik === "sari" && kalan < 0.7)) { q.delete(arac); continue; }
+        q.set(arac, kalan);
+        let sira = 0;
+        for (const [o, v] of q) if (o !== arac && v < kalan - 0.01) sira++;
+        adim = Math.min(adim, Math.max(0, kalan - sira * 1.25));
+      }
+    }
+    durum.m += adim;
   }
 
   zeminMat = new THREE.MeshStandardMaterial({ color: 0x8cc66d, roughness: 1 });
@@ -361,8 +484,8 @@ export class KasabaSahne {
       t.scale.setScalar(0.8 + Math.random() * 0.6); g.add(t); this.agacModelleri.push(t);
     }
     // ana yol boyunca sokak lambaları
-    for (let x = -13; x <= 13; x += 5.2) { const l = this.k("lamba"); l.position.set(x, 0, 1.45); l.rotation.y = Math.PI; g.add(l); this.lambaYer.push([x, 1.45]); }
-    for (let z = -11; z <= 13; z += 5.2) { const l = this.k("lamba"); l.position.set(1.45, 0, z); l.rotation.y = -Math.PI / 2; g.add(l); this.lambaYer.push([1.45, z]); }
+    for (let x = -13; x <= 13; x += 5.2) { const l = this.k("lamba"); l.position.set(x, 0.1, 1.8); l.rotation.y = Math.PI; g.add(l); this.lambaYer.push([x, 1.8]); }
+    for (let z = -11; z <= 13; z += 5.2) { if (Math.abs(z) < 2.6) continue; const l = this.k("lamba"); l.position.set(1.8, 0.1, z); l.rotation.y = -Math.PI / 2; g.add(l); this.lambaYer.push([1.8, z]); }
     this.scene.add(this.ortamGrup);
     // meydanda banklar ve çalılar
     for (let i = 0; i < 4; i++) {
@@ -501,6 +624,7 @@ export class KasabaSahne {
     this.sonImza = imza;
     this.dinamik.clear();
     this.hareketliler = [];
+    this.kuyruk = new Map();
     this.tiklanabilir = [];
     const I = d.isletmeler;
 
@@ -603,13 +727,18 @@ export class KasabaSahne {
       const kutu = new THREE.Mesh(new THREE.BoxGeometry(2.2, 1.6, 2.2), new THREE.MeshBasicMaterial({ visible: false }));
       kutu.position.y = 0.6; k.add(kutu);
       this.tiklanabilir.push({ obj: k, rol: "depo", sefer: { depo: sf.depo, teslim: sf.teslim, donus: sf.teslim + donusSure, siparisler: sf.siparisler } });
+      const isikDurak = duraklariBul(tam);
+      const durum = { m: -1 };
+      const vmax = Math.max(1.6, (gidisBoy / toplam) * 1000 * 2);
       this.hareketliler.push({
         obj: k,
-        guncelle: () => {
+        guncelle: (an, dt) => {
           const t = simdi();
-          const p = t < sf.teslim
-            ? seritKonum(tam, Math.max(0, Math.min(1, 1 - (sf.teslim - t) / toplam - i * 0.004)) * gidisBoy)
-            : seritKonum(tam, gidisBoy + Math.min(1, (t - sf.teslim) / donusSure) * (tamBoy - gidisBoy));
+          const hedef = t < sf.teslim
+            ? Math.max(0, Math.min(1, 1 - (sf.teslim - t) / toplam - i * 0.004)) * gidisBoy
+            : gidisBoy + Math.min(1, (t - sf.teslim) / donusSure) * (tamBoy - gidisBoy);
+          this.trafikAdim(k, isikDurak, 0, durum, hedef, vmax, dt, an);
+          const p = seritKonum(tam, durum.m);
           k.visible = t < sf.teslim + donusSure;
           k.position.set(p.x, 0, p.z);
           k.rotation.y = p.aci;
@@ -687,17 +816,18 @@ export class KasabaSahne {
       const mix = new THREE.AnimationMixer(p);
       const klip = (p.userData.animasyonlar as THREE.AnimationClip[] | undefined)?.find((c) => c.name === "walk");
       if (klip) mix.clipAction(klip).play();
-      const yatay = i % 2 === 0, serit = (i % 4 < 2 ? 1 : -1) * 1.35, hiz = 0.0005 + Math.random() * 0.0004, faz = Math.random() * 1000;
+      const yatay = i % 2 === 0, serit = (i % 4 < 2 ? 1 : -1) * (1.42 + (i % 3) * 0.1), hiz = 0.0005 + Math.random() * 0.0004, faz = Math.random() * 1000;
       this.dinamik.add(p);
       this.hareketliler.push({
         obj: p,
         guncelle: (t, dt) => {
           mix.update(dt);
-          const u = ((t * hiz + faz) % 34) - 17;
-          const yon = Math.floor((t * hiz + faz) / 34) % 2 === 0 ? 1 : -1;
-          const v = yon * u;
-          if (yatay) { p.position.set(Math.max(-17, v), 0, serit); p.rotation.y = yon > 0 ? Math.PI / 2 : -Math.PI / 2; }
-          else { p.position.set(serit, 0, Math.min(13.5, v)); p.rotation.y = yon > 0 ? 0 : Math.PI; }
+          // kaldırım boyunca gidip gelir (yatay: x -17..12.5, dikey: z -10.5..11.5)
+          const [bas, boy] = yatay ? [-17, 29.5] : [-10.5, 22];
+          const u = (t * hiz + faz) % (boy * 2);
+          const ileri = u < boy, v = bas + (ileri ? u : boy * 2 - u);
+          if (yatay) { p.position.set(v, 0.1, serit); p.rotation.y = ileri ? Math.PI / 2 : -Math.PI / 2; }
+          else { p.position.set(serit, 0.1, v); p.rotation.y = ileri ? 0 : Math.PI; }
         },
       });
     }
@@ -709,7 +839,11 @@ export class KasabaSahne {
       const yol: Nokta[] = i % 2 ? [[-8, 0], [0, 0], [0, 13.6], [0, 0], [-16.5, 0], [-8, 0]] : [[0, -6], [0, 0], [14.6, 0], [0, 0], [0, -12.6], [0, -6]];
       const sure = 50000 + i * 9000, faz = i * 7000;
       this.dinamik.add(a);
-      this.hareketliler.push({ obj: a, guncelle: (t) => { const q = yoldaKonum(yol, ((t + faz) % sure) / sure); a.position.set(q.x, 0, q.z); a.rotation.y = q.aci; } });
+      const r = seritYolu(yol), L = r.kum[r.kum.length - 1], duraklar = duraklariBul(r), durum = { m: -1 };
+      this.hareketliler.push({ obj: a, guncelle: (t, dt) => {
+        this.trafikAdim(a, duraklar, L, durum, ((t + faz) / sure) * L, (L / sure) * 1000 * 1.7, dt, t);
+        const q = seritKonum(r, durum.m % L); a.position.set(q.x, 0, q.z); a.rotation.y = q.aci;
+      } });
     }
 
   }
@@ -719,6 +853,7 @@ export class KasabaSahne {
     this.kare++;
     const dt = this.sonT ? Math.min(0.1, (t - this.sonT) / 1000) : 0; this.sonT = t;
     for (const h of this.hareketliler) h.guncelle(t, dt);
+    this.isiklariGuncelle(t);
     if (this.yagis) {
       const p = this.yagis.geo.getAttribute("position") as THREE.BufferAttribute;
       for (let i = 0; i < p.count; i++) {
