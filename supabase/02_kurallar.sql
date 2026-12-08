@@ -70,13 +70,33 @@ select '{
     {"anahtar": "sikayet", "ad": "şikayet çözülsün", "en_az": 15, "kisi": 0}
   ],
   "olaylar": {
-    "kuraklik": {"ad": "Kuraklık", "metin": "Yağmur yağmıyor, tarlalar az veriyor. Depo su tankeri ve yem taşırsa kasaba atlatır.", "anahtar": "teslim", "hedef_ad": "adet mal taşınsın", "kisi": 1.5},
-    "grev":     {"ad": "Kamyoncu grevi", "metin": "Nakliyeciler grevde, kamyonlar yavaş. Restoran grevcilere sıcak yemek çıkarırsa anlaşma olur.", "anahtar": "porsiyon", "hedef_ad": "porsiyon yemek çıksın", "kisi": 0.06},
-    "firtina":  {"ad": "Fırtına", "metin": "Fırtınada eğlence yerleri boş. Mahsur kalanlara Market''ten ekmek ulaşsın.", "anahtar": "satis_ekmek", "hedef_ad": "ekmek satılsın", "kisi": 0.15},
-    "salgin":   {"ad": "Grip salgını", "metin": "Kasabada grip var, sağlık hizmetleri zorlanıyor. Halka süt ve yoğurt ulaşırsa çabuk iyileşir.", "anahtar": "satis_sut", "hedef_ad": "süt satılsın", "kisi": 0.15}
+    "kuraklik": {"ad": "Kuraklık", "metin": "Yağmur yağmıyor, tarlalar az veriyor. Depo su tankeri ve yem taşırsa kasaba atlatır.", "anahtar": "teslim", "hedef_ad": "adet mal taşınsın", "kisi": 1.95},
+    "grev":     {"ad": "Kamyoncu grevi", "metin": "Nakliyeciler grevde, kamyonlar yavaş. Restoran grevcilere sıcak yemek çıkarırsa anlaşma olur.", "anahtar": "porsiyon", "hedef_ad": "porsiyon yemek çıksın", "kisi": 0.078},
+    "firtina":  {"ad": "Fırtına", "metin": "Fırtınada eğlence yerleri boş. Mahsur kalanlara Market''ten ekmek ulaşsın.", "anahtar": "satis_ekmek", "hedef_ad": "ekmek satılsın", "kisi": 0.195},
+    "salgin":   {"ad": "Grip salgını", "metin": "Kasabada grip var, sağlık hizmetleri zorlanıyor. Halka süt ve yoğurt ulaşırsa çabuk iyileşir.", "anahtar": "satis_sut", "hedef_ad": "süt satılsın", "kisi": 0.195}
   },
   "sezon_gun": 28,
-  "olay_olasilik": 0.3, "olay_dk": 480, "olay_odul": 800,
+  "olay_olasilik": 0.3, "olay_dk": 360, "olay_odul": 800,
+  "projeler": {
+    "stadyum": {"ad": "Stadyum", "emoji": "🏟️", "aciklama": "Maç günleri komşu kasabalardan seyirci gelir: Eğlence kapasitesi ve turist her aşamada artar.",
+      "asamalar": [{"ad": "Temel ve saha", "para": 8000, "mallar": {"ekmek": 120, "sut": 100}},
+                   {"ad": "Tribünler", "para": 16000, "mallar": {"un": 150, "yumurta": 200, "peynir": 50}},
+                   {"ad": "Açılış maçı", "para": 28000, "mallar": {"simit": 150, "yogurt": 120, "bal": 25}}]},
+    "hastane": {"ad": "Devlet hastanesi", "emoji": "🏥", "aciklama": "Sağlık hizmeti her aşamada güçlenir, salgınlar daha hafif geçer.",
+      "asamalar": [{"ad": "Temel", "para": 8000, "mallar": {"ekmek": 100, "yogurt": 80}},
+                   {"ad": "Poliklinikler", "para": 16000, "mallar": {"sut": 200, "domates": 150, "un": 100}},
+                   {"ad": "Ameliyathane", "para": 28000, "mallar": {"peynir": 60, "bal": 30, "tereyag": 30}}]},
+    "carsi": {"ad": "Kapalı çarşı", "emoji": "🏪", "aciklama": "Komşu kasabalardan alışverişe gelinir: turist ve Market''in canlı müşteri sınırı her aşamada artar.",
+      "asamalar": [{"ad": "Temel", "para": 8000, "mallar": {"ekmek": 120, "patates": 100}},
+                   {"ad": "Dükkanlar", "para": 16000, "mallar": {"domates": 150, "yumurta": 200, "un": 120}},
+                   {"ad": "Büyük açılış", "para": 28000, "mallar": {"simit": 150, "peynir": 60, "bal": 25}}]},
+    "bahce": {"ad": "Millet bahçesi", "emoji": "🌳", "aciklama": "Kasabanın nefes alacağı yer: her aşamada mutluluk ve büyüme artar.",
+      "asamalar": [{"ad": "Fidanlar", "para": 8000, "mallar": {"ekmek": 100, "sut": 100}},
+                   {"ad": "Gölet ve yürüyüş yolu", "para": 16000, "mallar": {"misir": 200, "un": 120, "yumurta": 150}},
+                   {"ad": "Çay bahçesi", "para": 28000, "mallar": {"simit": 120, "bal": 30, "yogurt": 100}}]}
+  },
+  "proje_mutluluk": 1,
+  "maas": {"kasiyer": 90, "asci": 100, "garson": 80, "gorevli": 80, "bakim": 60, "coban": 80, "zabita": 60, "temizlik": 60, "mudur": 120, "filo": 90}, "proje_asama_odul": 3, "hafta_zorlasma": 0.15, "kampanya_dk": 480, "kampanya_indirim": 0.15, "kampanya_ek": 0.5,
   "hava_olasilik": {"gunes": 45, "bulut": 15, "yagmur": 25, "kar": 15},
   "beklenti_baslangic": 40, "beklenti_kisi": 8, "beklenti_max": 22,
   "hafta_odul": 1500,
@@ -134,6 +154,7 @@ select '{
       "masa":     {"ad": "Masa", "taban": 250, "artis": 1.45, "max_sv": [0, 3, 5, 7, 9, 12], "baslangic": 3},
       "asci":     {"ad": "Aşçı", "taban": 600, "artis": 1.9, "max_sv": [0, 1, 2, 3, 4, 5]},
       "garson":   {"ad": "Garson", "taban": 500, "artis": 1.9, "max_sv": [0, 1, 2, 3, 4, 5]},
+      "mudur":    {"ad": "Vardiya müdürü", "taban": 600, "artis": 1, "max": 1},
       "dekor":    {"ad": "Dekorasyon", "taban": 300, "artis": 1.5, "max": 15}
     },
     "ciftlik": {
@@ -149,6 +170,7 @@ select '{
       "raf":      {"ad": "Raf", "taban": 200, "artis": 1.35, "max": 15},
       "bant":     {"ad": "Kasa bandı", "taban": 500, "artis": 1.7, "max_sv": [0, 1, 2, 3, 4, 5]},
       "kasiyer":  {"ad": "Kasiyer", "taban": 700, "artis": 1.9, "max_sv": [0, 1, 1, 2, 2, 3]},
+      "mudur":    {"ad": "Vardiya müdürü", "taban": 600, "artis": 1, "max": 1},
       "firin":    {"ad": "Fırın", "taban": 350, "artis": 1.5, "max": 8},
       "sogutucu": {"ad": "Soğutucu dolap", "taban": 400, "artis": 1.6, "max": 5},
       "vitrin":   {"ad": "Vitrin", "taban": 250, "artis": 1.45, "max": 15}
@@ -165,7 +187,8 @@ select '{
       "bufe":     {"ad": "Büfe tezgahı", "taban": 250, "artis": 1.45, "max": 10},
       "bakim":    {"ad": "Bakım ekibi", "taban": 400, "artis": 1.6, "max": 5},
       "reklam":   {"ad": "Reklam", "taban": 300, "artis": 1.5, "max": 10},
-      "gorevli":  {"ad": "Görevli", "taban": 500, "artis": 1.8, "max_sv": [0, 1, 2, 3, 4, 5]}
+      "gorevli":  {"ad": "Görevli", "taban": 500, "artis": 1.8, "max_sv": [0, 1, 2, 3, 4, 5]},
+      "mudur":    {"ad": "Vardiya müdürü", "taban": 600, "artis": 1, "max": 1}
     },
     "belediye": {
       "zabita":   {"ad": "Zabıta", "taban": 300, "artis": 1.6, "max": 5},
@@ -253,7 +276,7 @@ $$;
 
 create or replace function oyun.rol_ad(p_rol text) returns text language sql immutable as $$
   select case p_rol when 'ciftlik' then 'Çiftlik' when 'depo' then 'Depo' when 'market' then 'Market'
-    when 'restoran' then 'Restoran' when 'eglence' then 'Eğlence' when 'belediye' then 'Belediye' when 'gumruk' then 'Gümrük' else coalesce(p_rol, 'Gümrük') end
+    when 'restoran' then 'Restoran' when 'eglence' then 'Eğlence' when 'belediye' then 'Belediye' when 'gumruk' then 'Gümrük' when 'proje' then 'Şantiye' else coalesce(p_rol, 'Gümrük') end
 $$;
 
 -- =====================================================================
@@ -333,12 +356,98 @@ create or replace function oyun.yol_carpan(p_k oyun.kasabalar) returns numeric l
   select (case when p_k.hava = 'kar' then 1.3 else 1 end) * (case when oyun.olay_var(p_k, 'grev') then 1.8 else 1 end)
 $$;
 
+
+-- =====================================================================
+-- KASABA PROJESİ: Belediye seçer, herkes para ve mal verir (mallar Depo kamyonuyla şantiyeye gider)
+-- =====================================================================
+create or replace function oyun.proje_seviye(p_k oyun.kasabalar, p_tur text) returns int language sql stable as $$
+  select coalesce((p_k.proje->'biten'->>p_tur)::int, 0) + case when p_k.proje->>'tur' = p_tur then coalesce((p_k.proje->>'asama')::int, 0) else 0 end
+$$;
+create or replace function oyun.proje_toplam(p_k oyun.kasabalar) returns int language sql stable as $$
+  select coalesce((select sum(value::int) from jsonb_each_text(coalesce(p_k.proje->'biten', '{}'))), 0)::int + coalesce((p_k.proje->>'asama')::int, 0)
+$$;
+-- aktif aşamanın ihtiyacı (yoksa null)
+create or replace function oyun.proje_asama(p_k oyun.kasabalar) returns jsonb language sql stable as $$
+  select oyun.aj('projeler', p_k.proje->>'tur', 'asamalar') -> coalesce((p_k.proje->>'asama')::int, 0)
+$$;
+-- bir mal için daha ne kadar gerekiyor (yolda olanlar düşülür)
+create or replace function oyun.proje_kalan(p_k oyun.kasabalar, p_mal text) returns numeric language sql stable as $$
+  select greatest(0, coalesce((oyun.proje_asama(p_k)->'mallar'->>p_mal)::numeric, 0) - coalesce((p_k.proje->'mallar'->>p_mal)::numeric, 0)
+    - coalesce((select sum(miktar) from oyun.siparisler where kasaba_id = p_k.id and alici = 'proje' and mal = p_mal and durum in ('hazir', 'yolda')), 0))
+$$;
+
+create or replace function oyun.proje_kontrol(p_k uuid, p_zaman timestamptz) returns void language plpgsql as $$
+declare k oyun.kasabalar; a jsonb; c jsonb; v_n int; v_asama int;
+begin
+  select * into k from oyun.kasabalar where id = p_k for update;
+  a := oyun.proje_asama(k);
+  if a is null then return; end if;
+  if coalesce((k.proje->>'para')::numeric, 0) < (a->>'para')::numeric then return; end if;
+  if exists (select 1 from jsonb_each_text(a->'mallar') m where coalesce((k.proje->'mallar'->>m.key)::numeric, 0) < m.value::numeric) then return; end if;
+  c := oyun.aj('projeler', k.proje->>'tur');
+  v_n := jsonb_array_length(c->'asamalar');
+  v_asama := coalesce((k.proje->>'asama')::int, 0) + 1;
+  update oyun.kasabalar set mutluluk = least(100, mutluluk + oyun.a('proje_asama_odul')),
+    proje = case when v_asama >= v_n
+      then jsonb_build_object('biten', coalesce(proje->'biten', '{}') || jsonb_build_object(proje->>'tur', v_n), 'son', proje->>'tur')
+      else proje || jsonb_build_object('asama', v_asama, 'para', 0, 'mallar', '{}'::jsonb) end
+    where id = p_k;
+  perform oyun.sayac(p_k, 'proje_asama', 1);
+  if v_asama >= v_n then
+    perform oyun.akis_ekle(p_k, 'belediye', format('🎉 %s %s tamamlandı! Kasaba bayram havasında. Belediye yeni bir proje seçebilir.', c->>'emoji', c->>'ad'), p_zaman);
+  else
+    perform oyun.akis_ekle(p_k, 'belediye', format('🏗️ %s: "%s" aşaması bitti! Sırada "%s".', c->>'ad', a->>'ad', c->'asamalar'->v_asama->>'ad'), p_zaman);
+  end if;
+end $$;
+
+-- NPC'ler de projeye katkı verir: Belediye kasadan, üreticiler ellerindeki maldan, zenginleşen işletmeler bağışla
+create or replace function oyun.npc_proje(p_k oyun.kasabalar, p_zaman timestamptz) returns void language plpgsql as $$
+declare r record; m record; a jsonb; v numeric; v_tur text;
+begin
+  if p_k.proje->>'tur' is null then
+    if p_k.gun >= 3 and not oyun.aktif(p_k.id, 'belediye', p_zaman) then
+      select key into v_tur from jsonb_each(oyun.aj('projeler')) where not coalesce(p_k.proje->'biten', '{}') ? key order by random() limit 1;
+      if v_tur is not null then
+        update oyun.kasabalar set proje = coalesce(proje, '{}') || jsonb_build_object('tur', v_tur, 'asama', 0, 'para', 0, 'mallar', '{}'::jsonb, 'baslangic', p_zaman) where id = p_k.id;
+        perform oyun.akis_ekle(p_k.id, 'belediye', format('Kaymakam kasaba projesi olarak %s %s yapılmasına karar verdi. Herkes katkı verebilir!',
+          oyun.aj('projeler', v_tur, 'emoji') #>> '{}', oyun.aj('projeler', v_tur, 'ad') #>> '{}'), p_zaman);
+      end if;
+    end if;
+    return;
+  end if;
+  a := oyun.proje_asama(p_k);
+  if a is null then return; end if;
+  for r in select rol, para from oyun.isletmeler where kasaba_id = p_k.id loop
+    continue when oyun.aktif(p_k.id, r.rol, p_zaman);
+    -- para
+    v := (a->>'para')::numeric - coalesce((p_k.proje->>'para')::numeric, 0);
+    if v > 0 then
+      v := least(v, case when r.rol = 'belediye' then greatest(0, p_k.kasa - 3000) * 0.2 else greatest(0, r.para - 5000) * 0.1 end);
+      if v >= 50 then
+        perform oyun.para(p_k.id, r.rol, -v);
+        update oyun.kasabalar set proje = jsonb_set(proje, '{para}', to_jsonb(round(coalesce((proje->>'para')::numeric, 0) + v))) where id = p_k.id;
+        select * into p_k from oyun.kasabalar where id = p_k.id;
+      end if;
+    end if;
+    -- mal (üreticiler ve Depo)
+    continue when r.rol not in ('ciftlik', 'market', 'depo');
+    for m in select key as mal from jsonb_each(a->'mallar') loop
+      v := floor(least(oyun.proje_kalan(p_k, m.mal), greatest(oyun.stok(p_k.id, r.rol, m.mal) * 0.3, least(oyun.stok(p_k.id, r.rol, m.mal), 5))));
+      continue when v < least(5, oyun.proje_kalan(p_k, m.mal)) or v < 1;
+      perform oyun.stok_dus(p_k.id, r.rol, m.mal, v);
+      insert into oyun.siparisler (kasaba_id, alici, satici, kaynak, mal, miktar, birim_fiyat, durum, olusturma, hazir_zaman)
+      values (p_k.id, 'proje', r.rol, 'kasaba', m.mal, v, 0, 'hazir', p_zaman, p_zaman);
+    end loop;
+  end loop;
+  perform oyun.proje_kontrol(p_k.id, p_zaman);
+end $$;
+
 -- Eğlence canlı etkinlik günlük sınırı: mekan kapasitesi ama kasabanın nüfusu ve çevreden gelenlerle sınırlı
 create or replace function oyun.eglence_canli_kap(p_k oyun.kasabalar) returns int language sql stable as $$
   select floor(least(
     (oyun.aj('mekanlar', coalesce(i.veri->>'mekan', 'sinema'), 'kapasite') #>> '{}')::numeric * (oyun.aj('eglence_sv')->>i.seviye)::numeric
       * (1 + 0.1 * coalesce((i.veri->'gelisim'->>'koltuk')::int, 0)),
-    (20 + 0.25 * p_k.nufus + 10 * i.seviye) * (1 + 0.1 * coalesce((i.veri->'gelisim'->>'koltuk')::int, 0))))::int
+    (20 + 0.25 * p_k.nufus + 10 * i.seviye) * (1 + 0.1 * coalesce((i.veri->'gelisim'->>'koltuk')::int, 0))) * (1 + 0.1 * oyun.proje_seviye(p_k, 'stadyum')))::int
   from oyun.isletmeler i where i.kasaba_id = p_k.id and i.rol = 'eglence'
 $$;
 
@@ -372,18 +481,23 @@ end $$;
 
 -- Haftalık kasaba hedefi: 3 ortak hedef, dünkü tempoya göre biraz zorlayıcı. Hepsi tutarsa ödül ve 1 günlük bayram.
 create or replace function oyun.hafta_yeni(p_k uuid, p_zaman timestamptz) returns void language plpgsql as $$
-declare k oyun.kasabalar; h jsonb; v_hedefler jsonb := '[]'; v_ilerleme jsonb := '{}';
+declare k oyun.kasabalar; h jsonb; v_hedefler jsonb := '[]'; v_ilerleme jsonb := '{}'; v_zorluk numeric;
 begin
   select * into k from oyun.kasabalar where id = p_k;
+  -- tutan haftadan sonra hedefler %15 zorlaşır, tutmayınca biraz kolaylaşır (en az 1)
+  v_zorluk := coalesce((k.hafta->>'zorluk')::numeric, 1);
+  if k.hafta ? 'tamam' then
+    v_zorluk := case when (k.hafta->>'tamam')::boolean then v_zorluk * (1 + oyun.a('hafta_zorlasma')) else greatest(1, v_zorluk * 0.9) end;
+  end if;
   for h in select x from jsonb_array_elements(oyun.aj('hafta_hedefleri')) x
            where x->>'anahtar' <> 'sikayet' or exists (select 1 from oyun.isletmeler where kasaba_id = p_k and rol = 'belediye' and oyuncu_id is not null)
            order by random() limit 3 loop
     v_hedefler := v_hedefler || jsonb_build_object('anahtar', h->>'anahtar', 'ad', h->>'ad',
-      'hedef', greatest((h->>'en_az')::numeric, round(k.nufus * coalesce((h->>'kisi')::numeric, 0) * 7 * 1.25 / 10) * 10));
+      'hedef', greatest((h->>'en_az')::numeric, round(k.nufus * coalesce((h->>'kisi')::numeric, 0) * 7 * 1.25 * v_zorluk / 10) * 10));
     v_ilerleme := v_ilerleme || jsonb_build_object(h->>'anahtar', 0);
   end loop;
   update oyun.kasabalar set hafta = jsonb_build_object('no', coalesce((hafta->>'no')::int, 0) + 1, 'bitis_gun', k.gun + 7,
-    'hedefler', v_hedefler, 'ilerleme', v_ilerleme, 'odul', oyun.a('hafta_odul'), 'tamam', false,
+    'hedefler', v_hedefler, 'ilerleme', v_ilerleme, 'odul', round(oyun.a('hafta_odul') * v_zorluk), 'tamam', false, 'zorluk', round(v_zorluk, 3),
     'bayram_bitis', hafta->'bayram_bitis') where id = p_k;
   perform oyun.akis_ekle(p_k, null, 'Yeni haftanın kasaba hedefleri belli oldu. Hepsi tutarsa kasabada bayram var!', p_zaman);
 end $$;
@@ -456,6 +570,19 @@ create or replace function oyun.teslimleri_isle(p_k uuid, p_zaman timestamptz) r
 declare s record; v_ucret numeric;
 begin
   for s in select * from oyun.siparisler where kasaba_id = p_k and durum = 'yolda' and teslim_zaman <= p_zaman order by teslim_zaman loop
+    if s.alici = 'proje' then
+      -- kasaba projesine katkı: şantiyeye ulaştı; nakliyeyi Belediye öder
+      update oyun.kasabalar set proje = jsonb_set(proje, array['mallar', s.mal], to_jsonb(coalesce((proje->'mallar'->>s.mal)::numeric, 0) + s.miktar))
+        where id = p_k and proje->>'tur' is not null;
+      v_ucret := s.miktar * oyun.taban(s.mal) * oyun.a('depo_ucret');
+      perform oyun.para(p_k, 'belediye', -v_ucret);
+      if s.nakliye = 'depo' then perform oyun.gelir(p_k, 'depo', v_ucret); end if;
+      update oyun.siparisler set durum = 'teslim' where id = s.id;
+      perform oyun.sayac(p_k, 'teslim', s.miktar);
+      perform oyun.akis_ekle(p_k, s.satici, format('🏗️ Şantiyeye ulaştı: %s %s (%s).', s.miktar, oyun.mal_ad(s.mal), oyun.rol_ad(s.satici)), s.teslim_zaman);
+      perform oyun.proje_kontrol(p_k, s.teslim_zaman);
+      continue;
+    end if;
     if s.alici = 'gumruk' then
       -- ihracat: mal kapıdaki Gümrük'e ulaştı, bölge pazarında ilan açılır; nakliyeyi satıcı öder
       insert into oyun.ilanlar (bolge, kasaba_id, satici_rol, bot_ad, mal, miktar, fiyat, olusturma, bitis)
@@ -526,15 +653,17 @@ declare r record; m record; v_veri jsonb; v_stok numeric; v_gunluk numeric; v_ca
   v_porsiyon numeric; v_fazla numeric; v_g record; v_gn int; v_gm numeric;
 begin
   -- Belediye NPC'sinin parası kasaba kasasıdır; konut ve hizmete öncelik vermek için daha temkinli harcar
-  for r in select i.rol, i.seviye, case when i.rol = 'belediye' then k2.kasa / 2 else i.para end as para, i.veri
+  for r in select i.rol, i.seviye, case when i.rol = 'belediye' then k2.kasa / 2 else i.para end as para, i.veri, i.oyuncu_id
            from oyun.isletmeler i join oyun.kasabalar k2 on k2.id = i.kasaba_id where i.kasaba_id = p_k.id loop
     continue when oyun.aktif(p_k.id, r.rol, p_zaman);
     -- parası eksiye düşen NPC, ödeyemeyeceği açık siparişlerini geri çeker
     if r.rol <> 'belediye' and r.para < 0 then
       update oyun.siparisler set durum = 'iptal' where kasaba_id = p_k.id and alici = r.rol and durum = 'acik';
     end if;
+    -- Oyuncusu olan (ama şu an uzakta) işletmede NPC yardımcı sadece sipariş ve üretim yapar:
+    -- fiyat, menü, büyüme ve geliştirme kararları oyuncuya kalır
     -- Market: stok azsa fiyatı biraz artırır, raf taşıyorsa indirim yapar
-    if r.rol = 'market' then
+    if r.rol = 'market' and r.oyuncu_id is null then
       v_veri := coalesce(r.veri->'fiyat', '{}');
       for m in select * from oyun.mallar where sepet > 0 loop
         v_stok := oyun.stok(p_k.id, 'market', m.mal); v_gunluk := greatest(1, p_k.nufus * m.sepet);
@@ -543,7 +672,7 @@ begin
       end loop;
       update oyun.isletmeler set veri = jsonb_set(veri, '{fiyat}', v_veri) where kasaba_id = p_k.id and rol = 'market';
     -- Restoran: menüyü elindeki malzemeye göre seçer
-    elsif r.rol = 'restoran' then
+    elsif r.rol = 'restoran' and r.oyuncu_id is null then
       v_menu := '[]';
       for y in select key, value from jsonb_each(oyun.aj('yemekler')) loop
         select min(oyun.stok(p_k.id, 'restoran', x.key) / (x.value)::numeric) into v_porsiyon from jsonb_each_text(y.value->'malzeme') x;
@@ -581,6 +710,8 @@ begin
       perform oyun.para(p_k.id, 'eglence', -round((100 - (r.veri->>'durum')::numeric) * 4 * r.seviye));
       update oyun.isletmeler set veri = jsonb_set(veri, '{durum}', '100') where kasaba_id = p_k.id and rol = 'eglence';
     end if;
+    -- oyuncunun işletmesinde büyüme ve geliştirme kararlarını NPC vermez
+    continue when r.oyuncu_id is not null;
     -- Para iyice birikince işletmesini büyütür (temkinli: maliyetin 3 katı kasada olmalı)
     if r.seviye < oyun.a('max_seviye') and r.para > 1.6 * oyun.yukseltme_maliyet(r.seviye)
        and p_k.nufus >= (oyun.aj('seviye_nufus')->>(r.seviye + 1))::numeric then
@@ -691,10 +822,16 @@ begin
 
   -- NPC'lerin işletme kararları: ortalama saatte bir göz atar
   if random() < p_f * 24 then perform oyun.npc_kararlar(p_k, p_zaman); end if;
+  if random() < p_f * 24 then perform oyun.npc_proje(p_k, p_zaman); end if;
 
   -- Alıcı tarafı otomatik kurallar (Market/Restoran/Eğlence oyuncusunun kuralları ya da NPC'nin varsayılanı)
   for r in select i.rol, i.veri from oyun.isletmeler i where i.kasaba_id = p_k.id and i.rol in ('market', 'restoran', 'eglence') loop
-    perform oyun.otomatik_siparis(p_k, r.rol, r.veri, p_zaman, not oyun.aktif(p_k.id, r.rol, p_zaman));
+    -- oyuncu buradayken kuralları ancak işe aldığı vardiya müdürü uygular; oyuncu uzaktayken NPC yardımcı kendi kurallarıyla sipariş verir
+    if oyun.aktif(p_k.id, r.rol, p_zaman) then
+      if coalesce((r.veri->'gelisim'->>'mudur')::int, 0) >= 1 then perform oyun.otomatik_siparis(p_k, r.rol, r.veri, p_zaman, false); end if;
+    else
+      perform oyun.otomatik_siparis(p_k, r.rol, r.veri, p_zaman, true);
+    end if;
   end loop;
 end $$;
 
@@ -777,7 +914,7 @@ declare
   v_ziyaret numeric; v_yemek record; v_menu jsonb; v_kalan numeric; v_porsiyon numeric; v_yapilan numeric; v_masa numeric;
   v_mekan jsonb; v_eg_kap numeric; v_eg_ziyaret numeric; v_bufe numeric; v_bufe_carpan numeric := 1; v_turist numeric;
   v_I numeric; v_F numeric; v_H numeric; v_E numeric; v_hedef numeric; v_buyume numeric; v_w jsonb; v_aktif boolean;
-  v_rest_kap numeric := 0; v_tezgah numeric;
+  v_rest_kap numeric := 0; v_tezgah numeric; v_kampanya boolean;
 begin
   select * into k from oyun.kasabalar where id = p_kid;
   f := p_dk / 1440.0;
@@ -803,16 +940,20 @@ begin
   v_tezgah := coalesce((k.gunluk->>'tezgah_bekleyen')::numeric, 0);
   for m in select * from oyun.mallar where sepet > 0 loop
     v_carpan := coalesce((v_veri->'fiyat'->>m.mal)::numeric, 1);
+    v_kampanya := v_veri->'kampanya'->>'mal' = m.mal and (v_veri->'kampanya'->>'bitis')::timestamptz > p_zaman;
+    -- kampanyalı mal: indirimli satılır, komşu kasabalardan da müşteri gelir
+    if v_kampanya then v_carpan := v_carpan * (1 - oyun.a('kampanya_indirim')); end if;
     v_fiyat := m.taban * oyun.a('kar_markup') * v_carpan;
     v_talep := k.nufus * m.sepet * f;
-    v_satis := least(oyun.stok(k.id, 'market', m.mal), v_talep * v_kap_oran * greatest(0.2, 1 - greatest(0, v_carpan - 1) * 1.5));
+    v_satis := least(oyun.stok(k.id, 'market', m.mal), v_talep * (case when v_kampanya then 1 + oyun.a('kampanya_ek') else 1 end)
+               * v_kap_oran * greatest(0.2, 1 - greatest(0, v_carpan - 1) * 1.5));
     if v_satis > 0 then
       perform oyun.stok_ekle(k.id, 'market', m.mal, -v_satis);
       perform oyun.gelir(k.id, 'market', v_satis * v_fiyat * (1 + 0.02 * coalesce((v_veri->'gelisim'->>'vitrin')::int, 0)));
       perform oyun.sayac(k.id, 'satis_' || m.mal, v_satis);
     end if;
     v_talep_top := v_talep_top + v_talep;
-    v_karsilanan := v_karsilanan + v_satis;
+    v_karsilanan := v_karsilanan + least(v_satis, v_talep);
     v_fiyat_top := v_fiyat_top + greatest(0, least(1, 1 - 2.5 * (v_carpan - 1))) * v_talep;
     v_fiyat_w := v_fiyat_w + v_talep;
   end loop;
@@ -826,10 +967,10 @@ begin
   v_eg_kap := (v_mekan->>'kapasite')::numeric * (oyun.aj('eglence_sv')->>v_sv)::numeric * v_altyapi
               -- NPC işletmeci kasaba büyüdükçe ek seans/vardiya açar
               * case when v_aktif then coalesce((v_veri->>'durum')::numeric, 100) / 100 else oyun.a('npc_verim') * greatest(1, k.nufus / (70.0 * v_sv)) end
-              * (1 + 0.1 * coalesce((v_veri->'gelisim'->>'koltuk')::int, 0));
+              * (1 + 0.1 * coalesce((v_veri->'gelisim'->>'koltuk')::int, 0)) * (1 + 0.1 * oyun.proje_seviye(k, 'stadyum'));
   v_carpan := coalesce((v_veri->>'bilet')::numeric, 1);
   -- çevre kasabalardan gelenler: kasaba küçükken de mekan dolsun (seviyeyle artar)
-  v_eg_ziyaret := least(v_eg_kap * f, ((k.nufus * 0.25 * (k.mutluluk / 60) + oyun.a('eglence_cevre') * v_sv * (1 + 0.1 * coalesce((v_veri->'gelisim'->>'reklam')::int, 0))) * greatest(0.2, 1.6 - v_carpan * 0.6)
+  v_eg_ziyaret := least(v_eg_kap * f, ((k.nufus * 0.25 * (k.mutluluk / 60) + oyun.a('eglence_cevre') * v_sv * (1 + 0.1 * coalesce((v_veri->'gelisim'->>'reklam')::int, 0)) * (1 + 0.15 * oyun.proje_seviye(k, 'stadyum'))) * greatest(0.2, 1.6 - v_carpan * 0.6)
                   + k.nufus * 0.08) * f);
   -- bayramda herkes eğlenceye çıkar (kapasite yine sınır)
   if (k.hafta->>'bayram_bitis')::timestamptz > p_zaman then v_eg_ziyaret := least(v_eg_kap * f, v_eg_ziyaret * 1.4); end if;
@@ -858,7 +999,7 @@ begin
       v_bufe_carpan := 0.8;
     end if;
   end if;
-  v_turist := v_eg_ziyaret * oyun.a('turist_oran');
+  v_turist := v_eg_ziyaret * oyun.a('turist_oran') * (1 + 0.2 * oyun.proje_seviye(k, 'carsi'));
   if v_turist > 0 then perform oyun.gelir(k.id, 'market', v_turist * oyun.a('turist_market')); end if;
 
   -- ---------- RESTORAN: servis
@@ -889,13 +1030,16 @@ begin
   v_I := least(1, v_karsilanan / greatest(v_talep_top, 0.0001));
   v_F := case when v_fiyat_w > 0 then v_fiyat_top / v_fiyat_w else 1 end;
   v_H := least(1, k.hizmet * oyun.a('hizmet_kisi') * (1 + 0.05 * oyun.gelisim(k.id, 'belediye', 'saglik')) / greatest(k.nufus, 1))
-         * (case when oyun.olay_var(k, 'salgin') then 0.7 else 1 end);
+         * (case when oyun.olay_var(k, 'salgin') then least(1, 0.7 + 0.1 * oyun.proje_seviye(k, 'hastane')) else 1 end)
+         * (1 + 0.05 * oyun.proje_seviye(k, 'hastane'));
   v_E := least(1, (v_rest_kap + v_eg_kap) / greatest(k.nufus, 1)) * v_bufe_carpan;
   v_hedef := (v_w->>'I')::numeric * v_I + (v_w->>'F')::numeric * v_F + (v_w->>'H')::numeric * v_H + (v_w->>'E')::numeric * v_E
              - greatest(0, (k.vergi * 100 - 10) * 1.5)
              + 0.6 * oyun.gelisim(k.id, 'belediye', 'temizlik') + 0.8 * oyun.gelisim(k.id, 'belediye', 'park')
              -- büyük kasabanın halkı daha çok şey bekler
-             - least(oyun.a('beklenti_max'), greatest(0, (k.nufus - oyun.a('beklenti_baslangic')) / oyun.a('beklenti_kisi')));
+             - least(oyun.a('beklenti_max'), greatest(0, (k.nufus - oyun.a('beklenti_baslangic')) / oyun.a('beklenti_kisi')))
+             -- kasaba projeleri: her biten aşama +1, Millet bahçesi aşaması +1,5 daha
+             + oyun.a('proje_mutluluk') * oyun.proje_toplam(k) + 1.5 * oyun.proje_seviye(k, 'bahce');
   -- saatte farkın %10'u kadar kayar
   k.mutluluk := greatest(0, least(100, k.mutluluk + (v_hedef - k.mutluluk) * (1 - power(0.9::float8, (p_dk / 60.0)::float8)::numeric)));
 
@@ -903,7 +1047,7 @@ begin
   k.g_ihtiyac := k.g_ihtiyac + (v_I - k.g_ihtiyac) * 0.05;
   v_buyume := oyun.buyume(k.mutluluk) + case when k.mutluluk between 75 and 90 then 0.02 else 0 end;
   -- 4 haftalık sezon boyunca büyüme sürsün: artış yavaşlatılır ve kasaba büyüdükçe azalır (düşüş aynı kalır)
-  if v_buyume > 0 then v_buyume := v_buyume * oyun.a('buyume_carpan') * 250 / (250 + k.nufus); end if;
+  if v_buyume > 0 then v_buyume := v_buyume * oyun.a('buyume_carpan') * 250 / (250 + k.nufus) * (1 + 0.1 * oyun.proje_seviye(k, 'bahce')); end if;
   if k.g_ihtiyac < oyun.a('gida_kapisi') then v_buyume := least(v_buyume, (k.g_ihtiyac - oyun.a('gida_kapisi')) * 0.3); end if;
   if k.mutluluk <= 30 and v_buyume < 0 then v_buyume := v_buyume * 2; end if;
   k.nufus := greatest(10, least(k.nufus * (1 + v_buyume * f), k.konut * oyun.a('konut_kisi')));
@@ -1031,6 +1175,20 @@ begin
 
   -- hizmet bakımı
   update oyun.kasabalar set kasa = kasa - hizmet * oyun.a('hizmet_bakim') where id = k.id;
+
+  -- çalışan maaşları (her gün): kasiyer, aşçı, garson, görevli, çoban, şoför, vardiya müdürü...
+  -- büyüyen işletmede maaşlar da artar (her seviye +%25)
+  for v_kart in select jsonb_build_object('rol', i.rol, 'tutar', sum(g.value::numeric * (oyun.aj('maas')->>g.key)::numeric) * (1 + 0.25 * (i.seviye - 1))) from oyun.isletmeler i
+      cross join lateral jsonb_each_text(coalesce(i.veri->'gelisim', '{}')) g
+      where i.kasaba_id = k.id and oyun.aj('maas') ? g.key group by i.rol, i.seviye loop
+    continue when (v_kart->>'tutar')::numeric <= 0;
+    perform oyun.para(k.id, v_kart->>'rol', -(v_kart->>'tutar')::numeric);
+    perform oyun.sayac(k.id, 'maas_' || (v_kart->>'rol'), (v_kart->>'tutar')::numeric);
+    if (select case when v_kart->>'rol' = 'belediye' then kasa else para end from oyun.isletmeler i2 join oyun.kasabalar k2 on k2.id = i2.kasaba_id
+        where i2.kasaba_id = k.id and i2.rol = v_kart->>'rol') < 0 then
+      perform oyun.akis_ekle(k.id, v_kart->>'rol', format('%s çalışanlarının maaşını (%s ₺) ödeyecek parası yoktu, borca girdi.', oyun.rol_ad(v_kart->>'rol'), round((v_kart->>'tutar')::numeric)), p_zaman);
+    end if;
+  end loop;
 
   -- yeni günün havası (aralık: kış) ve belki bir kriz
   update oyun.kasabalar set hava = (select h.key from jsonb_each_text(oyun.aj('hava_olasilik')) h

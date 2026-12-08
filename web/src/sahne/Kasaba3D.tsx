@@ -2,12 +2,14 @@ import { useEffect, useRef, useState } from "preact/hooks";
 import type { Durum, Rol } from "../api";
 import { ROL_AD, ROL_EMOJI, mal, sayi, tl } from "../ui";
 import type { Mal } from "../api";
-import type { KasabaSahne } from "./kasaba3d";
+import type { KasabaSahne, SeferBilgi } from "./kasaba3d";
+import { simdi } from "../ui";
 
 export function Kasaba3D({ d, git }: { d: Durum; git: (s: string) => void }) {
   const canvas = useRef<HTMLCanvasElement>(null);
   const sahne = useRef<KasabaSahne | null>(null);
   const [secili, setSecili] = useState<Rol | null>(null);
+  const [sefer, setSefer] = useState<SeferBilgi | null>(null);
   const [hata, setHata] = useState(false);
 
   useEffect(() => {
@@ -16,7 +18,7 @@ export function Kasaba3D({ d, git }: { d: Durum; git: (s: string) => void }) {
     import("./kasaba3d").then(({ KasabaSahne }) => {
       if (iptal || !canvas.current) return;
       try {
-        sahne.current = new KasabaSahne(canvas.current, (r) => setSecili(r));
+        sahne.current = new KasabaSahne(canvas.current, (r, sf) => { if (sf) { setSefer(sf); setSecili(null); } else { setSecili(r); setSefer(null); } });
         sahne.current.guncelle(d);
       } catch { setHata(true); }
     });
@@ -38,8 +40,9 @@ export function Kasaba3D({ d, git }: { d: Durum; git: (s: string) => void }) {
         <button class="kucuk ikincil" onClick={() => sahne.current?.yakinlas(1.25)}>＋</button>
         <button class="kucuk ikincil" onClick={() => sahne.current?.yakinlas(0.8)}>－</button>
       </div>
+      {sefer && <KamyonKarti sf={sefer} kapat={() => setSefer(null)} />}
       {secili && <BinaKarti d={d} rol={secili} kapat={() => setSecili(null)} git={git} />}
-      <small class="sahne-ipucu">Kaydırarak döndür · binaya dokun</small>
+      <small class="sahne-ipucu">Kaydırarak döndür · binaya veya kamyona dokun</small>
     </div>
   );
 }
@@ -68,6 +71,36 @@ function BinaKarti({ d, rol, kapat, git }: { d: Durum; rol: Rol; kapat: () => vo
         </div>
       )}
       {benim && <button class="ana kucuk" onClick={() => { kapat(); git(rol); }}>İşletmeme git</button>}
+    </div>
+  );
+}
+
+const yerAd = (r: string | null) => r === "gumruk" ? "🛃 Gümrük kapısı" : r === "proje" ? "🏗️ Şantiye" : r ? `${ROL_EMOJI[r as Rol]} ${ROL_AD[r as Rol]}` : "🛃 Gümrük kapısı";
+const sure = (ms: number) => {
+  const dk = Math.max(0, Math.ceil(ms / 60000));
+  return dk >= 60 ? `${Math.floor(dk / 60)} sa ${dk % 60} dk` : `${dk} dk`;
+};
+
+/** Yoldaki bir kamyona dokununca: ne taşıyor, nereden nereye, ne kadar kaldı */
+function KamyonKarti({ sf, kapat }: { sf: SeferBilgi; kapat: () => void }) {
+  const [, tikla] = useState(0);
+  useEffect(() => { const i = setInterval(() => tikla((x) => x + 1), 1000); return () => clearInterval(i); }, []);
+  const an = simdi();
+  const bos = sf.siparisler.length === 0;
+  const durum = bos ? "🅿️ Depoda boşta bekliyor" : an < sf.teslim ? `🚚 Yolda · varışa ${sure(sf.teslim - an)}` : an < sf.donus ? `↩️ Teslim etti, dönüyor · ${sure(sf.donus - an)}` : "✅ Döndü";
+  const yuk = sf.siparisler.reduce((t, s) => t + s.miktar, 0);
+  return (
+    <div class="bina-karti" onClick={(e) => e.stopPropagation()}>
+      <div class="satir"><b>{sf.depo ? "🚛 Depo kamyonu" : "🚚 Dış nakliye"}</b><button class="kucuk ikincil" onClick={kapat}>✕</button></div>
+      <small>{durum}</small>
+      {!bos && (
+        <div class="kamyon-yuk">
+          {sf.siparisler.map((s) => (
+            <div key={s.id} class="satir"><span>{mal(s.mal)} {sayi(s.miktar)}</span><small>{yerAd(s.satici ?? (s.kaynak === "kasaba" ? null : "gumruk"))} → {yerAd(s.alici)}</small></div>
+          ))}
+          <small class="soluk">Toplam yük: {sayi(yuk)} birim{an < sf.teslim ? ` · varış ${new Date(sf.teslim).toLocaleTimeString("tr-TR", { hour: "2-digit", minute: "2-digit" })}` : ""}</small>
+        </div>
+      )}
     </div>
   );
 }

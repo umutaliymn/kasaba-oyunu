@@ -1,3 +1,4 @@
+import { Kampanya } from "./proje";
 import type { Ctx } from "../app";
 import { marketKur } from "../sahne3d/market";
 import { OyunEkrani } from "../sahne3d/OyunEkrani";
@@ -26,6 +27,7 @@ export function Market({ c }: { c: Ctx }) {
         <Cubuk deger={Math.min(1, kasaKap / Math.max(nufus, 1))} />
       </Kutu>
       <GunlukGorevler c={c} rol="market" />
+      <Kampanya c={c} />
       <GelisimPaneli c={c} rol="market" baslik="⬆️ Marketi geliştir" />
 
       <Kutu baslik="🏷️ Raflar ve fiyatlar">

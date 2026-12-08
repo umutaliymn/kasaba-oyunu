@@ -48,7 +48,7 @@ export interface Isletme {
   veri: any; stok: Partial<Record<Mal, number>>;
 }
 export interface Siparis {
-  id: number; alici: Rol | "gumruk"; satici: Rol | null; kaynak: "kasaba" | "gumruk" | "acil"; mal: Mal; miktar: number;
+  id: number; alici: Rol | "gumruk" | "proje"; satici: Rol | null; kaynak: "kasaba" | "gumruk" | "acil"; mal: Mal; miktar: number;
   birim_fiyat: number; durum: "acik" | "hazir" | "yolda" | "teslim" | "iptal"; olusturma: string;
   hazir_zaman: string | null; teslim_zaman: string | null; nakliye: string | null;
 }
@@ -63,7 +63,7 @@ export interface Durum {
     konut_kap: number; hizmet: number; hizmet_kap: number; hiz: number; konut_maliyet: number; hizmet_maliyet: number;
     gosterge: { ihtiyac: number; fiyat: number; hizmet: number; eglence: number };
     puan: number; servet: number; gunluk: Record<string, number>; dun: Record<string, number>; gun_bitis: string; hafta: any;
-    olay: Olay | Record<string, never>; hava: Hava; sezon_gun: number;
+    olay: Olay | Record<string, never>; hava: Hava; sezon_gun: number; proje: Proje; projeler: Record<string, ProjeTanim>;
   };
   oyuncular: { ad: string; son_gorulme: string; roller: Rol[]; istatistik: Record<string, number>; ben: boolean }[];
   mesajlar: { id: number; ad: string; rol: Rol | null; metin: string; zaman: string; ben: boolean }[];
@@ -78,3 +78,10 @@ export interface Durum {
   acil_kalan: { limit: number };
   ayar: any;
 }
+
+export type ProjeAsama = { ad: string; para: number; mallar: Partial<Record<Mal, number>> };
+export type ProjeTanim = { ad: string; emoji: string; aciklama: string; asamalar: ProjeAsama[] };
+export type Proje = {
+  tur?: string | null; asama?: number; para?: number; mallar?: Partial<Record<Mal, number>>; biten?: Record<string, number>; son?: string;
+  gerek: ProjeAsama | null; toplam: number; yolda: Partial<Record<Mal, number>>;
+};

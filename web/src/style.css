@@ -386,3 +386,12 @@ label > input, label > select, label > .adet { margin-top: 4px; }
 .rozet-liste .satir { padding: 2px 0; font-size: 0.9rem; }
 .sezon-yazi { margin: -4px 4px 12px; }
 .sezon-baslik { font-size: 1.1rem; }
+
+.proje-secim { display: flex; flex-direction: column; gap: 4px; padding: 8px 0; border-bottom: 1px solid #0001; }
+.proje-secim button { align-self: flex-start; }
+.proje-mal { margin: 6px 0; }
+.proje-mal button { margin-top: 4px; margin-right: 6px; }
+
+.uyari-kutu { background: #f9eeda; border-radius: 10px; padding: 8px 10px; margin: 6px 0; }
+.kamyon-yuk { display: flex; flex-direction: column; gap: 4px; margin-top: 6px; }
+.kamyon-yuk .satir { gap: 8px; }

@@ -53,8 +53,21 @@ const gelisimDene = async (j, d, rol) => {
 async function ortak(o, d, rol) {
   for (const g of d.ayar.gorevler?.[rol] || []) await e(o.j, "gorev_al", { rol, id: g.id });
   const is = d.isletmeler[rol];
+  if (["market", "restoran", "eglence"].includes(rol) && !(is.veri.gelisim?.mudur >= 1) && is.para > 700) await e(o.j, "gelistir", { rol, anahtar: "mudur" });
   if (is.para > is.yukseltme * 1.4) await e(o.j, "yukselt", { rol });
   await gelisimDene(o.j, d, rol);
+  // kasaba projesine katkı
+  const pj = d.kasaba.proje;
+  if (pj?.tur && pj.gerek) {
+    const kasam = rol === "belediye" ? d.kasaba.kasa : is.para;
+    const eksik = pj.gerek.para - (pj.para || 0);
+    if (eksik > 0 && kasam > 4000) await e(o.j, "proje_bagis", { rol, miktar: Math.floor(Math.min(eksik, kasam * 0.15)) });
+    if (rol !== "belediye") for (const [m, n] of Object.entries(pj.gerek.mallar)) {
+      const kalan = n - (pj.mallar?.[m] || 0) - (pj.yolda?.[m] || 0);
+      const v = Math.floor(Math.min(kalan, Math.max((is.stok[m] || 0) * 0.4, Math.min(is.stok[m] || 0, 5))));
+      if (v >= Math.min(5, kalan) && v >= 1) await e(o.j, "proje_mal", { rol, mal: m, miktar: v });
+    }
+  }
   // gelen siparişler
   for (const s of d.siparisler.filter((s) => s.satici === rol && s.durum === "acik")) {
     if ((is.stok[s.mal] || 0) >= s.miktar) await e(o.j, "siparis_kabul", { id: s.id });
@@ -106,6 +119,8 @@ async function market(o, d) {
   const stok = d.isletmeler.market.stok;
   if ((stok.un || 0) >= 10) await e(o.j, "atolye", { urun: "ekmek", miktar: Math.min(20 * sv, Math.floor(stok.un * 0.7)) });
   if (sv >= 2 && (stok.un || 0) >= 20 && (stok.tereyag || 0) >= 2) await e(o.j, "atolye", { urun: "simit", miktar: Math.min(20 * sv, Math.floor(stok.un * 0.3), Math.floor(stok.tereyag / 0.1)) });
+  const bol = Object.entries(stok).filter(([m]) => !["un", "bugday", "misir"].includes(m)).sort((x, y) => y[1] - x[1])[0];
+  if (bol && bol[1] > 30) await e(o.j, "kampanya", { mal: bol[0] });
   // canlı kasa: birkaç müşteri
   const mallar = Object.entries(stok).filter(([, n]) => n >= 2).map(([m]) => m);
   for (let i = 0; i < 12 && mallar.length; i++) {
@@ -148,6 +163,7 @@ async function eglence(o, d) {
 
 async function belediye(o, d) {
   const k = d.kasaba;
+  if (!k.proje?.tur) { const t = Object.keys(k.projeler).find((x) => !k.proje?.biten?.[x]); if (t) await e(o.j, "proje_sec", { tur: t }); }
   for (let i = 0; i < 6; i++) { if (!(await e(o.j, "sikayet", {}))) break; ileri(6); }
   if (k.nufus > k.konut_kap * 0.85) await e(o.j, "konut", {});
   if (k.nufus > k.hizmet_kap * 0.9) await e(o.j, "hizmet", { bina: rnd(["okul", "saglik", "park"]) });
@@ -182,8 +198,9 @@ while (simdi < bitis) {
     const d = await durum(ali);
     const k = d.kasaba;
     gunluk.push({ gun, nufus: k.nufus, mutluluk: Math.round(k.mutluluk), gida: k.gosterge.ihtiyac, eg: k.gosterge.eglence, hz: k.gosterge.hizmet,
-      kasa: k.kasa, olay: k.olay?.ad ? k.olay.ad + ":" + (k.olay.sonuc || "sürüyor") : "", hava: k.hava,
+      kasa: k.kasa, proje: (k.proje?.tur || "-") + ":" + (k.proje?.asama ?? "") + " biten:" + (k.proje?.toplam ?? 0), olay: k.olay?.ad ? k.olay.ad + ":" + (k.olay.sonuc || "sürüyor") : "", hava: k.hava,
       hafta: (k.hafta?.no || 0) + (k.hafta?.tamam ? "✓" : ""), roller: Object.entries(d.isletmeler).map(([r, v]) => `${r.slice(0, 4)}:${v.seviye}:${v.para}`).join(" "),
+      maas: Object.entries(k.gunluk || {}).filter(([x]) => x.startsWith("maas_")).map(([x, v]) => x.slice(5, 9) + ":" + Math.round(v)).join(" "),
       ms_max: Math.max(...sureler.splice(0)) });
     console.log(JSON.stringify(gunluk.at(-1)));
   }

@@ -159,7 +159,13 @@ export function Kurallar({ c, rol }: { c: Ctx; rol: Rol }) {
   };
   return (
     <Kutu baslik="🤖 Vardiya müdürü (otomatik sipariş)">
-      <p class="soluk kucuk-yazi">Stok eşiğin altına inince müdür kendiliğinden sipariş verir. Sen yokken işler yürür.</p>
+      <p class="soluk kucuk-yazi">Stok eşiğin altına inince müdür kendiliğinden sipariş verir. Sen uzaktayken (8 saatten fazla) NPC yardımcı da sipariş verir.</p>
+      {!(i.veri.gelisim?.mudur >= 1) && (
+        <div class="uyari-kutu">
+          <p class="kucuk-yazi">📋 <b>Vardiya müdürün yok.</b> Sen oyundayken siparişleri elle vermen gerekiyor. Müdür işe alırsan kuralları o uygular (maaşı {tl(c.d.ayar.maas?.mudur ?? 120)}/gün).</p>
+          <button class="kucuk" disabled={i.para < (c.d.ayar.gelisim?.[rol]?.mudur?.taban ?? 600)} onClick={() => c.e("gelistir", { rol, anahtar: "mudur" }, "Vardiya müdürü işe başladı")}>Müdür işe al ({tl(c.d.ayar.gelisim?.[rol]?.mudur?.taban ?? 600)})</button>
+        </div>
+      )}
       {oto ? (
         <>
           <p class="kucuk-yazi">🧮 <b>Otomatik:</b> müdür miktarları kasabanın nüfusuna göre kendisi ayarlıyor.</p>

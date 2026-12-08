@@ -9,6 +9,7 @@ const ETKI: Record<string, Record<string, [string, (n: number) => string]>> = {
     asci: ["👨‍🍳", (n) => n ? `${n} aşçı ocakları kendi yakar, mutfak %${50 * n} hızlı` : "Aşçı yok: ocakları sen yakarsın"],
     garson: ["🧑‍🍳", (n) => n ? `${n} garson sipariş alır, tabak taşır` : "Garson yok: tabakları sen taşırsın"],
     dekor: ["🪴", (n) => `Bahşiş tavanı %${30 + 2 * n}`],
+    mudur: ["📋", (n) => n ? "Vardiya müdürü malzeme bitmeden sipariş verir" : "Müdür yok: siparişleri sen verirsin"],
   },
   ciftlik: {
     ek_tarla: ["🟫", (n) => `+${n} ek tarla`],
@@ -26,6 +27,7 @@ const ETKI: Record<string, Record<string, [string, (n: number) => string]>> = {
     firin: ["🔥", (n) => `Fırın %${8 * n} hızlı`],
     sogutucu: ["🧊", (n) => `Süt ürünleri %${10 * n} geç bozulur`],
     vitrin: ["✨", (n) => `Her satış +%${2 * n} kâr`],
+    mudur: ["📋", (n) => n ? "Vardiya müdürü raflar boşalmadan sipariş verir" : "Müdür yok: siparişleri sen verirsin"],
   },
   depo: {
     kasa: ["📦", (n) => `Kamyon +${20 * n} adet taşır`],
@@ -40,6 +42,7 @@ const ETKI: Record<string, Record<string, [string, (n: number) => string]>> = {
     bakim: ["🔧", (n) => `Yıpranma %${12 * n} az`],
     reklam: ["📣", (n) => `Çevreden gelen +%${15 * n}`],
     gorevli: ["🎟️", (n) => n ? `${n} görevli: girişler %${25 * n} hızlı` : "Görevli yok"],
+    mudur: ["📋", (n) => n ? "Vardiya müdürü büfe malzemesini sipariş eder" : "Müdür yok: siparişleri sen verirsin"],
   },
   belediye: {
     zabita: ["👮", (n) => `Günde +${4 * n} şikayet çözülür`],
@@ -73,8 +76,11 @@ export function GelisimPaneli({ c, rol, baslik = "⬆️ Geliştirmeler" }: { c:
   const cfgler: Record<string, any> = c.d.ayar.gelisim?.[rol] ?? {};
   const anahtarlar = Object.keys(cfgler).filter((k) => k !== "istasyon");
   if (!anahtarlar.length) return null;
+  const maas: Record<string, number> = c.d.ayar.maas ?? {};
+  const kidem = 1 + 0.25 * (c.d.isletmeler[rol].seviye - 1);
+  const toplamMaas = Math.round(anahtarlar.reduce((t, k) => t + (maas[k] ?? 0) * gelisimSeviye(c, rol, k), 0) * kidem);
   return (
-    <Kutu baslik={baslik}>
+    <Kutu baslik={baslik} sag={toplamMaas > 0 ? <small>👥 Maaşlar: {tl(toplamMaas)}/gün</small> : undefined}>
       <div class="gelisim-liste">
         {anahtarlar.map((k) => {
           const b = gelisimBilgi(c, rol, k)!;
@@ -86,6 +92,7 @@ export function GelisimPaneli({ c, rol, baslik = "⬆️ Geliştirmeler" }: { c:
                 <b>{b.ad}</b> <small class="soluk">{b.n}/{b.max || "—"}</small><br />
                 <small>{etki(b.n)}</small>
                 {!b.dolu && <small class="soluk"> → {etki(b.n + 1)}</small>}
+                {maas[k] ? <><br /><small class="soluk">👛 Çalışan: kişi başı {tl(Math.round(maas[k] * kidem))}/gün maaş</small></> : null}
               </span>
               {b.dolu ? <small class="soluk g-bilgi">{b.max ? "Tam" : "Seviye atla"}</small> : (
                 <button class={"g-al" + (b.yeter ? "" : " yetmez")} disabled={!b.yeter}

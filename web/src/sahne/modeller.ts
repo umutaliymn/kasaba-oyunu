@@ -275,3 +275,40 @@ export function insan(renk: number) {
   g.add(kutu(0.07, 0.14, 0.07, R.lacivert, 0.05, 0, 0));
   return g;
 }
+
+// Kasaba projesi şantiyesi: aşama aşama yükselen yapı; bitmemişse vinç ve çit
+export function santiye(tur: string, asama: number, toplam: number) {
+  const g = new THREE.Group();
+  const bitti = asama >= toplam;
+  g.add(kutu(6, 0.06, 5, bitti ? R.krem : R.toprakAcik, 0, 0, 0));
+  if (tur === "stadyum") {
+    if (asama >= 1) { g.add(kutu(4.2, 0.08, 3, R.cimenKoyu, 0, 0.06, 0)); g.add(kutu(0.1, 0.02, 3, R.beyaz, 0, 0.15, 0)); }
+    if (asama >= 2) { g.add(kutu(4.6, 0.7, 0.7, R.gri, 0, 0, -1.9)); g.add(kutu(4.6, 0.7, 0.7, R.gri, 0, 0, 1.9)); }
+    if (asama >= 3) for (const [x, z] of [[-2.6, -2.2], [2.6, -2.2], [-2.6, 2.2], [2.6, 2.2]]) {
+      g.add(silindir(0.06, 2.4, R.koyuGri, x, 0, z, 4)); g.add(kutu(0.5, 0.25, 0.2, R.sari, x, 2.4, z));
+    }
+  } else if (tur === "hastane") {
+    for (let i = 0; i < asama; i++) g.add(kutu(3.6 - i * 0.4, 0.9, 2.6 - i * 0.3, R.beyaz, 0, 0.06 + i * 0.9, 0));
+    if (asama >= 1) { g.add(kutu(0.6, 0.2, 0.05, R.kirmizi, 0, 0.5 + asama * 0.9, 1.31 - (asama - 1) * 0.15)); g.add(kutu(0.2, 0.6, 0.05, R.kirmizi, 0, 0.3 + asama * 0.9, 1.31 - (asama - 1) * 0.15)); }
+  } else if (tur === "carsi") {
+    const renk = [R.kirmizi, R.mavi, R.sari, R.yesil, R.turuncu, R.mor];
+    for (let i = 0; i < asama * 2; i++) {
+      const x = -2.2 + (i % 3) * 2.2, z = i < 3 ? -1.2 : 1.2;
+      g.add(kutu(1.8, 0.9, 1.6, R.krem, x, 0.06, z)); g.add(cati(1.9, 0.5, 1.7, renk[i % renk.length], x, 0.96, z));
+    }
+  } else { // millet bahçesi
+    if (asama >= 1) for (let i = 0; i < 8; i++) g.add(agac(-2.5 + (i % 4) * 1.6, i < 4 ? -2 : 2, 0.7));
+    if (asama >= 2) { const s = silindir(1.1, 0.05, R.mavi, 0, 0.06, 0, 16); g.add(s); }
+    if (asama >= 3) for (const x of [-1.8, 1.8]) { g.add(silindir(0.04, 0.9, R.gri, x, 0, 0.9, 4)); g.add(koni(0.6, 0.3, R.kirmizi, x, 0.9, 0.9, 8)); }
+  }
+  if (!bitti) {
+    for (let i = 0; i < 6; i++) g.add(kutu(0.08, 0.6, 0.08, R.turuncu, -2.9 + i * 1.16, 0, 2.5));
+    g.add(kutu(5.8, 0.08, 0.04, R.turuncu, 0, 0.45, 2.5));
+    g.add(kutu(0.25, 4.2, 0.25, R.sari, 2.5, 0, -2)); // vinç kulesi
+    const kol = kutu(3.6, 0.18, 0.18, R.sari, 1.0, 4.2, -2); kol.userData.vinc = true; g.add(kol);
+    g.add(kutu(0.9, 0.5, 0.9, R.toprak, -2, 0, -1.6));
+  } else {
+    g.add(silindir(0.04, 2, R.gri, 2.8, 0, 2.3, 4)); g.add(kutu(0.6, 0.4, 0.03, R.kirmizi, 3.1, 1.6, 2.3));
+  }
+  return g;
+}

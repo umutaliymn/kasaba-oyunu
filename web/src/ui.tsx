@@ -6,11 +6,11 @@ export const ROLLER: Rol[] = ["ciftlik", "depo", "market", "restoran", "eglence"
 export const ROL_AD: Record<Rol, string> = {
   ciftlik: "Çiftlik", depo: "Depo ve Nakliye", market: "Market", restoran: "Restoran", eglence: "Eğlence", belediye: "Belediye",
 };
-export const ROL_KISA: Record<Rol | "gumruk", string> = {
-  ciftlik: "Çiftlik", depo: "Depo", market: "Market", restoran: "Restoran", eglence: "Eğlence", belediye: "Belediye", gumruk: "Kapı (satışa)",
+export const ROL_KISA: Record<Rol | "gumruk" | "proje", string> = {
+  ciftlik: "Çiftlik", depo: "Depo", market: "Market", restoran: "Restoran", eglence: "Eğlence", belediye: "Belediye", gumruk: "Kapı (satışa)", proje: "Şantiye",
 };
-export const ROL_EMOJI: Record<Rol | "gumruk", string> = {
-  ciftlik: "🚜", depo: "🚚", market: "🛒", restoran: "🍽️", eglence: "🎡", belediye: "🏛️", gumruk: "🛃",
+export const ROL_EMOJI: Record<Rol | "gumruk" | "proje", string> = {
+  ciftlik: "🚜", depo: "🚚", market: "🛒", restoran: "🍽️", eglence: "🎡", belediye: "🏛️", gumruk: "🛃", proje: "🏗️",
 };
 export const ROL_ACIKLAMA: Record<Rol, string> = {
   ciftlik: "Tarla ek, hayvan besle; mandıra ve değirmende peynir, yoğurt, tereyağı ve un yap.",

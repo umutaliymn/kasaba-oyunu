@@ -13,3 +13,7 @@ where not exists (select 1 from oyun.stok s where s.kasaba_id = k.id and s.rol =
 
 -- Otomatik sipariş kuralları nüfusa göre kendini ayarlasın (oyuncu elle kaydedince kapanır)
 update oyun.isletmeler set veri = veri || '{"kural_oto": true}' where rol in ('market', 'restoran', 'eglence') and not veri ? 'kural_oto';
+
+-- Vardiya müdürü artık işe alınan bir çalışan: zaten kural kullanan oyuncuların işletmelerinde müdür işe alınmış sayılır
+update oyun.isletmeler set veri = jsonb_set(veri, '{gelisim}', coalesce(veri->'gelisim', '{}') || '{"mudur": 1}')
+  where rol in ('market', 'restoran', 'eglence') and oyuncu_id is not null and not coalesce(veri->'gelisim', '{}') ? 'mudur';

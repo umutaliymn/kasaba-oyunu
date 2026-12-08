@@ -108,6 +108,8 @@ const ROZETLER: { emoji: string; ad: string; eylem: string[]; esik: number }[] =
   { emoji: "📋", ad: "Görev avcısı", eylem: ["gorev_al"], esik: 20 },
   { emoji: "🤝", ad: "Tüccar", eylem: ["siparis_kabul", "gumruk_sat", "siparis_ac"], esik: 25 },
   { emoji: "⬆️", ad: "Girişimci", eylem: ["yukselt", "gelistir"], esik: 10 },
+  { emoji: "🏗️", ad: "İnşaatçı", eylem: ["proje_bagis", "proje_mal", "proje_sec"], esik: 5 },
+  { emoji: "📣", ad: "Kampanyacı", eylem: ["kampanya"], esik: 3 },
   { emoji: "💬", ad: "Sohbet ustası", eylem: ["mesaj"], esik: 30 },
 ];
 export function rozetler(ist: Record<string, number> = {}) {

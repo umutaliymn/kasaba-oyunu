@@ -2,6 +2,7 @@ import type { Ctx } from "../app";
 import type { Rol } from "../api";
 import { Kasaba3D } from "../sahne/Kasaba3D";
 import { HaftaKarti } from "./gorevler";
+import { ProjeKarti } from "./proje";
 import { HAVA, Lig, Oyuncular, Sezon, Sohbet } from "./topluluk";
 import { egitimSifirla } from "./egitim";
 import { bildirimAcik, bildirimDestek, bildirimIzni, bildirimKapat } from "../bildirim";
@@ -22,6 +23,7 @@ export function KasabaEkrani({ c }: { c: Ctx }) {
       <Kasaba3D d={d} git={git} />
       <p class="hava-yazi">{HAVA[k.hava]?.emoji} Bugün hava {HAVA[k.hava]?.ad.toLocaleLowerCase("tr-TR")}: {HAVA[k.hava]?.etki}</p>
       <HaftaKarti d={d} />
+      <ProjeKarti c={c} />
       {k.gun <= (k.sezon_gun || 28) && <Sezon d={d} />}
       <Sohbet c={c} />
       <Kutu baslik={`⭐ Kasaba puanı: ${k.puan.toLocaleString("tr-TR")}`} sag={<small class="soluk">Gün bitimine {kalanYazi(k.gun_bitis)}</small>}>

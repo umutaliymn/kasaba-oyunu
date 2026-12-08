@@ -3,6 +3,7 @@ alter table oyun.isler add column if not exists sulama int not null default 0;
 alter table oyun.kasabalar add column if not exists hafta jsonb not null default '{}'::jsonb;
 alter table oyun.kasabalar add column if not exists olay jsonb not null default '{}'::jsonb;
 alter table oyun.kasabalar add column if not exists hava text not null default 'gunes';
+alter table oyun.kasabalar add column if not exists proje jsonb not null default '{}'::jsonb;
 alter table oyun.oyuncular add column if not exists istatistik jsonb not null default '{}'::jsonb;
 create table if not exists oyun.mesajlar (
   id bigserial primary key,

@@ -1,6 +1,9 @@
 // Kasabanın low-poly 3D görünümü. Oyun durumuna göre binalar, evler, tarlalar ve kamyonlar değişir.
 import * as THREE from "three";
-import type { Durum, Rol } from "../api";
+import type { Durum, Rol, Siparis } from "../api";
+
+/** Kamyona dokununca gösterilen bilgi */
+export type SeferBilgi = { depo: boolean; teslim: number; donus: number; siparisler: Siparis[] };
 import { simdi } from "../ui";
 import * as M from "./modeller";
 import { model, V } from "../sahne3d/motor";
@@ -37,7 +40,7 @@ const ARSA: Record<Rol, [number, number]> = {
   ciftlik: [-9, -9], belediye: [6, -6], depo: [-7, 6], market: [-7, 12], restoran: [6, 6], eglence: [13.5, 13.5],
 };
 const DOLU: [number, number, number, number][] = [ // x1, z1, x2, z2 — ev konmayacak alanlar
-  [-18, -18, -2, -2], [2, -10, 10, -2], [-11, 3, -2, 16], [2, 2, 9, 10], [8, 8, 17, 17], [-1.5, -20, 1.5, 20], [-20, -1.5, 20, 1.5], [-20, -6.5, -14, 6.5],
+  [-18, -18, -2, -2], [2, -10, 10, -2], [8.5, -19, 17, -11], [1, -13.5, 10, -11.5], [-11, 3, -2, 16], [2, 2, 9, 10], [8, 8, 17, 17], [-1.5, -20, 1.5, 20], [-20, -1.5, 20, 1.5], [-20, -6.5, -14, 6.5],
 ];
 
 // Her işletmenin ana yola bağlanan yan yolu: kapı noktası ve ana yoldaki kavşak.
@@ -52,6 +55,8 @@ const YAN_YOL: Record<Rol, { kapi: [number, number]; kavsak: [number, number] }>
 };
 type Nokta = [number, number];
 const KENAR: { kapi: Nokta; kavsak: Nokta } = { kapi: [-17.5, 0], kavsak: [-17.5, 0] }; // kasaba kapısındaki Gümrük
+const SANTIYE: { kapi: Nokta; kavsak: Nokta } = { kapi: [9.6, -12.5], kavsak: [0, -12.5] }; // kasaba projesi şantiyesi
+const SANTIYE_MERKEZ: Nokta = [12.6, -15];
 
 /** İki nokta arasında sadece yolları kullanan güzergah */
 function guzergah(a: { kapi: Nokta; kavsak: Nokta }, b: { kapi: Nokta; kavsak: Nokta }): Nokta[] {
@@ -94,12 +99,12 @@ export class KasabaSahne {
   zoom = 1;
   dinamik = new THREE.Group();
   hareketliler: Hareketli[] = [];
-  tiklanabilir: { obj: THREE.Object3D; rol: Rol }[] = [];
+  tiklanabilir: { obj: THREE.Object3D; rol: Rol; sefer?: SeferBilgi }[] = [];
   evYerleri: [number, number][] = [];
   sonImza = "";
   calisiyor = true;
   private kare = 0;
-  private tik?: (r: Rol) => void;
+  private tik?: (r: Rol, sefer?: SeferBilgi) => void;
   private sablonlar = new Map<string, THREE.Object3D>();
   private hazir = false;
   private sonDurum?: Durum;
@@ -134,8 +139,9 @@ export class KasabaSahne {
     if (this.sonDurum) this.guncelle(this.sonDurum);
   }
 
-  constructor(private canvas: HTMLCanvasElement, tik?: (r: Rol) => void) {
+  constructor(private canvas: HTMLCanvasElement, tik?: (r: Rol, sefer?: SeferBilgi) => void) {
     this.tik = tik;
+    if (import.meta.env.DEV) (window as any).__ks = this;
     this.renderer = new THREE.WebGLRenderer({ canvas, antialias: true });
     this.renderer.setPixelRatio(Math.min(window.devicePixelRatio, 2));
     this.renderer.shadowMap.enabled = true;
@@ -175,7 +181,7 @@ export class KasabaSahne {
     }
     this.kapiKur();
     // işletmelere giden yan yollar
-    for (const { kapi, kavsak } of Object.values(YAN_YOL)) {
+    for (const { kapi, kavsak } of [...Object.values(YAN_YOL), SANTIYE]) {
       const w = Math.abs(kapi[0] - kavsak[0]) || 1.4, dd = Math.abs(kapi[1] - kavsak[1]) || 1.4;
       const y = new THREE.Mesh(new THREE.BoxGeometry(w + 0.7, 0.05, dd + 0.7), M.mat(M.R.yol));
       y.position.set((kapi[0] + kavsak[0]) / 2, 0.025, (kapi[1] + kavsak[1]) / 2); y.receiveShadow = true; this.scene.add(y);
@@ -323,7 +329,7 @@ export class KasabaSahne {
     let o: THREE.Object3D | null = hit.object;
     while (o) {
       const t = this.tiklanabilir.find((x) => x.obj === o);
-      if (t) { this.tik(t.rol); return; }
+      if (t) { this.tik(t.rol, t.sefer); return; }
       o = o.parent;
     }
   }
@@ -409,7 +415,7 @@ export class KasabaSahne {
     const kamyonSure = (d.ayar.kamyon_dk ?? 20) * 60000;
     const donusSure = kamyonSure * 0.5;
     const an = simdi();
-    type Sefer = { depo: boolean; teslim: number; hazir: number; saticilar: Nokta[][]; alicilar: { kapi: Nokta; kavsak: Nokta }[]; kaynaklar: { kapi: Nokta; kavsak: Nokta }[] };
+    type Sefer = { depo: boolean; teslim: number; hazir: number; siparisler: Siparis[]; saticilar: Nokta[][]; alicilar: { kapi: Nokta; kavsak: Nokta }[]; kaynaklar: { kapi: Nokta; kavsak: Nokta }[] };
     const seferler = new Map<string, Sefer>();
     for (const s of d.siparisler) {
       if (!s.teslim_zaman) continue;
@@ -419,11 +425,12 @@ export class KasabaSahne {
       if (!yolda && !donuyor) continue;
       const depo = s.nakliye === "depo";
       const anahtar = (depo ? "d" : "x" + s.id) + s.teslim_zaman;
-      const sf = seferler.get(anahtar) ?? { depo, teslim, hazir: new Date(s.hazir_zaman ?? s.teslim_zaman).getTime(), saticilar: [], alicilar: [], kaynaklar: [] };
+      const sf = seferler.get(anahtar) ?? { depo, teslim, hazir: new Date(s.hazir_zaman ?? s.teslim_zaman).getTime(), siparisler: [], saticilar: [], alicilar: [], kaynaklar: [] };
       const kaynak = s.satici ? YAN_YOL[s.satici] : KENAR;
       if (!sf.kaynaklar.includes(kaynak)) sf.kaynaklar.push(kaynak);
-      const alici = s.alici === "gumruk" ? KENAR : YAN_YOL[s.alici] ?? YAN_YOL.market;
+      const alici = s.alici === "gumruk" ? KENAR : s.alici === "proje" ? SANTIYE : YAN_YOL[s.alici as Rol] ?? YAN_YOL.market;
       if (!sf.alicilar.includes(alici)) sf.alicilar.push(alici);
+      sf.siparisler.push(s);
       seferler.set(anahtar, sf);
     }
     let disaridaDepo = 0;
@@ -438,6 +445,10 @@ export class KasabaSahne {
       const toplam = sf.depo ? kamyonSure : Math.max(kamyonSure, sf.teslim - sf.hazir);
       if (sf.depo) disaridaDepo++;
       this.dinamik.add(k);
+      // kamyon küçük; parmakla dokunmak kolay olsun diye görünmez büyük bir dokunma kutusu
+      const kutu = new THREE.Mesh(new THREE.BoxGeometry(2.2, 1.6, 2.2), new THREE.MeshBasicMaterial({ visible: false }));
+      kutu.position.y = 0.6; k.add(kutu);
+      this.tiklanabilir.push({ obj: k, rol: "depo", sefer: { depo: sf.depo, teslim: sf.teslim, donus: sf.teslim + donusSure, siparisler: sf.siparisler } });
       this.hareketliler.push({
         obj: k,
         guncelle: () => {
@@ -452,6 +463,7 @@ export class KasabaSahne {
     const bosKamyon = Math.max(0, I.depo.seviye - disaridaDepo);
     for (let i = 0; i < Math.min(bosKamyon, 5); i++) {
       const k = this.arac("kamyon"); k.position.set(-2.4 - i * 1.3, 0, 4.0); k.rotation.y = Math.PI / 2; this.dinamik.add(k);
+      this.tiklanabilir.push({ obj: k, rol: "depo", sefer: { depo: true, teslim: 0, donus: 0, siparisler: [] } });
     }
 
     // Market, Restoran, Eğlence
@@ -470,6 +482,17 @@ export class KasabaSahne {
       if (o.userData.atli) this.hareketliler.push({ obj: o, guncelle: (t) => { o.rotation.y = t / 1500; } });
     });
 
+    // Kasaba projesi şantiyesi (süren proje ya da en son biten)
+    const pj = d.kasaba.proje;
+    const pjTur = pj?.tur ?? pj?.son;
+    if (pjTur) {
+      const toplam = d.kasaba.projeler?.[pjTur]?.asamalar.length ?? 3;
+      const sn = M.santiye(pjTur, pj?.tur ? pj.asama ?? 0 : toplam, toplam);
+      sn.position.set(SANTIYE_MERKEZ[0], 0, SANTIYE_MERKEZ[1]);
+      this.dinamik.add(sn);
+      sn.traverse((o) => { if (o.userData.vinc) this.hareketliler.push({ obj: o, guncelle: (t) => { o.rotation.y = Math.sin(t / 3000) * 0.6; } }); });
+      this.tiklanabilir.push({ obj: sn, rol: "belediye" });
+    }
     // Belediye ve hizmet binaları
     const bel = new THREE.Group(); bel.add(this.k("belediye"));
     bel.add(M.silindir(0.05, 3.4, M.R.gri, 2.3, 0, 1.8, 6), M.kutu(0.04, 0.5, 0.8, M.R.kirmizi, 2.3, 2.9, 2.2));

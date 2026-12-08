@@ -96,7 +96,9 @@ begin
       'konut_maliyet', round(oyun.konut_maliyet(k.konut) * (1 - 0.04 * oyun.gelisim(k.id, 'belediye', 'imar'))), 'hizmet_maliyet', round(oyun.a('hizmet_maliyet') * (1 - 0.04 * oyun.gelisim(k.id, 'belediye', 'imar'))),
       'gosterge', jsonb_build_object('ihtiyac', round(k.g_ihtiyac, 2), 'fiyat', round(k.g_fiyat, 2), 'hizmet', round(k.g_hizmet, 2), 'eglence', round(k.g_eglence, 2)),
       'puan', oyun.puan(k.id), 'servet', round(oyun.servet(k.id)), 'gunluk', k.gunluk, 'dun', k.dun, 'hafta', k.hafta,
-      'olay', k.olay, 'hava', k.hava, 'sezon_gun', oyun.a('sezon_gun'),
+      'olay', k.olay, 'hava', k.hava, 'sezon_gun', oyun.a('sezon_gun'), 'proje', k.proje || jsonb_build_object('gerek', oyun.proje_asama(k), 'toplam', oyun.proje_toplam(k),
+        'yolda', coalesce((select jsonb_object_agg(mal, n) from (select mal, sum(miktar) n from oyun.siparisler where kasaba_id = k.id and alici = 'proje' and durum in ('hazir', 'yolda') group by mal) t), '{}'::jsonb)),
+      'projeler', oyun.aj('projeler'),
       'gun_bitis', k.olusturma + oyun.sure(k, 1440) * k.gun),
     'oyuncular', coalesce((select jsonb_agg(jsonb_build_object('ad', o.ad, 'son_gorulme', o.son_gorulme, 'istatistik', o.istatistik, 'ben', o.id = p_o.id,
         'roller', coalesce((select jsonb_agg(rol) from oyun.isletmeler where oyuncu_id = o.id), '[]'::jsonb)) order by o.olusturma)
@@ -136,7 +138,7 @@ begin
       'tezgah_gunluk', oyun.a('tezgah_gunluk') * oyun.seviye(k.id, 'ciftlik'), 'tezgah_fiyat', oyun.a('tezgah_fiyat'),
       'market_kasa', oyun.aj('market_kasa'), 'restoran_masa', oyun.aj('restoran_masa'),
       'acil_carpan', oyun.a('acil_carpan'), 'max_seviye', oyun.a('max_seviye'), 'gelisim', oyun.aj('gelisim'), 'bufe', oyun.aj('bufe'), 'tedarik', oyun.aj('tedarik'),
-      'eglence_sv', oyun.aj('eglence_sv'), 'eglence_canli', oyun.eglence_canli_kap(k), 'oto_kurallar', jsonb_build_object('market', oyun.npc_kurallari('market', k.nufus), 'restoran', oyun.npc_kurallari('restoran', k.nufus), 'eglence', oyun.npc_kurallari('eglence', k.nufus)), 'bufe_fiyat', oyun.a('bufe_fiyat'), 'bufe_oran', oyun.a('bufe_oran'),
+      'eglence_sv', oyun.aj('eglence_sv'), 'maas', oyun.aj('maas'), 'eglence_canli', oyun.eglence_canli_kap(k), 'oto_kurallar', jsonb_build_object('market', oyun.npc_kurallari('market', k.nufus), 'restoran', oyun.npc_kurallari('restoran', k.nufus), 'eglence', oyun.npc_kurallari('eglence', k.nufus)), 'bufe_fiyat', oyun.a('bufe_fiyat'), 'bufe_oran', oyun.a('bufe_oran'),
       'depo_markup', oyun.a('depo_markup'), 'market_canli', oyun.aj('market_canli'),
       'sikayet_gunluk', oyun.a('sikayet_gunluk'), 'konut_kisi', oyun.a('konut_kisi'), 'sikayet_maliyet', oyun.a('sikayet_maliyet'), 'tam_sefer_bonus', oyun.a('tam_sefer_bonus'))
   );
@@ -491,7 +493,7 @@ begin
               + extract(epoch from (v_simdi - coalesce((v_veri->>'kova_t')::timestamptz, v_simdi))) / (4.0 / (1 + 0.3 * v_n)));
     if v_kova < 1 then raise exception 'Kasa yetişemiyor, biraz yavaş!'; end if;
     v_canli := coalesce((k.gunluk->>'canli_musteri')::numeric, 0);
-    if v_canli + 1 > (oyun.aj('market_canli')->>v_sv)::numeric + 15 * v_n then
+    if v_canli + 1 > (oyun.aj('market_canli')->>v_sv)::numeric + 15 * v_n + 10 * oyun.proje_seviye(k, 'carsi') then
       raise exception 'Bugünkü kasa vardiyan bitti, yarın yine açabilirsin.'; end if;
     for v_mal, v_miktar in select key, floor(value::numeric) from jsonb_each_text(p_arg->'sepet') loop
       if v_miktar < 0 or coalesce((select sepet from oyun.mallar where mal = v_mal), 0) <= 0 then raise exception 'Bu mal markette satılmaz.'; end if;
@@ -713,6 +715,46 @@ begin
       olusturma = v_simdi - (v_simdi - olusturma) * hiz / (p_arg->>'hiz')::numeric,
       hiz = (p_arg->>'hiz')::numeric where id = k.id;
     perform oyun.akis_ekle(k.id, null, format('%s zaman hızını %sx yaptı.', o.ad, p_arg->>'hiz'));
+  -- ---------------- KASABA PROJESİ
+  when 'proje_sec' then
+    perform oyun.rolum(o, 'belediye');
+    if k.proje->>'tur' is not null then raise exception 'Önce süren projeyi bitirin.'; end if;
+    if oyun.aj('projeler', p_arg->>'tur') is null then raise exception 'Böyle bir proje yok.'; end if;
+    if coalesce(k.proje->'biten', '{}') ? (p_arg->>'tur') then raise exception 'Bu proje zaten yapıldı.'; end if;
+    update oyun.kasabalar set proje = coalesce(proje, '{}') || jsonb_build_object('tur', p_arg->>'tur', 'asama', 0, 'para', 0, 'mallar', '{}'::jsonb, 'baslangic', v_simdi) where id = k.id;
+    perform oyun.akis_ekle(k.id, 'belediye', format('🏗️ Belediye kasaba projesini açıkladı: %s %s! Herkes para ve malla katkı verebilir.',
+      oyun.aj('projeler', p_arg->>'tur', 'emoji') #>> '{}', oyun.aj('projeler', p_arg->>'tur', 'ad') #>> '{}'));
+  when 'proje_bagis' then
+    perform oyun.rolum(o, v_rol);
+    v_cfg := oyun.proje_asama(k);
+    if v_cfg is null then raise exception 'Şu an süren bir proje yok.'; end if;
+    v_miktar := least(floor((p_arg->>'miktar')::numeric), (v_cfg->>'para')::numeric - coalesce((k.proje->>'para')::numeric, 0));
+    if v_miktar < 1 then raise exception 'Bu aşamanın parası tamamlandı.'; end if;
+    perform oyun.harca(k.id, v_rol, v_miktar);
+    update oyun.kasabalar set proje = jsonb_set(proje, '{para}', to_jsonb(coalesce((proje->>'para')::numeric, 0) + v_miktar)) where id = k.id;
+    perform oyun.sayac(k.id, 'proje_bagis', v_miktar);
+    perform oyun.akis_ekle(k.id, v_rol, format('%s projeye %s ₺ bağışladı.', oyun.rol_ad(v_rol), v_miktar));
+    perform oyun.proje_kontrol(k.id, v_simdi);
+  when 'proje_mal' then
+    perform oyun.rolum(o, v_rol);
+    if oyun.proje_asama(k) is null then raise exception 'Şu an süren bir proje yok.'; end if;
+    v_mal := p_arg->>'mal';
+    v_miktar := least(floor((p_arg->>'miktar')::numeric), oyun.proje_kalan(k, v_mal));
+    if v_miktar < 1 then raise exception 'Şantiyenin bu mala şu an ihtiyacı yok.'; end if;
+    perform oyun.stok_dus(k.id, v_rol, v_mal, v_miktar);
+    insert into oyun.siparisler (kasaba_id, alici, satici, kaynak, mal, miktar, birim_fiyat, durum, olusturma, hazir_zaman)
+    values (k.id, 'proje', v_rol, 'kasaba', v_mal, v_miktar, 0, 'hazir', v_simdi, v_simdi);
+    perform oyun.akis_ekle(k.id, v_rol, format('%s şantiyeye %s %s gönderdi, Depo''yu bekliyor.', oyun.rol_ad(v_rol), v_miktar, oyun.mal_ad(v_mal)));
+  -- ---------------- MARKET KAMPANYASI
+  when 'kampanya' then
+    perform oyun.rolum(o, 'market');
+    v_mal := p_arg->>'mal';
+    if coalesce((select sepet from oyun.mallar where mal = v_mal), 0) <= 0 then raise exception 'Bu mal markette satılmaz.'; end if;
+    if coalesce((k.gunluk->>'kampanya')::numeric, 0) >= 1 then raise exception 'Bugün kampanya yaptın, yarın yine yapabilirsin.'; end if;
+    update oyun.isletmeler set veri = veri || jsonb_build_object('kampanya', jsonb_build_object('mal', v_mal, 'bitis', v_simdi + oyun.sure(k, oyun.a('kampanya_dk'))))
+      where kasaba_id = k.id and rol = 'market';
+    perform oyun.sayac(k.id, 'kampanya', 1);
+    perform oyun.akis_ekle(k.id, 'market', format('📣 Market kampanyası: %s %%%s indirimli! Komşu kasabalardan da müşteri geliyor.', oyun.mal_ad(v_mal), round(oyun.a('kampanya_indirim') * 100)));
   when 'mesaj' then
     -- Kasaba sohbeti: kısa mesaj ya da hazır istek ("Süt lazım!")
     v_tur := btrim(coalesce(p_arg->>'metin', ''));
