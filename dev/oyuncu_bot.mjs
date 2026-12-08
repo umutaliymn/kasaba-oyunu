@@ -50,7 +50,23 @@ const gelisimDene = async (j, d, rol) => {
   for (const k of anahtarlar.slice(0, 2)) if (para > 1500) await e(j, "gelistir", { rol, anahtar: k });
 };
 
+// kademe merdiveni: en düşük açık istasyona, parasının %40'ını aşmayacak kadar seviye; yıldızla eşya
+const kademeDene = async (j, d, rol) => {
+  const t = d.ayar.kademe?.[rol]; if (!t) return;
+  const is = d.isletmeler[rol];
+  const acik = Object.entries(t).filter(([, x]) => (x.sv ?? 1) <= is.seviye).map(([k]) => [k, is.veri.kademe?.[k] ?? 1]).sort((a, b) => a[1] - b[1]);
+  let butce = is.para * 0.4;
+  for (const [k, lv] of acik.slice(0, 2)) {
+    const x = t[k]; let adet = 0, top = 0;
+    while (adet < 15 && top + x.taban * Math.pow(x.artis, lv + adet - 1) <= butce) { top += x.taban * Math.pow(x.artis, lv + adet - 1); adet++; }
+    if (adet) { await e(j, "kademe", { rol, anahtar: k, adet }); butce -= top; }
+  }
+  const es = Object.keys(d.ayar.esyalar?.[rol] ?? {});
+  if (es.length) await e(j, "esya_al", { rol, anahtar: rnd(es) });
+};
+
 async function ortak(o, d, rol) {
+  await kademeDene(o.j, d, rol);
   for (const g of d.ayar.gorevler?.[rol] || []) await e(o.j, "gorev_al", { rol, id: g.id });
   const is = d.isletmeler[rol];
   if (["market", "restoran", "eglence"].includes(rol) && !(is.veri.gelisim?.mudur >= 1) && is.para > 700) await e(o.j, "gelistir", { rol, anahtar: "mudur" });
@@ -180,7 +196,7 @@ async function eglence(o, d) {
   await e(o.j, "vardiya_baslat", { rol: "eglence" });
   for (let i = 0; i < 10; i++) {
     const urun = bufe.length ? rnd(bufe) : "tost";
-    if (!(await e(o.j, "etkinlik", { kisi: 8, bufe: bufe.length ? 3 : 0, urun, bonus: Math.random() * 0.25 }))) break;
+    if (!(await e(o.j, "etkinlik", { kisi: 8, bufe: bufe.length ? 3 : 0, urun, bonus: Math.random() * 0.25, c: 1 + Math.floor(Math.random() * Math.min(5, d.isletmeler.eglence.seviye + 1)) }))) break;
     ileri(12);
   }
   await e(o.j, "vardiya_bitir", {});
@@ -194,7 +210,7 @@ async function belediye(o, d) {
   let kombo = 0;
   for (let i = 0; i < 6; i++) {
     const m = Math.random() < 0.6; kombo = Math.random() < 0.8 ? kombo + 1 : 0;
-    if (!(await e(o.j, "sikayet", { m, kombo, b: Math.random() < 0.1 ? 1.5 : 1, kacan: Math.random() < 0.15 ? 1 : 0 }))) break; ileri(6);
+    if (!(await e(o.j, "sikayet", { m, kombo, b: Math.random() < 0.1 ? 1.5 : 1, kacan: Math.random() < 0.15 ? 1 : 0, ekip: rnd(["fen", "temizlik", "zabita", "acil"]) }))) break; ileri(6);
   }
   // imar: konutu parka/okula komşu boş arsaya koy
   const harita = d.isletmeler.belediye.veri.harita || [];

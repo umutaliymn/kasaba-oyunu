@@ -170,6 +170,97 @@ select '{
   "pazar_kisiler": ["Ayşe teyze", "Kahveci Hasan", "Okul kantini", "Fırıncı Mehmet", "Muhtar", "Pazarcı Zeynep", "Komşu köy", "Düğün evi", "Lokantacı Rıza", "Yayla kampı"],
   "ihale_yerler": ["Komşu kasaba", "Liman", "Yayla köyü", "Organize sanayi", "Şehir hali", "Maden ocağı", "Sahil kasabası", "Askeri birlik", "Fuar alanı", "Dağ evi"],
   "ihale_yukler": ["un çuvalı", "kereste", "tuğla", "gübre", "beyaz eşya", "taze balık", "fide", "inşaat demiri", "mobilya", "kırtasiye"],
+  "kademe": {
+    "restoran": {
+      "tezgah": {"ad": "Hazırlık tezgahı", "emoji": "🥗", "taban": 30, "artis": 1.1},
+      "icecek": {"ad": "İçecek dolabı", "emoji": "🥤", "taban": 25, "artis": 1.1},
+      "ocak":   {"ad": "Ocak", "emoji": "🍳", "taban": 40, "artis": 1.1},
+      "izgara": {"ad": "Izgara ve fritöz", "emoji": "🍟", "taban": 55, "artis": 1.1},
+      "firin":  {"ad": "Taş fırın", "emoji": "🥧", "taban": 70, "artis": 1.1}
+    },
+    "eglence": {
+      "c1": {"ad": "1. oyuncak / salon", "emoji": "🎠", "taban": 30, "artis": 1.1, "sv": 1},
+      "c2": {"ad": "2. oyuncak / salon", "emoji": "🚂", "taban": 35, "artis": 1.1, "sv": 1},
+      "c3": {"ad": "3. oyuncak / salon", "emoji": "🎡", "taban": 50, "artis": 1.1, "sv": 2},
+      "c4": {"ad": "4. oyuncak / salon", "emoji": "🚗", "taban": 65, "artis": 1.1, "sv": 3},
+      "c5": {"ad": "5. oyuncak / salon", "emoji": "🎢", "taban": 80, "artis": 1.1, "sv": 4}
+    },
+    "market": {
+      "kasa":   {"ad": "Kasa bankosu", "emoji": "🧾", "taban": 35, "artis": 1.1, "sv": 1},
+      "manav":  {"ad": "Manav reyonu", "emoji": "🍅", "taban": 25, "artis": 1.1, "sv": 1, "mallar": ["domates", "patates"]},
+      "sut":    {"ad": "Süt ve kahvaltılık", "emoji": "🥛", "taban": 30, "artis": 1.1, "sv": 1, "mallar": ["sut", "yumurta", "peynir", "yogurt", "tereyag"]},
+      "firin":  {"ad": "Ekmek reyonu", "emoji": "🥖", "taban": 30, "artis": 1.1, "sv": 1, "mallar": ["ekmek", "simit"]},
+      "bakkal": {"ad": "Bakkaliye", "emoji": "🍯", "taban": 50, "artis": 1.1, "sv": 2, "mallar": ["un", "bal"]}
+    },
+    "ciftlik": {
+      "tarla":    {"ad": "Tarlalar", "emoji": "🌾", "taban": 30, "artis": 1.1, "sv": 1},
+      "kumes":    {"ad": "Kümes", "emoji": "🐔", "taban": 30, "artis": 1.1, "sv": 1},
+      "ahir":     {"ad": "Ahır", "emoji": "🐄", "taban": 40, "artis": 1.1, "sv": 1},
+      "degirmen": {"ad": "Değirmen", "emoji": "🌀", "taban": 35, "artis": 1.1, "sv": 1},
+      "mandira":  {"ad": "Mandıra", "emoji": "🧀", "taban": 50, "artis": 1.1, "sv": 2},
+      "kovan":    {"ad": "Arılık", "emoji": "🐝", "taban": 60, "artis": 1.1, "sv": 3}
+    },
+    "depo": {
+      "rampa":  {"ad": "Yükleme rampası", "emoji": "📦", "taban": 35, "artis": 1.1, "sv": 1},
+      "kamyon": {"ad": "Kamyon motoru", "emoji": "🚚", "taban": 40, "artis": 1.1, "sv": 1},
+      "ofis":   {"ad": "Sevkiyat ofisi", "emoji": "📋", "taban": 35, "artis": 1.1, "sv": 1},
+      "garaj":  {"ad": "Bakım garajı", "emoji": "🔧", "taban": 45, "artis": 1.1, "sv": 2}
+    },
+    "belediye": {
+      "fen":      {"ad": "Fen işleri", "emoji": "🚧", "taban": 40, "artis": 1.1, "sv": 1},
+      "temizlik": {"ad": "Temizlik", "emoji": "🧹", "taban": 40, "artis": 1.1, "sv": 1},
+      "zabita":   {"ad": "Zabıta", "emoji": "👮", "taban": 50, "artis": 1.1, "sv": 2},
+      "acil":     {"ad": "Acil (sağlık, itfaiye)", "emoji": "🚑", "taban": 60, "artis": 1.1, "sv": 3}
+    }
+  },
+  "esyalar": {
+    "restoran": {
+      "kavanoz": {"ad": "Bahşiş kavanozu", "emoji": "🫙", "etki": "Bahşiş +%6", "oran": 0.06, "max": 10, "taban": 3, "artis": 1.4},
+      "kepce":   {"ad": "Altın kepçe", "emoji": "🥄", "etki": "Yemek fiyatı +%3", "oran": 0.03, "max": 10, "taban": 4, "artis": 1.45},
+      "terlik":  {"ad": "Rahat terlik", "emoji": "🩴", "etki": "Sen ve garsonlar %5 hızlı", "oran": 0.05, "max": 10, "taban": 3, "artis": 1.4},
+      "zil":     {"ad": "Servis zili", "emoji": "🛎️", "etki": "Müşteri sabrı +%6", "oran": 0.06, "max": 10, "taban": 3, "artis": 1.4},
+      "tabela":  {"ad": "Neon tabela", "emoji": "🪧", "etki": "Kendi halinde gelen müşteri +%4", "oran": 0.04, "max": 10, "taban": 5, "artis": 1.5}
+    },
+    "eglence": {
+      "kumbara": {"ad": "Hatıra kumbarası", "emoji": "🪙", "etki": "Tur bonusları +%6", "oran": 0.06, "max": 10, "taban": 3, "artis": 1.4},
+      "zimba":   {"ad": "Altın bilet zımbası", "emoji": "🎟️", "etki": "Bilet fiyatı +%3", "oran": 0.03, "max": 10, "taban": 4, "artis": 1.45},
+      "duduk":   {"ad": "Görevli düdüğü", "emoji": "📯", "etki": "Turlar %5 kısa", "oran": 0.05, "max": 10, "taban": 3, "artis": 1.4},
+      "maskot":  {"ad": "Maskot kostümü", "emoji": "🧸", "etki": "Ziyaretçi sabrı +%6", "oran": 0.06, "max": 10, "taban": 3, "artis": 1.4},
+      "afis":    {"ad": "Dev afiş", "emoji": "🪧", "etki": "Kendi halinde gelen ziyaretçi +%4", "oran": 0.04, "max": 10, "taban": 5, "artis": 1.5}
+    },
+    "market": {
+      "kart":    {"ad": "Sadakat kartı", "emoji": "💳", "etki": "Kasa serisi bonusu +%6", "oran": 0.06, "max": 10, "taban": 3, "artis": 1.4},
+      "etiket":  {"ad": "Fiyat etiket makinesi", "emoji": "🏷️", "etki": "Kasada satış fiyatı +%3", "oran": 0.03, "max": 10, "taban": 4, "artis": 1.45},
+      "barkod":  {"ad": "Lazer barkod okuyucu", "emoji": "🔦", "etki": "Okutma %5 hızlı", "oran": 0.05, "max": 10, "taban": 3, "artis": 1.4},
+      "muzik":   {"ad": "Market müziği", "emoji": "🎶", "etki": "Müşteri sabrı +%6", "oran": 0.06, "max": 10, "taban": 3, "artis": 1.4},
+      "tabela":  {"ad": "Işıklı tabela", "emoji": "🪧", "etki": "Kendi halinde satış +%4", "oran": 0.04, "max": 10, "taban": 5, "artis": 1.5}
+    },
+    "ciftlik": {
+      "gubre":   {"ad": "Altın gübre", "emoji": "🧪", "etki": "Tarla hasadı +%4", "oran": 0.04, "max": 10, "taban": 3, "artis": 1.4},
+      "can":     {"ad": "Pirinç çan", "emoji": "🔔", "etki": "Hayvan ürünü +%4", "oran": 0.04, "max": 10, "taban": 4, "artis": 1.45},
+      "elek":    {"ad": "Usta eleği", "emoji": "🪣", "etki": "Atölye ürünü +%4", "oran": 0.04, "max": 10, "taban": 4, "artis": 1.45},
+      "sepet":   {"ad": "Hasır pazar sepeti", "emoji": "🧺", "etki": "Pazar tahtası ödülü +%6", "oran": 0.06, "max": 10, "taban": 3, "artis": 1.4}
+    },
+    "depo": {
+      "eldiven": {"ad": "Usta eldiveni", "emoji": "🧤", "etki": "Sefer primleri +%6", "oran": 0.06, "max": 10, "taban": 3, "artis": 1.4},
+      "harita":  {"ad": "Kestirme haritası", "emoji": "🗺️", "etki": "Seferler %3 kısa", "oran": 0.03, "max": 10, "taban": 4, "artis": 1.45},
+      "termos":  {"ad": "Şoför termosu", "emoji": "☕", "etki": "Yıpranma %5 az", "oran": 0.05, "max": 10, "taban": 3, "artis": 1.4},
+      "telsiz":  {"ad": "Telsiz", "emoji": "📻", "etki": "İhale ödülü +%5", "oran": 0.05, "max": 10, "taban": 4, "artis": 1.45}
+    },
+    "belediye": {
+      "rozet":   {"ad": "Başkan rozeti", "emoji": "🎖️", "etki": "Şikayet çözümü mutluluğu +%4", "oran": 0.04, "max": 10, "taban": 3, "artis": 1.4},
+      "kask":    {"ad": "Ekip kaskı", "emoji": "⛑️", "etki": "Ekipler %5 hızlı", "oran": 0.05, "max": 10, "taban": 3, "artis": 1.4},
+      "muhur":   {"ad": "Altın mühür", "emoji": "🔏", "etki": "Konut ve hizmet binası %3 ucuz", "oran": 0.03, "max": 10, "taban": 4, "artis": 1.45}
+    }
+  },
+  "kademe_yildiz": [10, 25, 50, 75, 100], "kademe_tavan": [0, 30, 45, 60, 80, 100], "evre_kademe": [0, 0, 10, 25, 40, 55],
+  "evre_ad": {"restoran": ["", "Köfte büfesi", "Esnaf lokantası", "Restoran", "Ünlü restoran", "Restoran zinciri"],
+    "eglence": ["", "Mahalle eğlencesi", "Eğlence parkı", "Gözde park", "Tema parkı", "Eğlence dünyası"],
+    "eglence_sinema": ["", "Mahalle sineması", "Sinema salonu", "Multipleks", "Gala sineması", "Sinema zinciri"],
+    "market": ["", "Bakkal", "Mahalle marketi", "Süpermarket", "Hipermarket", "Market zinciri"],
+    "ciftlik": ["", "Bahçe", "Aile çiftliği", "Çiftlik", "Büyük çiftlik", "Tarım işletmesi"],
+    "depo": ["", "Ardiye", "Nakliye deposu", "Lojistik merkezi", "Bölge deposu", "Lojistik zinciri"],
+    "belediye": ["", "Köy muhtarlığı", "Belde belediyesi", "İlçe belediyesi", "Büyük belediye", "Büyükşehir"]},
   "altyapi_kisi": 15, "ekspres_dk": 10, "ekspres_prim": 0.25, "gec_dk": 45, "rota_prim": 0.1, "yipranma_sefer": 7, "yipranma_sinir": 70, "bakim_ucret": 120,
   "vardiya_hedef": {"market": 18, "restoran": 14, "eglence": 36}, "usta_xp": 100,
   "itibar_kizgin": 0.02, "itibar_mukemmel": 0.0025, "itibar_elestirmen": 0.3, "itibar_etki": 0.07,
@@ -192,12 +283,7 @@ select '{
       "garson":   {"ad": "Garson", "taban": 500, "artis": 1.9, "max_sv": [0, 1, 2, 3, 4, 5]},
       "mudur":    {"ad": "Vardiya müdürü", "taban": 600, "artis": 1, "max": 1},
       "dekor":    {"ad": "Dekorasyon", "taban": 300, "artis": 1.5, "max": 15},
-      "komi":     {"ad": "Komi", "taban": 350, "artis": 1.8, "max_sv": [0, 1, 1, 2, 2, 3]},
-      "ocak":     {"ad": "Ocak gözü", "taban": 300, "artis": 1.8, "max": 3},
-      "firin":    {"ad": "Taş fırın", "taban": 450, "artis": 1.8, "max": 3},
-      "izgara":   {"ad": "Izgara ve fritöz", "taban": 300, "artis": 1.8, "max": 3},
-      "tezgah":   {"ad": "Hazırlık tezgahı", "taban": 250, "artis": 1.8, "max": 3},
-      "icecek":   {"ad": "İçecek dolabı", "taban": 200, "artis": 1.8, "max": 3}
+      "komi":     {"ad": "Komi", "taban": 350, "artis": 1.8, "max_sv": [0, 1, 1, 2, 2, 3]}
     },
     "ciftlik": {
       "ek_tarla": {"ad": "Yeni tarla", "taban": 350, "artis": 1.5, "max_sv": [0, 1, 2, 3, 4, 5]},
@@ -304,10 +390,53 @@ $$;
 create or replace function oyun.gelisim(p_k uuid, p_rol text, p_anahtar text) returns int language sql stable as $$
   select coalesce((select (veri->'gelisim'->>p_anahtar)::int from oyun.isletmeler where kasaba_id = p_k and rol = p_rol), 0)
 $$;
+-- Kalıcı eşyalar: oyuncunun kendisine ait (sezonlar arası kalır), vardiya yıldızlarıyla alınır.
+-- İşletmeye etkisi: o rolü tutan oyuncunun eşya seviyesi × oran.
+create or replace function oyun.esya(p_k uuid, p_rol text, p_anahtar text) returns numeric language sql stable as $$
+  select coalesce((select (o.istatistik->'esya'->p_rol->>p_anahtar)::int from oyun.isletmeler i join oyun.oyuncular o on o.id = i.oyuncu_id
+                   where i.kasaba_id = p_k and i.rol = p_rol), 0) * coalesce((oyun.aj('esyalar', p_rol, p_anahtar)->>'oran')::numeric, 0) $$;
+create or replace function oyun.yildiz_bakiye(p_ist jsonb) returns int language sql immutable as $$
+  select coalesce((select sum(value::int) from jsonb_each_text(p_ist) where key like 'yildiz\_%' and key <> 'yildiz_harcanan'), 0)::int
+       - coalesce((p_ist->>'yildiz_harcanan')::int, 0) $$;
+
+-- Kademe merdiveni (Eatventure tarzı): her istasyon/makine 1-100 seviye. Eşiklerde yıldız (10/25/50/75/100):
+-- 10, 50, 100'de yeni göz; 25 ve 75'te ürün fiyatı ×1,25. Her seviye fiyata +%1, hıza +%2.
+create or replace function oyun.kademe(p_k uuid, p_rol text, p_anahtar text) returns int language sql stable as $$
+  select coalesce((select (veri->'kademe'->>p_anahtar)::int from oyun.isletmeler where kasaba_id = p_k and rol = p_rol), 1)
+$$;
+create or replace function oyun.kademe_goz(p_lv int) returns int language sql immutable as $$
+  select 1 + (p_lv >= 10)::int + (p_lv >= 50)::int + (p_lv >= 100)::int $$;
+create or replace function oyun.kademe_carpan(p_lv int) returns numeric language sql immutable as $$
+  select (1 + 0.01 * p_lv) * power(1.25, (p_lv >= 25)::int + (p_lv >= 75)::int)::numeric $$;
+-- sadece işletmenin evresinde açılmış istasyonlar (sv ≤ seviye) sayılır
+create or replace function oyun.kademe_ort(p_k uuid, p_rol text) returns numeric language sql stable as $$
+  select coalesce(avg(oyun.kademe(p_k, p_rol, x.key)), 1) from jsonb_each(coalesce(oyun.aj('kademe', p_rol), '{}')) x
+  where coalesce((x.value->>'sv')::int, 1) <= coalesce((select seviye from oyun.isletmeler where kasaba_id = p_k and rol = p_rol), 1) $$;
+-- üretim/teslim gibi miktar artışlarında yarım etki (ekonomiyi taşırmasın)
+create or replace function oyun.kademe_verim(p_lv int) returns numeric language sql immutable as $$
+  select 1 + (oyun.kademe_carpan(p_lv) - 1) * 0.5 $$;
+create or replace function oyun.kademe_hiz(p_lv int) returns numeric language sql immutable as $$ select 1 + 0.02 * (p_lv - 1) $$;
+-- Market: malın bulunduğu reyonun kademesi
+create or replace function oyun.reyon_lv(p_k uuid, p_mal text) returns int language sql stable as $$
+  select coalesce((select oyun.kademe(p_k, 'market', x.key) from jsonb_each(oyun.aj('kademe', 'market')) x where x.value->'mallar' ? p_mal limit 1), 1) $$;
+-- Çiftlik: açık tarla sayısı (seviye + yeni tarla geliştirmesi + tarla kademesinin gözleri)
+create or replace function oyun.tarla_sayi(p_k uuid) returns int language sql stable as $$
+  select 3 + 2 * (coalesce((select seviye from oyun.isletmeler where kasaba_id = p_k and rol = 'ciftlik'), 1) - 1) + oyun.gelisim(p_k, 'ciftlik', 'ek_tarla')
+       + oyun.kademe_goz(oyun.kademe(p_k, 'ciftlik', 'tarla')) - 1 $$;
+-- Depo: kamyon sayısı (seviye + yeni kamyon + motor kademesinin gözleri) ve kasa kapasitesi (rampa kademesi)
+create or replace function oyun.kamyon_sayi(p_k uuid) returns int language sql stable as $$
+  select coalesce((select seviye from oyun.isletmeler where kasaba_id = p_k and rol = 'depo'), 1) + oyun.gelisim(p_k, 'depo', 'filo')
+       + oyun.kademe_goz(oyun.kademe(p_k, 'depo', 'kamyon')) - 1 $$;
+create or replace function oyun.kamyon_kap(p_k uuid) returns int language sql stable as $$
+  select (round((60 + 40 * (coalesce((select seviye from oyun.isletmeler where kasaba_id = p_k and rol = 'depo'), 1) - 1) + 20 * oyun.gelisim(p_k, 'depo', 'kasa'))
+         * (1 + 0.01 * (oyun.kademe(p_k, 'depo', 'rampa') - 1))) + 20 * (oyun.kademe_goz(oyun.kademe(p_k, 'depo', 'rampa')) - 1))::int $$;
+
 -- Restoran yemek fiyat çarpanı: istasyon seviyesi başına %10
 create or replace function oyun.yemek_carpan(p_k uuid, p_yemek text) returns numeric language sql stable as $$
   -- tarif ustalığı (+%10/sv) ve uzmanlık (seçilen gruptaki yemekler +%20)
-  select 1 + 0.1 * oyun.gelisim(p_k, 'restoran', 'ist_' || p_yemek)
+  select (1 + 0.1 * oyun.gelisim(p_k, 'restoran', 'ist_' || p_yemek))
+    -- yemeğin piştiği istasyonun kademesi
+    * oyun.kademe_carpan(oyun.kademe(p_k, 'restoran', coalesce(oyun.aj('yemekler', p_yemek, 'ist') #>> '{}', 'ocak')))
     + case when (select veri->>'uzmanlik' from oyun.isletmeler where kasaba_id = p_k and rol = 'restoran') = oyun.aj('yemekler', p_yemek, 'grup') #>> '{}'
            then oyun.a('uzmanlik_fiyat') else 0 end
 $$;
@@ -894,6 +1023,24 @@ begin
           yatirim = yatirim + v_gm where kasaba_id = p_k.id and rol = r.rol;
       end if;
     end if;
+    -- İstasyon merdiveni: en düşük açık istasyona birkaç seviye (kasada maliyetin 5 katı varsa)
+    select x.key, x.value into v_g from jsonb_each(coalesce(oyun.aj('kademe', r.rol), '{}')) x
+      where coalesce((x.value->>'sv')::int, 1) <= r.seviye order by coalesce((r.veri->'kademe'->>x.key)::int, 1), random() limit 1;
+    if v_g.key is not null then
+      v_gn := coalesce((r.veri->'kademe'->>v_g.key)::int, 1);
+      v_gm := 0;
+      for i in 1..3 loop
+        exit when v_gn + i - 1 >= (oyun.aj('kademe_tavan')->>r.seviye)::int;
+        exit when r.para - v_gm < 5 * round((v_g.value->>'taban')::numeric * power((v_g.value->>'artis')::float8, v_gn + i - 2)::numeric);
+        v_gm := v_gm + round((v_g.value->>'taban')::numeric * power((v_g.value->>'artis')::float8, v_gn + i - 2)::numeric);
+        update oyun.isletmeler set veri = jsonb_set(veri, '{kademe}', coalesce(veri->'kademe', '{}') || jsonb_build_object(v_g.key, v_gn + i))
+          where kasaba_id = p_k.id and rol = r.rol;
+      end loop;
+      if v_gm > 0 then
+        perform oyun.para(p_k.id, r.rol, -v_gm);
+        update oyun.isletmeler set yatirim = yatirim + v_gm where kasaba_id = p_k.id and rol = r.rol;
+      end if;
+    end if;
   end loop;
 end $$;
 
@@ -1102,7 +1249,8 @@ begin
   select seviye, veri into v_sv, v_veri from oyun.isletmeler where kasaba_id = k.id and rol = 'market';
   v_aktif := oyun.aktif(k.id, 'market', p_zaman);
   v_kasa_kap := (oyun.aj('market_kasa')->>v_sv)::numeric * v_altyapi * case when v_aktif then 1 else oyun.a('npc_verim') * greatest(1, k.nufus / (90.0 * v_sv)) end
-                * (1 + 0.08 * coalesce((v_veri->'gelisim'->>'raf')::int, 0)) * (1 + 0.12 * coalesce((v_veri->'gelisim'->>'kasiyer')::int, 0));
+                * (1 + 0.08 * coalesce((v_veri->'gelisim'->>'raf')::int, 0)) * (1 + 0.12 * coalesce((v_veri->'gelisim'->>'kasiyer')::int, 0))
+                * (1 + 0.004 * (oyun.kademe(k.id, 'market', 'kasa') - 1)) * (1 + oyun.esya(k.id, 'market', 'tabela'));
   if (v_veri->>'hizli_bitis')::timestamptz > p_zaman then v_kasa_kap := v_kasa_kap * 1.5; end if;
   v_kap_oran := least(1, v_kasa_kap * (1 + oyun.a('itibar_etki') * (coalesce((v_veri->>'itibar')::numeric, 3) - 3)) / greatest(k.nufus, 1));
   v_tezgah := coalesce((k.gunluk->>'tezgah_bekleyen')::numeric, 0);
@@ -1117,7 +1265,7 @@ begin
                * v_kap_oran * greatest(0.2, 1 - greatest(0, v_carpan - 1) * 1.5));
     if v_satis > 0 then
       perform oyun.stok_ekle(k.id, 'market', m.mal, -v_satis);
-      perform oyun.gelir(k.id, 'market', v_satis * v_fiyat * (1 + 0.02 * coalesce((v_veri->'gelisim'->>'vitrin')::int, 0)));
+      perform oyun.gelir(k.id, 'market', v_satis * v_fiyat * (1 + 0.02 * coalesce((v_veri->'gelisim'->>'vitrin')::int, 0)) * (1 + 0.006 * (oyun.reyon_lv(k.id, m.mal) - 1)));
       perform oyun.sayac(k.id, 'satis_' || m.mal, v_satis);
     end if;
     v_talep_top := v_talep_top + v_talep;
@@ -1144,9 +1292,9 @@ begin
   if (k.hafta->>'bayram_bitis')::timestamptz > p_zaman then v_eg_ziyaret := least(v_eg_kap * f, v_eg_ziyaret * 1.4); end if;
   v_eg_ziyaret := least(v_eg_kap * f, v_eg_ziyaret * oyun.ms(k.gun, 'eglence') * (case k.hava when 'gunes' then 1.1 when 'kar' then 0.8 when 'yagmur' then 0.9 else 1 end)
                   * (case when oyun.olay_var(k, 'firtina') then 0.4 else 1 end)
-                  * (1 + oyun.a('itibar_etki') * (coalesce((v_veri->>'itibar')::numeric, 3) - 3)));
+                  * (1 + oyun.a('itibar_etki') * (coalesce((v_veri->>'itibar')::numeric, 3) - 3)) * (1 + oyun.esya(k.id, 'eglence', 'afis')));
   if v_eg_ziyaret > 0 then
-    perform oyun.gelir(k.id, 'eglence', v_eg_ziyaret * (v_mekan->>'bilet')::numeric * v_carpan);
+    perform oyun.gelir(k.id, 'eglence', v_eg_ziyaret * (v_mekan->>'bilet')::numeric * v_carpan * (1 + 0.006 * (oyun.kademe_ort(k.id, 'eglence') - 1)));
     perform oyun.sayac(k.id, 'ziyaretci', v_eg_ziyaret);
     -- Büfe: ziyaretçinin bir kısmı tost alır (1 ekmek + 0,3 peynir)
     if v_aktif then
@@ -1179,7 +1327,8 @@ begin
   select seviye, veri into v_sv, v_veri from oyun.isletmeler where kasaba_id = k.id and rol = 'restoran';
   v_aktif := oyun.aktif(k.id, 'restoran', p_zaman);
   v_masa := (oyun.aj('restoran_masa')->>v_sv)::numeric * v_altyapi * case when v_aktif then 1 else oyun.a('npc_verim') * greatest(1, k.nufus / (90.0 * v_sv)) end
-            * (1 + 0.1 * oyun.gelisim(k.id, 'restoran', 'masa')) * (1 + 0.1 * oyun.gelisim(k.id, 'restoran', 'garson'));
+            * (1 + 0.1 * oyun.gelisim(k.id, 'restoran', 'masa')) * (1 + 0.1 * oyun.gelisim(k.id, 'restoran', 'garson'))
+            * (1 + 0.006 * (oyun.kademe_ort(k.id, 'restoran') - 1)) * (1 + oyun.esya(k.id, 'restoran', 'tabela'));
   if (v_veri->>'hizli_bitis')::timestamptz > p_zaman then v_masa := v_masa * 1.5; end if;
   v_rest_kap := v_masa;
   v_ziyaret := least(v_masa * f, (k.nufus * (0.1 + k.mutluluk / 500) + v_turist / f * 0.6) * f)
@@ -1216,7 +1365,9 @@ begin
              + oyun.a('proje_mutluluk') * oyun.proje_toplam(k) + 1.5 * oyun.proje_seviye(k, 'bahce')
              -- imar planı (komşuluk) ve halkın belediyeye güveni (itibar)
              + coalesce((select coalesce((veri->>'komsuluk')::numeric, 0) + 0.8 * (coalesce((veri->>'itibar')::numeric, 3) - 3)
-                         from oyun.isletmeler where kasaba_id = k.id and rol = 'belediye'), 0);
+                         from oyun.isletmeler where kasaba_id = k.id and rol = 'belediye'), 0)
+             -- belediye ekiplerinin donanımı (kademe ortalaması) en fazla +4
+             + least(4, 0.04 * (oyun.kademe_ort(k.id, 'belediye') - 1));
   -- saatte farkın %10'u kadar kayar
   k.mutluluk := greatest(0, least(100, k.mutluluk + (v_hedef - k.mutluluk) * (1 - power(0.9::float8, (p_dk / 60.0)::float8)::numeric)));
 

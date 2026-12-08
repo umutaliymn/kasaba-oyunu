@@ -5,6 +5,7 @@ import { GelenSiparisler, Kurallar, SiparisFormu, Yukselt } from "./siparisler";
 import { YEMEK_EMOJI, restoranKur } from "../sahne3d/restoran";
 import { OyunEkrani } from "../sahne3d/OyunEkrani";
 import { GelisimPaneli, gelisimBilgi } from "./gelisim";
+import { EsyaPaneli, KademePaneli } from "./kademe";
 import { GunlukGorevler } from "./gorevler";
 
 const IST_AD: Record<string, string> = { ocak: "🔥 Ocak", firin: "🧱 Taş fırın", izgara: "🍢 Izgara", tezgah: "🔪 Tezgah", icecek: "🧊 İçecek" };
@@ -50,6 +51,8 @@ export function Restoran({ c }: { c: Ctx }) {
       )}
       {uzmanlik && <p class="kucuk-yazi">🎯 Uzmanlık: <b>{uzmanliklar[uzmanlik]?.emoji} {uzmanliklar[uzmanlik]?.ad}</b> · <span class="soluk">{uzmanliklar[uzmanlik]?.aciklama}</span></p>}
       <GunlukGorevler c={c} rol="restoran" />
+      <KademePaneli c={c} rol="restoran" baslik="🔥 Mutfak istasyonları" />
+      <EsyaPaneli c={c} rol="restoran" />
       <GelisimPaneli c={c} rol="restoran" baslik="⬆️ Restoranı geliştir" />
 
       <Kutu baslik={`📜 Menü ve tarifler (${menu.length}/${menuMax})`}>

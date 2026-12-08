@@ -10,13 +10,14 @@ import * as THREE from "three";
 import type { Ctx } from "../app";
 import { tl } from "../ui";
 import { gelisimSeviye } from "../ekranlar/gelisim";
+import { esyaEtki, kademeCarpan, kademeEtiketi, kademeGoz, kademeHiz } from "../ekranlar/kademe";
 import { Balon, Karakter, Sahne3D, V, model, onyukle, rastgele } from "./motor";
 import { Gonderici, type RolOyunu } from "./OyunEkrani";
 
 interface Cazibe {
   ad: string; emoji: string; kap: number; sn: number; x: number; z: number; sv: number; tur: string[];
   kok: THREE.Group; capa: THREE.Object3D; donen?: THREE.Object3D; kabinler?: THREE.Object3D[]; koltuklar?: [number, number][]; perde?: THREE.Mesh; arabalar?: THREE.Object3D[];
-  sira: Ziyaretci[]; binen: Ziyaretci[]; kalan: number; bozuk: number; bekleme: number; balon: Balon; gorevli?: Karakter;
+  sira: Ziyaretci[]; binen: Ziyaretci[]; kalan: number; sure: number; kd: string; etiket?: ReturnType<typeof kademeEtiketi>; bozuk: number; bekleme: number; balon: Balon; gorevli?: Karakter;
   foto: { an: number; acik: boolean; alindi: boolean } | null;
 }
 interface Ziyaretci { k: Karakter; c: Cazibe; balon: Balon; durum: "geliyor" | "sirada" | "biniyor" | "cikiyor" | "bufede"; sabir: number; sabirMax: number; tip: string; kisi: number }
@@ -62,9 +63,12 @@ export async function eglenceKur(s: Sahne3D, c0: Ctx, uyar: (m: string) => void)
   const yap = async (ad: string, emoji: string, kap: number, sn: number, x: number, z: number, sv: number, tur: string[]) => {
     const kok = new THREE.Group(); kok.position.set(x, 0, z); s.scene.add(kok);
     const capa = new THREE.Object3D(); capa.position.set(x, 0, z); s.scene.add(capa);
-    const cz: Cazibe = { ad, emoji, kap, sn, x, z, sv, tur, kok, capa, sira: [], binen: [], kalan: 0, bozuk: 0, bekleme: 0, foto: null,
+    const cz: Cazibe = { ad, emoji, kap, sn, x, z, sv, tur, kok, capa, sira: [], binen: [], kalan: 0, sure: sn, kd: `c${cazibeler.length + 1}`, bozuk: 0, bekleme: 0, foto: null,
       balon: s.balon(capa, "", 2.6, "s3-balon s3-kucuk", () => cazibeTik(cz)) };
     s.tikla(kok, () => cazibeTik(cz));
+    // kademe etiketi: oyuncağın önünde, dokun → +1 seviye
+    const etYer = new THREE.Object3D(); etYer.position.set(x, 0, z + 1.25); s.scene.add(etYer);
+    cz.etiket = kademeEtiketi(s, () => c, "eglence", cz.kd, etYer, uyar);
     cazibeler.push(cz);
     return cz;
   };
@@ -201,13 +205,16 @@ export async function eglenceKur(s: Sahne3D, c0: Ctx, uyar: (m: string) => void)
   // ---------- Sunucu
   let kazanc = 0, misafir = 0, kizgin = 0, kizginBekleyen = 0, bonusTur = 0, kombo = 0, enIyiKombo = 0, mukemmel = 0, temizlenen = 0, bufeSatis = 0;
   let yolda = 0;
-  type Etkinlik = { kisi: number; bufe: number; urun: string; bonus: number; foto?: boolean; vip?: number; k?: number; m?: number; kombo?: number; kizgin?: number; elestirmen?: boolean };
+  type Etkinlik = { c?: number; kisi: number; bufe: number; urun: string; bonus: number; foto?: boolean; vip?: number; k?: number; m?: number; kombo?: number; kizgin?: number; elestirmen?: boolean };
   const gonderici = new Gonderici<Etkinlik>(async (e) => { await c.sessiz("etkinlik", e); }, /yetişemiyor/, (m) => uyar(m), 2500);
   const kalanBugun = () => enerjiBirim(c, "eglence", yolda + gonderici.ogeler.reduce((t, e) => t + e.kisi, 0));
   const bilet = () => c.d.ayar.mekanlar[mekan].bilet * (isl().veri.bilet ?? 1);
   const stok = (m: string) => ((isl().stok as Record<string, number>)[m] ?? 0);
   const komboCarpan = () => 1 + Math.min(0.3, 0.05 * kombo);
-  const kap = (cz: Cazibe) => cz.kap + Math.floor(gv("koltuk") / 3);
+  const kdLv = (cz: Cazibe) => (isl().veri.kademe?.[cz.kd] as number) ?? 1;
+  // kademe: her yeni göz (10/50/100) 2 koltuk; her seviye tur %2 kısa; düdük eşyası %5/seviye
+  const kap = (cz: Cazibe) => cz.kap + Math.floor(gv("koltuk") / 3) + 2 * (kademeGoz(kdLv(cz)) - 1);
+  const turSn = (cz: Cazibe) => cz.sn / kademeHiz(kdLv(cz)) * (1 - esyaEtki(c, "eglence", "duduk"));
   const acik = (cz: Cazibe) => isl().seviye >= cz.sv;
   const bufeBekleyen: Record<string, number> = {};
   const bufeUrun = () => {
@@ -305,8 +312,9 @@ export async function eglenceKur(s: Sahne3D, c0: Ctx, uyar: (m: string) => void)
     let koltuk = 0;
     for (const z of cz.sira) { if (z.durum !== "sirada") continue; if (koltuk + z.kisi > kap(cz)) continue; binen.push(z); koltuk += z.kisi; }
     cz.sira = cz.sira.filter((z) => !binen.includes(z));
-    cz.binen = binen; cz.kalan = cz.sn; cz.bekleme = 0;
-    cz.foto = { an: cz.sn * (0.35 + Math.random() * 0.3), acik: false, alindi: false };
+    cz.sure = turSn(cz);
+    cz.binen = binen; cz.kalan = cz.sure; cz.bekleme = 0;
+    cz.foto = { an: cz.sure * (0.35 + Math.random() * 0.3), acik: false, alindi: false };
     binen.forEach((z, n) => {
       z.durum = "biniyor"; z.balon.el.style.visibility = "hidden";
       if (cz.koltuklar) {
@@ -324,9 +332,9 @@ export async function eglenceKur(s: Sahne3D, c0: Ctx, uyar: (m: string) => void)
     else if (kombo >= 2) { s.ucanYazi(cz.kok.position.clone().setY(3), "Kombo bitti: tur dolu değildi", "s3-ucan kirmizi"); kombo = 0; }
     const foto = !!cz.foto?.alindi;
     const vip = cz.binen.filter((z) => TIPLER[z.tip].vip).reduce((t, z) => t + z.kisi, 0);
-    const e: Etkinlik = { kisi: koltuk, bufe: 0, urun: "tost", bonus: dolu ? 0.25 : 0, foto, vip, k: Math.round(komboCarpan() * 100) / 100, m: (dolu ? 1 : 0) + (foto ? 1 : 0), kombo: enIyiKombo, kizgin: kizginBekleyen };
+    const e: Etkinlik = { kisi: koltuk, bufe: 0, urun: "tost", bonus: dolu ? 0.25 : 0, foto, vip, k: Math.round(komboCarpan() * 100) / 100, m: (dolu ? 1 : 0) + (foto ? 1 : 0), kombo: enIyiKombo, kizgin: kizginBekleyen, c: +cz.kd.slice(1) };
     kizginBekleyen = 0;
-    const tutar = koltuk * bilet() * (1 + e.bonus + (foto ? 0.15 : 0) + (koltuk ? 0.5 * vip / koltuk : 0)) * (e.k ?? 1);
+    const tutar = koltuk * bilet() * kademeCarpan(kdLv(cz)) * (1 + esyaEtki(c, "eglence", "zimba")) * (1 + e.bonus + (foto ? 0.15 : 0) + (koltuk ? 0.5 * vip / koltuk : 0)) * (e.k ?? 1);
     kazanc += tutar; misafir += koltuk;
     gonderici.ekle(e); yolda -= koltuk;
     cz.foto = null;
@@ -415,7 +423,7 @@ export async function eglenceKur(s: Sahne3D, c0: Ctx, uyar: (m: string) => void)
     yolda += kisi;
     const k = await Karakter.yap(s, rastgele(V.kisi), tip === "cocuk" ? 0.72 : 1);
     k.obj.position.set(KAPI[0], 0, 11); k.hiz = tip === "yasli" ? 1.6 : 2.6;
-    const sabirMax = SABIR * t.sabir;
+    const sabirMax = SABIR * t.sabir * (1 + esyaEtki(c, "eglence", "maskot"));
     const z: Ziyaretci = { k, c: cz, durum: "geliyor", sabir: sabirMax, sabirMax, tip, kisi, balon: s.balon(k.obj, `${t.emoji}${cz.emoji}`, tip === "cocuk" ? 0.95 : 1.2, "s3-balon s3-kucuk") };
     cz.sira.push(z);
     const hedefCz = cz;
@@ -459,7 +467,7 @@ export async function eglenceKur(s: Sahne3D, c0: Ctx, uyar: (m: string) => void)
       const ac = acik(cz);
       cz.kok.visible = ac;
       if (!ac) {
-        cz.balon.set(""); cz.balon.el.style.visibility = "hidden";
+        cz.balon.set(""); cz.balon.el.style.visibility = "hidden"; if (cz.etiket) cz.etiket.el.el.style.visibility = "hidden";
         if (!kilitBalonlar.has(cz)) kilitBalonlar.set(cz, s.balon(cz.capa, `🔒 ${cz.emoji} ${cz.ad}<br>Sv${cz.sv}`, 0.8, "s3-etiket s3-ist-etiket"));
         continue;
       }
@@ -468,7 +476,7 @@ export async function eglenceKur(s: Sahne3D, c0: Ctx, uyar: (m: string) => void)
       const calisiyor = cz.kalan > 0 && cz.bozuk === 0;
       if (calisiyor) {
         cz.kalan -= dt;
-        const gecen = cz.sn - cz.kalan;
+        const gecen = cz.sure - cz.kalan;
         if (cz.foto && !cz.foto.alindi) cz.foto.acik = gecen >= cz.foto.an && gecen <= cz.foto.an + 1.8;
         if (cz.donen) {
           if (cz.ad === "Dönme dolap") { cz.donen.rotation.z += dt * 0.6; cz.kabinler?.forEach((k) => (k.rotation.z = -cz.donen!.rotation.z)); }
@@ -500,10 +508,11 @@ export async function eglenceKur(s: Sahne3D, c0: Ctx, uyar: (m: string) => void)
       const fotoAcik = !!cz.foto?.acik && !cz.foto.alindi;
       if (cz.bozuk > 0) html = `🔧 Bozuldu! ${3 - cz.bozuk}/3`;
       else if (fotoAcik) html = "📸 Dokun!";
-      else if (calisiyor) html = `${cz.emoji}<i class="s3-bar"><i style="width:${Math.round((1 - cz.kalan / cz.sn) * 100)}%;background:#7b5ea7"></i></i>`;
+      else if (calisiyor) html = `${cz.emoji}<i class="s3-bar"><i style="width:${Math.round((1 - cz.kalan / cz.sure) * 100)}%;background:#7b5ea7"></i></i>`;
       else if (bekleyen) html = `▶️ ${bekleyen}/${kap(cz)}${bekleyen >= kap(cz) ? " 🎉" : ""}`;
       else html = `${cz.emoji} ${cz.ad}${cz === gz ? " 🔥" : ""}`;
       cz.balon.set(html);
+      cz.etiket?.guncelle(c);
       cz.balon.el.classList.toggle("hazir", cz.bozuk > 0 || fotoAcik || (!calisiyor && bekleyen > 0));
       cz.balon.el.classList.toggle("uyari", cz.bozuk > 0);
     }

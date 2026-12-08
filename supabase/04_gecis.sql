@@ -24,3 +24,14 @@ select oyun.pazar_yenile(i.kasaba_id) from oyun.isletmeler i where i.rol = 'cift
 -- Nakliye ihalesi olmayan depolara ilk işler
 select oyun.ihale_yenile(i.kasaba_id) from oyun.isletmeler i where i.rol = 'depo' and not i.veri ? 'ihale';
 update oyun.isletmeler set veri = veri || jsonb_build_object('komsuluk', oyun.komsuluk(coalesce(veri->'harita', '[]'))) where rol = 'belediye';
+
+-- Restoran istasyonları kademe merdivenine geçti: eski göz yatırımı seviyeye çevrilir (1 → 10, 2 → 25, 3 → 30)
+update oyun.isletmeler set veri = veri || jsonb_build_object('kademe', (select jsonb_object_agg(x, case coalesce((veri->'gelisim'->>x)::int, 0) when 0 then 1 when 1 then 10 when 2 then 25 else 30 end)
+  from unnest(array['ocak', 'firin', 'izgara', 'tezgah', 'icecek']) x))
+  where rol = 'restoran' and not veri ? 'kademe';
+
+-- Kademe merdiveni (Dec 8): Eğlence, Market, Çiftlik, Depo, Belediye istasyonları mevcut evreye göre başlar
+update oyun.isletmeler i set veri = jsonb_set(i.veri, '{kademe}', coalesce(i.veri->'kademe', '{}') || (
+    select coalesce(jsonb_object_agg(x.key, greatest(coalesce((i.veri->'kademe'->>x.key)::int, 1), (oyun.aj('evre_kademe')->>i.seviye)::int, 1)), '{}')
+    from jsonb_each(oyun.aj('kademe', i.rol)) x where coalesce((x.value->>'sv')::int, 1) <= i.seviye))
+  where i.rol in ('eglence', 'market', 'ciftlik', 'depo', 'belediye') and not (i.veri ? 'kademe');

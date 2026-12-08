@@ -2,9 +2,16 @@ import type { Ctx } from "../app";
 import { eglenceKur } from "../sahne3d/eglence";
 import { OyunEkrani } from "../sahne3d/OyunEkrani";
 import { GelisimPaneli } from "./gelisim";
+import { EsyaPaneli, KademePaneli } from "./kademe";
 import { GunlukGorevler } from "./gorevler";
 import { Cubuk, Kutu, Stok, sayi, tl } from "../ui";
 import { GelenSiparisler, Kurallar, SiparisFormu, Yukselt } from "./siparisler";
+
+// kademe anahtarları (c1..c5) sahnedeki oyuncak/salon sırasıyla aynı
+const CAZIBE_ADLARI: Record<string, Record<string, { ad: string; emoji: string }>> = {
+  lunapark: { c1: { ad: "Atlıkarınca", emoji: "🎠" }, c2: { ad: "Neşeli tren", emoji: "🚂" }, c3: { ad: "Dönme dolap", emoji: "🎡" }, c4: { ad: "Çarpışan arabalar", emoji: "🚗" }, c5: { ad: "Hız treni", emoji: "🎢" } },
+  sinema: { c1: { ad: "Aksiyon salonu", emoji: "🦸" }, c2: { ad: "Komedi salonu", emoji: "😂" }, c3: { ad: "Korku salonu", emoji: "👻" }, c4: { ad: "Animasyon salonu", emoji: "🧸" }, c5: { ad: "Bilim kurgu salonu", emoji: "🚀" } },
+};
 
 export function Eglence({ c }: { c: Ctx }) {
   const { d, e } = c;
@@ -63,6 +70,9 @@ export function Eglence({ c }: { c: Ctx }) {
         <Stok stok={i.stok} bos="Büfe boş! Market'ten ekmek, Restoran'dan peynir iste." />
       </Kutu>
 
+      <KademePaneli c={c} rol="eglence" baslik={i.veri.mekan === "sinema" ? "🎬 Salonlar" : "🎢 Oyuncaklar"} adlar={CAZIBE_ADLARI[i.veri.mekan]}
+        aciklama={`Her seviye o ${i.veri.mekan === "sinema" ? "salonun" : "oyuncağın"} biletini %1 artırır, turu %2 kısaltır. ⭐ 10, 50, 100: 2 koltuk daha. ⭐ 25, 75: bilet ×1,25. Sahnede etikete dokunarak da yükseltebilirsin.`} />
+      <EsyaPaneli c={c} rol="eglence" />
       <GunlukGorevler c={c} rol="eglence" />
       <GelisimPaneli c={c} rol="eglence" baslik="⬆️ Mekanı geliştir" />
       <GelenSiparisler c={c} rol="eglence" />

@@ -7,6 +7,7 @@ import type { Ctx } from "../app";
 import type { Mal } from "../api";
 import { MAL_AD, MAL_EMOJI, TABAN, kalanYazi, hazirMi, tl } from "../ui";
 import { gelisimSeviye } from "../ekranlar/gelisim";
+import { esyaEtki, kademeCarpan, kademeEtiketi, kademeGoz, kademeHiz } from "../ekranlar/kademe";
 import { Balon, Karakter, Sahne3D, V, model, onyukle, rastgele, simitModel, miktarSor } from "./motor";
 import { Gonderici, type RolOyunu } from "./OyunEkrani";
 
@@ -83,6 +84,16 @@ export async function marketKur(s: Sahne3D, c0: Ctx, uyar: (m: string) => void):
     const rf: typeof raflar[number] = { mal: m, kok, x, z, urunler, dolu: -1, etiket: s.balon(ey, "", 0, "s3-etiket s3-ist-etiket s3-alta", () => rafDiz(rf, true)) };
     raflar.push(rf);
     s.tikla(kok, () => rafDiz(rf, true));
+  }
+  // ---------- Reyon kademeleri: reyonun üstünde etiket, dokun → +1 seviye
+  const reyonEtiket: ReturnType<typeof kademeEtiketi>[] = [];
+  for (const [anahtar, t] of Object.entries(c.d.ayar.kademe?.market ?? {}) as [string, any][]) {
+    const yer = new THREE.Object3D();
+    const rr = RAFLAR.filter((x) => t.mallar?.includes(x[0]));
+    if (rr.length) yer.position.set(rr.reduce((a, x) => a + x[2], 0) / rr.length, 0, rr[0][3]);
+    else yer.position.set(KASA_YER[0][0] + 0.2, 0, KASA_YER[0][1] - 1.0);
+    s.scene.add(yer);
+    reyonEtiket.push(kademeEtiketi(s, () => c, "market", anahtar, yer, uyar, "", 2.1));
   }
   // gelişimle görünen ek süsler: raf seviyesi → ek raflar, vitrin → bitki/ışık, soğutucu → dondurucu
   const ekler: { tur: string; n: number; obj: THREE.Object3D }[] = [];
@@ -170,8 +181,13 @@ export async function marketKur(s: Sahne3D, c0: Ctx, uyar: (m: string) => void):
   }
   let yolda = 0;
   const kalanBugun = () => enerjiBirim(c, "market", yolda + gonderici.bekleyen);
-  const fiyat = (m: Mal) => TABAN[m] * c.d.ayar.kar_markup * (isl().veri.fiyat?.[m] ?? 1) * (1 + 0.02 * gv("vitrin"));
-  const okumaSn = (m: Musteri) => (0.9 + 0.45 * Object.values(m.sepet).reduce((a, b) => a + (b ?? 0), 0)) / (1 + 0.3 * gv("bant"));
+  // reyon kademesi (sunucudaki oyun.reyon_lv): malın reyonunun seviyesi fiyatı büyütür
+  const kd = (a: string) => (isl().veri.kademe?.[a] as number) ?? 1;
+  const reyonu = (m: Mal) => Object.entries(c.d.ayar.kademe?.market ?? {}).find(([, t]: [string, any]) => t.mallar?.includes(m))?.[0];
+  const fiyat = (m: Mal) => TABAN[m] * c.d.ayar.kar_markup * (isl().veri.fiyat?.[m] ?? 1) * (1 + 0.02 * gv("vitrin"))
+    * kademeCarpan(reyonu(m) ? kd(reyonu(m)!) : 1) * (1 + esyaEtki(c, "market", "etiket"));
+  const kasaHiz = () => kademeHiz(kd("kasa")) * (1 + esyaEtki(c, "market", "barkod"));
+  const okumaSn = (m: Musteri) => (0.9 + 0.45 * Object.values(m.sepet).reduce((a, b) => a + (b ?? 0), 0)) / (1 + 0.3 * gv("bant")) / kasaHiz();
   const urunSay = (m: Musteri) => Object.values(m.sepet).reduce((a, b) => a + (b ?? 0), 0);
   let zaman = 0;
 
@@ -180,7 +196,7 @@ export async function marketKur(s: Sahne3D, c0: Ctx, uyar: (m: string) => void):
     if (k.odeme) return;
     if (k.okunan) {
       // her dokunuş bir ürün okutur (bant geliştirmesi aynı anda daha çok)
-      const n = 1 + Math.floor(gv("bant") / 2);
+      const n = 1 + Math.floor(gv("bant") / 2) + kademeGoz(kd("kasa")) - 1;
       k.okunan.kalan = Math.max(0, k.okunan.kalan - n);
       s.ucanYazi(k.kok.position.clone().setY(1.2), "bip!", "s3-ucan mor");
       if (k.okunan.kalan <= 0) paraUstu(k);
@@ -202,7 +218,7 @@ export async function marketKur(s: Sahne3D, c0: Ctx, uyar: (m: string) => void):
     const m = k.okunan!.m;
     const tutar = Math.round(Object.entries(m.sepet).reduce((t, [mm, n]) => t + fiyat(mm as Mal) * (n ?? 0), 0) * tipBonus(m));
     const sure = zaman - (k.okunan!.bas ?? zaman);
-    const hizli = sure <= 1.0 + 0.6 * urunSay(m);
+    const hizli = sure <= (1.0 + 0.6 * urunSay(m)) * kasaHiz();
     const nakit = TIPLER[m.tip].nakit || Math.random() < 0.6;
     if (!nakit) { s.ucanYazi(m.k.obj.position.clone().setY(1.6), "💳 Kartla ödedi"); return odeme(k, m, hizli, false); }
     const verilen = [10, 20, 50, 100, 200, 500, 1000].find((x) => x > tutar) ?? Math.ceil((tutar + 1) / 100) * 100;
@@ -278,7 +294,7 @@ export async function marketKur(s: Sahne3D, c0: Ctx, uyar: (m: string) => void):
     const t = TIPLER[tip];
     const k = await Karakter.yap(s, rastgele(V.kisi), 1);
     k.obj.position.set(KAPI[0], 0, 9); k.hiz = t.hiz;
-    const sabirMax = SABIR * t.sabir;
+    const sabirMax = SABIR * t.sabir * (1 + esyaEtki(c, "market", "muzik"));
     const m: Musteri = { k, sepet: {}, durum: "geziyor", sabir: sabirMax, sabirMax, tip, balon: s.balon(k.obj, `${t.emoji}🛒`, 1.2, "s3-balon s3-kucuk") };
     // alışveriş listesi: sepet oranlarına göre (tipine göre) farklı ürünler
     const tum = Object.keys(sepetOran) as Mal[];
@@ -350,6 +366,7 @@ export async function marketKur(s: Sahne3D, c0: Ctx, uyar: (m: string) => void):
     if (sonraki <= 0) { sonraki = (3.6 - Math.min(1.6, gv("raf") * 0.12)) * (0.6 + Math.random() * 0.8) * (surpriz?.tur === "yogun" ? 0.4 : 1); musteriGelsin(); }
     // reyon görevlisi boşalan rafı dizer
     if (gv("reyoncu")) { reyonSaat -= dt; if (reyonSaat <= 0) { reyonSaat = Math.max(1.2, 4 - gv("reyoncu")); const r = raflar.find((x) => x.dolu < 2 && stok(x.mal) > x.dolu); if (r) rafDiz(r, false); } }
+    for (const e of reyonEtiket) e.guncelle(c);
     for (const k of kasalar) {
       const aktif = k.oyuncu || !!k.kasiyer;
       k.kok.visible = aktif || k.i === kasalar.findIndex((x) => !x.oyuncu && !x.kasiyer);

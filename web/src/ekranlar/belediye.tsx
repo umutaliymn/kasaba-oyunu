@@ -1,4 +1,5 @@
 import { useState } from "preact/hooks";
+import { EsyaPaneli, KademePaneli } from "./kademe";
 import type { Ctx } from "../app";
 import type { Rol } from "../api";
 import { Adet, Cubuk, Kutu, ROL_KISA, simdi, tl } from "../ui";
@@ -30,6 +31,8 @@ export function Belediye({ c }: { c: Ctx }) {
           : <button class="ana" disabled={k.kasa < k.festival.ucret} onClick={() => e("festival", {}, "Festival başladı! 🎉")}>Festival düzenle ({tl(k.festival.ucret)})</button>}
       </Kutu>
 
+      <KademePaneli c={c} rol="belediye" baslik="🏛️ Belediye ekipleri" aciklama="Her seviye o ekibin çözdüğü şikayetin mutluluğunu %0,5 artırır ve ekibi %2 hızlandırır. ⭐ 10, 50, 100: yeni araç (aynı anda bir ekip daha, günde 2 şikayet daha). Ekiplerin donanımı halkın mutluluğuna da eklenir." />
+      <EsyaPaneli c={c} rol="belediye" />
       <GunlukGorevler c={c} rol="belediye" />
       <GelisimPaneli c={c} rol="belediye" baslik="⬆️ Belediye hizmetleri" />
 

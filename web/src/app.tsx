@@ -60,7 +60,7 @@ export function App() {
   const goster = (m: string, tur: "hata" | "bilgi") => {
     (tur === "hata" ? setHata : setBilgi)(m);
     clearTimeout(zamanlayici.current);
-    zamanlayici.current = window.setTimeout(() => { setHata(null); setBilgi(null); }, tur === "hata" ? 5000 : 2500);
+    zamanlayici.current = window.setTimeout(() => { setHata(null); setBilgi(null); }, tur === "hata" ? 3500 : 1800);
   };
 
   const yukle = async () => {

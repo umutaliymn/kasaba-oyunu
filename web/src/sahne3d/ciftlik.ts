@@ -7,6 +7,7 @@ import { MAL_AD, MAL_EMOJI, hazirMi, kalanYazi, simdi, tl } from "../ui";
 import { gelisimSeviye } from "../ekranlar/gelisim";
 import { Balon, Karakter, Sahne3D, V, model, onyukle, rastgele, miktarSor } from "./motor";
 import type { RolOyunu } from "./OyunEkrani";
+import { kademeEtiketi, kademeGoz } from "../ekranlar/kademe";
 
 const TARLA_YER: [number, number][] = [];
 for (const z of [-5.4, -3.2, -1.0, 1.2, 3.4, 5.6]) for (const x of [-3.7, -1.5, 0.7]) TARLA_YER.push([x, z]);
@@ -30,6 +31,7 @@ export async function ciftlikKur(s: Sahne3D, c0: Ctx, uyar: (m: string) => void)
   let c = c0;
   const isl = () => c.d.isletmeler.ciftlik;
   const gv = (a: string) => gelisimSeviye(c, "ciftlik", a);
+  const kd = (a: string) => (c.d.isletmeler.ciftlik.veri.kademe?.[a] as number) ?? 1;
   const tarlaCfg = () => c.d.ayar.tarla as Record<string, { ad: string; dk: number; verim: number; tohum: number; sv: number }>;
   await onyukle([...Object.values(BITKI).flatMap((b) => [b[0], b[1]]), V.doga("crops_dirtDoubleRow"), V.hayvan("cow"), V.hayvan("chick"), V.kisi[5]]);
 
@@ -66,7 +68,7 @@ export async function ciftlikKur(s: Sahne3D, c0: Ctx, uyar: (m: string) => void)
   }
   const tarlaIs = (n: number) => c.d.isler.find((x) => x.rol === "ciftlik" && x.tur === "tarla" && x.yuva === n);
   const ilerleme = (j: Is) => {
-    const toplam = (tarlaCfg()[j.mal]?.dk ?? 120) * 60000 / c.d.kasaba.hiz;
+    const toplam = (tarlaCfg()[j.mal]?.dk ?? 120) * 60000 / c.d.kasaba.hiz / (1 + 0.01 * (kd("tarla") - 1));
     return Math.max(0, Math.min(1, 1 - (new Date(j.bitis).getTime() - simdi()) / toplam));
   };
   // yabani ot: ekimin üçte biri geçince görünür, dokunup temizle (temizlenmezse hasat -%25)
@@ -292,7 +294,13 @@ export async function ciftlikKur(s: Sahne3D, c0: Ctx, uyar: (m: string) => void)
 
   // ---------- Her kare
   let sayac = 0;
+  // ---------- Kademe etiketleri (dokun → +1 seviye)
+  const kdEtiket = ([["tarla", -1.5, -6.9], ["ahir", 3.7, -4.1], ["kumes", 2.3, -0.4], ["kovan", 4.3, 2.4], ["mandira", 2.2, 3.7], ["degirmen", 2.3, 6.3]] as [string, number, number][]).map(([a, x, z]) => {
+    const yer = new THREE.Object3D(); yer.position.set(x, 0, z); s.scene.add(yer);
+    return kademeEtiketi(s, () => c, "ciftlik", a, yer, uyar);
+  });
   const sil = s.her((dt) => {
+    for (const e of kdEtiket) e.guncelle(c);
     for (const h of hayvanlar) {
       h.mixer.update(dt);
       if (h.bekle > 0) { h.bekle -= dt; continue; }
@@ -329,7 +337,7 @@ export async function ciftlikKur(s: Sahne3D, c0: Ctx, uyar: (m: string) => void)
     // hayvan satın al düğmeleri
     const sv = isl().seviye;
     satinBalon.set(Object.entries(c.d.ayar.hayvan as Record<string, any>).map(([tur, cf]) => {
-      const max = cf.max_sv * sv + gv("ahir") * (tur === "tavuk" ? 3 : 1);
+      const max = cf.max_sv * sv + (gv("ahir") + kademeGoz(kd(tur === "inek" ? "ahir" : tur === "tavuk" ? "kumes" : "kovan")) - 1) * (tur === "tavuk" ? 3 : 1);
       const var_ = hayvanSayi()[tur] ?? 0;
       if (sv < (cf.sv ?? 1)) return `<button disabled>${HAYVAN_EMOJI[tur]} ${cf.sv}.sv</button>`;
       return `<button data-t="${tur}" ${var_ >= max || isl().para < cf.fiyat ? "disabled" : ""}>${HAYVAN_EMOJI[tur]}${var_}/${max} +${Math.round(cf.fiyat)}₺</button>`;

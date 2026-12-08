@@ -1,4 +1,5 @@
 import type { Ctx } from "../app";
+import { EsyaPaneli, KademePaneli } from "./kademe";
 import type { Mal } from "../api";
 import { Cubuk, Kutu, MAL_EMOJI, Stok, TABAN, hazirMi, kalanYazi, mal, sayi, simdi, tl, useSaniye } from "../ui";
 import { GelenSiparisler, Yukselt } from "./siparisler";
@@ -34,6 +35,8 @@ export function Ciftlik({ c }: { c: Ctx }) {
 
       <KaliteKutusu kalite={c.d.isletmeler.ciftlik.veri.kalite ?? 60} />
       <PazarTahtasi c={c} />
+      <KademePaneli c={c} rol="ciftlik" baslik="🌾 Çiftlik binaları" aciklama="Her seviye o binanın ürününü artırır ve işi %1-2 hızlandırır. ⭐ 10, 50, 100: yeni tarla, yeni hayvan yeri ya da yeni atölye tezgahı. ⭐ 25, 75: verim büyük artar." />
+      <EsyaPaneli c={c} rol="ciftlik" />
       <GunlukGorevler c={c} rol="ciftlik" />
       <GelisimPaneli c={c} rol="ciftlik" baslik="⬆️ Çiftliği geliştir" />
       <GelenSiparisler c={c} rol="ciftlik" />

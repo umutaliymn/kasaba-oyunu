@@ -120,10 +120,14 @@ label > input, label > select, label > .adet { margin-top: 4px; }
 
 .yukleniyor { padding: 60px 20px; text-align: center; color: var(--soluk); }
 .bildirim {
-  position: fixed; left: 12px; right: 12px; bottom: calc(84px + env(safe-area-inset-bottom)); z-index: 10;
-  background: var(--yesil); color: white; padding: 12px 14px; border-radius: 12px; text-align: center; box-shadow: 0 4px 16px rgba(0,0,0,0.2);
+  /* ekranı kapatmasın: küçük, yarı saydam, dokunuşlar altındaki düğmelere geçer */
+  position: fixed; left: 50%; transform: translateX(-50%); width: max-content; max-width: min(88vw, 420px);
+  top: calc(6px + env(safe-area-inset-top)); z-index: 30; pointer-events: none;
+  background: color-mix(in srgb, var(--yesil) 88%, transparent); color: white; padding: 6px 12px; border-radius: 10px;
+  font-size: 13px; line-height: 1.3; text-align: center; box-shadow: 0 2px 8px rgba(0,0,0,0.18);
+  display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; overflow: hidden;
 }
-.bildirim.hata { background: var(--kirmizi); }
+.bildirim.hata { background: color-mix(in srgb, var(--kirmizi) 90%, transparent); }
 .form { display: flex; flex-direction: column; }
 .sayfa, .kutu, .satir > span { min-width: 0; }
 .satir > span { overflow-wrap: anywhere; }
@@ -318,7 +322,7 @@ label > input, label > select, label > .adet { margin-top: 4px; }
 .s3-alt { position: absolute; left: 8px; right: 8px; bottom: 8px; display: flex; gap: 6px; justify-content: center; flex-wrap: wrap; }
 .s3-alt button { pointer-events: auto; }
 .s3-yukleniyor { position: absolute; inset: 0; display: grid; place-items: center; font: 700 15px system-ui; color: #355; }
-.s3-mesaj { position: absolute; left: 50%; top: 8px; transform: translateX(-50%); background: #fff3cd; color: #5a4300; border-radius: 10px; padding: 5px 10px; font: 600 13px system-ui; box-shadow: 0 2px 6px #0003; max-width: 86%; text-align: center; pointer-events: none; }
+.s3-mesaj { position: absolute; left: 50%; top: 44px; transform: translateX(-50%); background: #fff3cd; color: #5a4300; border-radius: 10px; padding: 5px 10px; font: 600 13px system-ui; box-shadow: 0 2px 6px #0003; max-width: 86%; text-align: center; pointer-events: none; }
 .s3-bar { display: inline-block; vertical-align: middle; width: 34px; height: 6px; margin-left: 4px; background: #ddd; border-radius: 3px; overflow: hidden; }
 .s3-bar > i { display: block; height: 100%; }
 .s3-not { font-size: 12px; margin-right: 2px; }
@@ -453,3 +457,9 @@ label > input, label > select, label > .adet { margin-top: 4px; }
 .s3-ucan.mor { color: #8e44ad; }
 .s3-etiket.hazir { background: #ffe066; animation: s3-zipla .8s infinite; }
 .s3-secim small { display: block; font-weight: 400; opacity: .8; margin-bottom: 4px; }
+.kademe { padding: 6px 0; border-bottom: 1px solid #efe8da; }
+.kademe:last-child { border-bottom: 0; }
+.kademe-yildiz { color: #e3b23c; letter-spacing: 1px; font-size: 12px; }
+.s3-ist-etiket .kd { display: block; height: 4px; background: #00000022; border-radius: 3px; margin-top: 2px; overflow: hidden; }
+.s3-ist-etiket .kd i { display: block; height: 100%; background: #e3b23c; }
+.kademe.kilitli { opacity: 0.6; }

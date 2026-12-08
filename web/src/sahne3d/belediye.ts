@@ -5,6 +5,7 @@ import * as THREE from "three";
 import type { Ctx } from "../app";
 import { tl } from "../ui";
 import { gelisimSeviye } from "../ekranlar/gelisim";
+import { esyaEtki, kademeEtiketi, kademeGoz, kademeHiz } from "../ekranlar/kademe";
 import { Balon, Karakter, Sahne3D, V, model, onyukle, rastgele } from "./motor";
 import { Gonderici, type RolOyunu } from "./OyunEkrani";
 
@@ -176,12 +177,15 @@ export async function belediyeKur(s: Sahne3D, c0: Ctx, uyar: (m: string) => void
   // ---------- Şikayetler
   const sikayetler: Sikayet[] = [];
   let ekipte = 0, cozulen = 0, kacan = 0, kacanBildir = 0, kombo = 0, enIyiKombo = 0, yanlis = 0;
-  type Cozum = { m: boolean; kombo: number; b: number; kacan: number };
+  type Cozum = { m: boolean; kombo: number; b: number; kacan: number; ekip?: string };
+  const kd = (a: string) => (c.d.isletmeler.belediye.veri.kademe?.[a] as number) ?? 1;
+  // her ekibin kademe gözleri (10/50/100) yeni araç: aynı anda bir ekip daha, günde 2 şikayet daha
+  const ekGoz = () => Object.keys(c.d.ayar.kademe?.belediye ?? {}).reduce((t, a) => t + kademeGoz(kd(a)) - 1, 0);
   const gonderici = new Gonderici<Cozum>((x) => c.sessiz("sikayet", x), /yolda, biraz bekle/, (m) => uyar(m), 5200);
   // sürprizler: vali ziyareti (45 sn'de 3 şikayet çöz), sağanak (aynı anda birkaç fen işi)
   let vali = 0, valiHedef = 0, valiBalon: Balon | null = null, surprizSayac = 70 + Math.random() * 50;
-  const kalanSikayet = () => Math.max(0, (c.d.ayar.sikayet_gunluk ?? 12) + 4 * gv("zabita") - (k().gunluk?.sikayet ?? 0) - gonderici.bekleyen - ekipte);
-  const ekipSayi = () => 1 + Math.floor((gv("zabita") + gv("temizlik")) / 2);
+  const kalanSikayet = () => Math.max(0, (c.d.ayar.sikayet_gunluk ?? 12) + 4 * gv("zabita") + 2 * ekGoz() - (k().gunluk?.sikayet ?? 0) - gonderici.bekleyen - ekipte);
+  const ekipSayi = () => 1 + Math.floor((gv("zabita") + gv("temizlik")) / 2) + ekGoz();
 
   let zorTur: number | null = null;
   async function sikayetCikar() {
@@ -227,7 +231,7 @@ export async function belediyeKur(s: Sahne3D, c0: Ctx, uyar: (m: string) => void
     const arac = await model(V.arac(dogru && SIKAYET[sk.tur].arac ? SIKAYET[sk.tur].arac! : EKIPLER[ekip].arac), 0.55);
     arac.position.set(GARAJ[0], 0.04, GARAJ[1]); s.scene.add(arac);
     const hedef = yolNoktasi(sk.i, sk.j);
-    const hiz = 5 * (1 + 0.1 * gv("zabita"));
+    const hiz = 5 * (1 + 0.1 * gv("zabita")) * kademeHiz(kd(ekip)) * (1 + esyaEtki(c, "belediye", "kask"));
     aracGit(arac, guzergah(hedef), hiz, () => {
       if (!dogru) {
         // yanlış ekip: eli boş döner, şikayet bekler ama süresi kısalır
@@ -244,7 +248,7 @@ export async function belediyeKur(s: Sahne3D, c0: Ctx, uyar: (m: string) => void
         kombo++; enIyiKombo = Math.max(enIyiKombo, kombo);
         const valiAni = vali > 0;
         if (valiAni) { valiHedef--; if (valiHedef <= 0) { vali = 0; s.ucanYazi(sk.k.obj.position.clone().setY(1.9), "🎖️ Vali çok memnun kaldı!", "s3-ucan altin"); } }
-        gonderici.ekle({ m: hizli, kombo, b: valiAni ? 1.5 : 1, kacan: kacanBildir });
+        gonderici.ekle({ m: hizli, kombo, b: valiAni ? 1.5 : 1, kacan: kacanBildir, ekip });
         kacanBildir = 0;
         s.ucanYazi(sk.k.obj.position.clone().setY(1.2), hizli ? "⚡ Hızlı çözüm! 😊" : "😊 +mutluluk", hizli ? "s3-ucan altin" : undefined);
         if (kombo >= 2) s.ucanYazi(sk.k.obj.position.clone().setY(1.6), `Kombo ×${kombo}`, "s3-ucan mor");
@@ -286,7 +290,13 @@ export async function belediyeKur(s: Sahne3D, c0: Ctx, uyar: (m: string) => void
   // ---------- Her kare
   let sonraki = 2;
   let yuruyenler: Karakter[] = [];
+  // ---------- Ekip kademe etiketleri garajın önünde (dokun → +1 seviye)
+  const kdEtiket = (["fen", "temizlik", "zabita", "acil"]).map((a, i) => {
+    const yer = new THREE.Object3D(); yer.position.set(GARAJ[0] - 4.8 + i * 3.2, 0, GARAJ[1] - 1.5); s.scene.add(yer);
+    return kademeEtiketi(s, () => c, "belediye", a, yer, uyar);
+  });
   const sil = s.her((dt) => {
+    for (const e of kdEtiket) e.guncelle(c);
     for (const a of [...araclar]) {
       const h = a.yol[0];
       if (!h) { araclar.splice(araclar.indexOf(a), 1); a.bitti?.(); continue; }

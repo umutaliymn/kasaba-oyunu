@@ -9,6 +9,7 @@ import * as THREE from "three";
 import type { Ctx } from "../app";
 import { tl } from "../ui";
 import { gelisimBilgi, gelisimSeviye } from "../ekranlar/gelisim";
+import { esyaEtki, kademeBilgi, kademeGoz, kademeHiz } from "../ekranlar/kademe";
 import { Balon, Karakter, Sahne3D, V, model, onyukle, rastgele } from "./motor";
 import { Gonderici, type RolOyunu } from "./OyunEkrani";
 
@@ -190,12 +191,13 @@ export async function restoranKur(s: Sahne3D, c0: Ctx, uyar: (m: string) => void
     s.tikla(kok, () => istasyonTik(ist));
   }
   const istasyonu = (y: string) => istasyonlar.find((x) => x.id === (yemekler()[y]?.ist ?? "ocak")) ?? istasyonlar[0];
-  const gozSay = (ist: Istasyon) => Math.min(4, 1 + gv(ist.id));
+  const kd = (id: string) => (c.d.isletmeler.restoran.veri.kademe?.[id] as number) ?? 1;
+  const gozSay = (ist: Istasyon) => Math.min(4, kademeGoz(kd(ist.id)));
 
   // ---------- Çalışanlar
   const oyuncu = await Karakter.yap(s, V.kisi[6], 1);
   oyuncu.obj.position.set(0, 0, -2.4);
-  oyuncu.hiz = 3.4;
+  oyuncu.hiz = 3.4 * (1 + esyaEtki(c, "restoran", "terlik"));
   s.balon(oyuncu.obj, "Sen", 1.15, "s3-etiket");
   const garsonlar: Garson[] = [{ k: oyuncu, oyuncu: true, mesgul: false, ev: [0, -2.4] }];
   const ascilar: Karakter[] = [];
@@ -204,7 +206,7 @@ export async function restoranKur(s: Sahne3D, c0: Ctx, uyar: (m: string) => void
     while (garsonlar.length - 1 < gv("garson")) {
       const k = await Karakter.yap(s, V.calisan, 1);
       const ev: [number, number] = [-2 + garsonlar.length * 1.3, -2.4];
-      k.obj.position.set(ev[0], 0, ev[1]); k.hiz = 2.6;
+      k.obj.position.set(ev[0], 0, ev[1]); k.hiz = 2.6 * (1 + esyaEtki(c, "restoran", "terlik"));
       garsonlar.push({ k, oyuncu: false, mesgul: false, ev });
     }
     while (ascilar.length < gv("asci")) {
@@ -267,7 +269,7 @@ export async function restoranKur(s: Sahne3D, c0: Ctx, uyar: (m: string) => void
   const yoldaki = () => aktifKalemler() + yollanacak.length + gonderici.ogeler.reduce((t, g) => t + (g.tabaklar?.length ?? 0), 0);
   const kalanBugun = () => enerjiBirim(c, "restoran", yoldaki());
   const carpan = (y: string) => 1 + 0.1 * gv("ist_" + y) + (uzman(y) ? 0.2 : 0);
-  const pismeSn = (y: string) => (PISME_SN[y] ?? 6) / (1 + 0.04 * gv("ist_" + y)) / (1 + 0.15 * gv("asci")) * (uzman(y) ? 0.85 : 1);
+  const pismeSn = (y: string) => (PISME_SN[y] ?? 6) / (1 + 0.04 * gv("ist_" + y)) / kademeHiz(kd(istasyonu(y).id)) / (1 + 0.15 * gv("asci")) * (uzman(y) ? 0.85 : 1);
   const komboCarpan = () => 1 + Math.min(0.5, 0.05 * kombo);
   const gununYemegi = () => { const mn = menu().filter((y) => !yemekler()[y].icecek); return mn.length ? mn[(c.d.kasaba.gun * 7 + 3) % mn.length] : ""; };
   const komboBoz = (neden: string, p?: THREE.Vector3) => {
@@ -290,12 +292,24 @@ export async function restoranKur(s: Sahne3D, c0: Ctx, uyar: (m: string) => void
   }
 
   // ---------- Etkileşimler
+  // Etikete dokun → istasyon 1 seviye yükselir (Eatventure gibi art arda dokunarak). Eşikte yıldız ve yeni göz.
+  let bekleyenKademe = 0;
   function istasyonEtiket(ist: Istasyon) {
-    const b = gelisimBilgi(c, "restoran", ist.id);
+    const b = kademeBilgi(c, "restoran", ist.id);
     if (!b) return;
-    if (b.dolu) return uyar(`${ist.ad}: ${gozSay(ist)} göz, en üst seviyede.`);
-    if (!b.yeter) return uyar(`${ist.ad} için yeni göz ${tl(b.maliyet)}.`);
-    c.e("gelistir", { rol: "restoran", anahtar: ist.id }).then((ok) => ok && s.ucanYazi(ist.kok.position.clone().setY(1.7), "⬆️ Yeni göz!"));
+    if (b.dolu) return uyar(`${ist.ad} bu evrede en üst seviyede (${b.tavan}). Restoranı büyüt.`);
+    if (!b.yeter) return uyar(`${ist.ad} Lv ${b.lv + 1} için ${tl(b.maliyet)} gerekiyor.`);
+    if (bekleyenKademe > 2) return;
+    bekleyenKademe++;
+    const eskiGoz = kademeGoz(b.lv);
+    c.e("kademe", { rol: "restoran", anahtar: ist.id, adet: 1 }).then((ok) => {
+      bekleyenKademe--;
+      if (!ok) return;
+      const y = ist.kok.position.clone().setY(1.7);
+      const yeni = b.lv + 1;
+      if ([10, 25, 50, 75, 100].includes(yeni)) s.ucanYazi(y, kademeGoz(yeni) > eskiGoz ? `⭐ Yıldız! Yeni göz açıldı` : `⭐ Yıldız! Fiyat ×1,25`, "s3-ucan altin");
+      else s.ucanYazi(y, `Lv ${yeni}`);
+    });
   }
 
   function bosGoz(ist: Istasyon) {
@@ -589,7 +603,7 @@ export async function restoranKur(s: Sahne3D, c0: Ctx, uyar: (m: string) => void
     const k = await Karakter.yap(s, rastgele(V.kisi), tip === "cocuk" ? 0.72 : 1);
     k.obj.position.set(KAPI[0], 0, 14);
     k.hiz = t.hiz;
-    const sabirMax = SABIR * t.sabir + 12 * (secilen.length - 1);
+    const sabirMax = (SABIR * t.sabir + 12 * (secilen.length - 1)) * (1 + esyaEtki(c, "restoran", "zil"));
     const m: Musteri = { k, masa, tip, kalemler: [], durum: "geliyor", sabir: sabirMax, sabirMax, balon: s.balon(k.obj, "🚶", tip === "cocuk" ? 0.95 : 1.2, "s3-balon", () => siparisAl(m)) };
     m.kalemler = secilen.map((y) => ({ y, m, durum: "sira" as KDurum }));
     masa.dolu = m;
@@ -713,9 +727,9 @@ export async function restoranKur(s: Sahne3D, c0: Ctx, uyar: (m: string) => void
       ist.balon.set(html);
       ist.balon.el.style.visibility = html ? "" : "hidden";
       ist.balon.el.classList.toggle("hazir", alinir || (!!ist.hazir.length && !garsonlar[0].mesgul && garsonlar.length === 1) || (!ascilar.length && !!ist.sira.length && bosGoz(ist) >= 0));
-      const b = gelisimBilgi(c, "restoran", ist.id);
+      const b = kademeBilgi(c, "restoran", ist.id);
       const kullanan = menu().some((y) => istasyonu(y) === ist);
-      ist.etiket.set(`${ist.emoji} ${ist.ad}<br>${n} göz${b && !b.dolu ? ` ⬆${Math.round(b.maliyet)}` : ""}`);
+      ist.etiket.set(`${ist.emoji} Lv${b?.lv ?? 1}${b?.yildiz ? ` ⭐${b.yildiz}` : ""}<br>${n}🍳 ${b && !b.dolu ? `⬆${tl(b.maliyet)}` : "MAX"}${b ? `<i class="kd"><i style="width:${Math.round(b.ilerleme * 100)}%"></i></i>` : ""}`);
       ist.etiket.el.classList.toggle("yetmez", !!b && !b.yeter);
       ist.etiket.el.style.opacity = kullanan ? "" : "0.55";
     }

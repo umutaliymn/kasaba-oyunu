@@ -2,6 +2,7 @@
 // Sandığa dokun → işçin kamyona yükler. Kamyona dokun → yola çıkar (dolu sefere prim).
 // Raflarda depo stoğu, soğuk oda, kamyon filosu; Gümrük kapısına giden/gelen yükler de buradan geçer.
 import * as THREE from "three";
+import { kademeEtiketi } from "../ekranlar/kademe";
 import type { Ctx } from "../app";
 import type { Mal, Siparis } from "../api";
 import { MAL_EMOJI, ROL_EMOJI, TABAN, kalanYazi, simdi, tl } from "../ui";
@@ -177,7 +178,13 @@ export async function depoKur(s: Sahne3D, c0: Ctx, uyar: (m: string) => void): P
 
   // ---------- Her kare
   let sayac = 0, oncekiBos = -1;
+  // ---------- Kademe etiketleri (dokun → +1 seviye)
+  const kdEtiket = ([["rampa", -1.45, RAMPA_Z + 1.1], ["kamyon", 1.45, RAMPA_Z + 1.1], ["ofis", -4.6, -3.6], ["garaj", 4.6, -3.6]] as [string, number, number][]).map(([a, x, z]) => {
+    const yer = new THREE.Object3D(); yer.position.set(x, 0, z); s.scene.add(yer);
+    return kademeEtiketi(s, () => c, "depo", a, yer, uyar, "", 2.0);
+  });
   const sil = s.her((dt) => {
+    for (const e of kdEtiket) e.guncelle(c);
     // yola çıkan kamyon avludan çıkıp gider
     for (const k of kamyonlar) {
       if (k.geliyor > 0) {

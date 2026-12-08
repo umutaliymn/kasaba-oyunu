@@ -1,4 +1,5 @@
 import { Kampanya } from "./proje";
+import { EsyaPaneli, KademePaneli } from "./kademe";
 import type { Ctx } from "../app";
 import { marketKur } from "../sahne3d/market";
 import { OyunEkrani } from "../sahne3d/OyunEkrani";
@@ -26,6 +27,8 @@ export function Market({ c }: { c: Ctx }) {
         <p class="soluk kucuk-yazi">Sen yokken de halk alışverişe gelir: kasaların günde {sayi(kasaKap)} kişiye yetiyor, nüfus {nufus}.</p>
         <Cubuk deger={Math.min(1, kasaKap / Math.max(nufus, 1))} />
       </Kutu>
+      <KademePaneli c={c} rol="market" baslik="🏪 Reyonlar ve kasa" aciklama="Her seviye o reyondaki malları %1 pahalı satar (kasa bankosu okutmayı %2 hızlandırır). ⭐ 10, 50, 100: kasada her dokunuşta 1 ürün daha (ekmek reyonunda fırına 1 tezgah daha). ⭐ 25, 75: fiyat ×1,25. Sahnede reyon etiketine dokunarak da yükseltebilirsin." />
+      <EsyaPaneli c={c} rol="market" />
       <GunlukGorevler c={c} rol="market" />
       <Kampanya c={c} />
       <GelisimPaneli c={c} rol="market" baslik="⬆️ Marketi geliştir" />

@@ -1,4 +1,5 @@
 import { useState } from "preact/hooks";
+import { EsyaPaneli, KademePaneli } from "./kademe";
 import type { Ctx } from "../app";
 import { Kutu, MAL_EMOJI, ROL_EMOJI, ROL_KISA, Stok, TABAN, kalanYazi, mal, oncekiZaman, simdi, tl, useSaniye } from "../ui";
 import { GelenSiparisler, Kurallar, Yukselt } from "./siparisler";
@@ -52,6 +53,8 @@ export function Depo({ c }: { c: Ctx }) {
         <button class="ikincil tam" onClick={() => c.git("gumruk")}>Gümrük fiyatlarına bak</button>
       </Kutu>
 
+      <KademePaneli c={c} rol="depo" baslik="🏭 Depo tesisleri" aciklama="Rampa kamyon kasasını, motor seferi hızlandırır, ofis primleri ve ihale ödüllerini büyütür, garaj yıpranmayı azaltır. ⭐ 10, 50, 100: rampa +20 kasa, motor 1 kamyon daha. ⭐ 25, 75: büyük artış." />
+      <EsyaPaneli c={c} rol="depo" />
       <GunlukGorevler c={c} rol="depo" />
       <GelisimPaneli c={c} rol="depo" baslik="⬆️ Depoyu geliştir" />
       <GelenSiparisler c={c} rol="depo" />
