@@ -210,7 +210,7 @@ export function Yukselt({ c, rol, aciklama }: { c: Ctx; rol: Rol; aciklama: stri
         (i.yukseltme_nufus ?? 0) > c.d.kasaba.nufus ? (
           <p class="kucuk-yazi">👥 Kasaba <b>{i.yukseltme_nufus}</b> kişiye ulaşınca {i.seviye + 1}. seviye açılır (şu an {c.d.kasaba.nufus}). Kasaba birlikte büyüdükçe herkes büyür.</p>
         ) : (
-          <button class="ana" disabled={i.para < i.yukseltme} onClick={() => c.e("yukselt", { rol }, "Seviye atladın!")}>
+          <button class="ana" disabled={(rol === "belediye" ? c.d.kasaba.kasa : i.para) < i.yukseltme} onClick={() => c.e("yukselt", { rol }, "Seviye atladın!")}>
             {i.seviye + 1}. seviyeye çık ({tl(i.yukseltme)})
           </button>
         )

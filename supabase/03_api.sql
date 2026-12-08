@@ -235,7 +235,7 @@ begin
   -- ---------------- YÜKSELTME
   when 'yukselt' then
     perform oyun.rolum(o, v_rol);
-    if v_rol = 'belediye' then raise exception 'Belediye konut ve hizmet yaparak büyür.'; end if;
+    -- Belediye de evre atlar (kasadan ödenir): ekip merdivenlerinin tavanı ve yeni ekipler açılır
     select seviye into v_sv from oyun.isletmeler where kasaba_id = k.id and rol = v_rol;
     if v_sv >= oyun.a('max_seviye') then raise exception 'En üst seviyedesin.'; end if;
     if k.nufus < (oyun.aj('seviye_nufus')->>(v_sv + 1))::numeric then
@@ -260,7 +260,8 @@ begin
     v_kap := (oyun.aj('kademe_tavan')->>v_sv)::int;
     if v_n >= v_kap then raise exception 'Bu evrede en fazla % seviye. İşletmeyi büyüt.', v_kap; end if;
     v_top := 0; v_bos := 0;
-    v_kalan := (select para from oyun.isletmeler where kasaba_id = k.id and rol = v_rol);
+    -- Belediye kasa parasıyla alır
+    v_kalan := case when v_rol = 'belediye' then (select kasa from oyun.kasabalar where id = k.id) else (select para from oyun.isletmeler where kasaba_id = k.id and rol = v_rol) end;
     while v_bos < least(100, greatest(1, coalesce((p_arg->>'adet')::int, 1))) and v_n + v_bos < v_kap loop
       v_maliyet := round((v_cfg->>'taban')::numeric * power((v_cfg->>'artis')::float8, v_n + v_bos - 1)::numeric);
       exit when v_top + v_maliyet > v_kalan;

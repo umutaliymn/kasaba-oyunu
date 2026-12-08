@@ -1,3 +1,4 @@
+import { Yukselt } from "./siparisler";
 import { useState } from "preact/hooks";
 import { EsyaPaneli, KademePaneli } from "./kademe";
 import type { Ctx } from "../app";
@@ -78,6 +79,7 @@ export function Belediye({ c }: { c: Ctx }) {
         <small class="soluk">%10'un üstündeki her puan mutluluğu 1,5 düşürür. Arkadaşların da daha az kazanır!</small>
       </Kutu>
 
+      <Yukselt c={c} rol="belediye" aciklama="Belediye büyüdükçe ekiplerin seviye tavanı yükselir, Zabıta (2) ve Acil (3) ekipleri geliştirilebilir olur. Bedeli kasadan ödenir." />
       <Kutu baslik="🎁 Hibe">
         <p class="soluk kucuk-yazi">Zor durumdaki bir işletmeye kasadan para ver. Günde en fazla {tl(Math.max(0, hibeLimit))}.</p>
         <label>Kime<select value={hibeRol} onChange={(ev) => setHibeRol((ev.target as HTMLSelectElement).value as Rol)}>

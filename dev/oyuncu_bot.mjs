@@ -55,7 +55,7 @@ const kademeDene = async (j, d, rol) => {
   const t = d.ayar.kademe?.[rol]; if (!t) return;
   const is = d.isletmeler[rol];
   const acik = Object.entries(t).filter(([, x]) => (x.sv ?? 1) <= is.seviye).map(([k]) => [k, is.veri.kademe?.[k] ?? 1]).sort((a, b) => a[1] - b[1]);
-  let butce = is.para * 0.4;
+  let butce = (rol === "belediye" ? d.kasaba.kasa * 0.3 : is.para * 0.4);
   for (const [k, lv] of acik.slice(0, 2)) {
     const x = t[k]; let adet = 0, top = 0;
     while (adet < 15 && top + x.taban * Math.pow(x.artis, lv + adet - 1) <= butce) { top += x.taban * Math.pow(x.artis, lv + adet - 1); adet++; }
@@ -71,7 +71,7 @@ async function ortak(o, d, rol) {
   const is = d.isletmeler[rol];
   if (["market", "restoran", "eglence"].includes(rol) && !(is.veri.gelisim?.mudur >= 1) && is.para > 700) await e(o.j, "gelistir", { rol, anahtar: "mudur" });
   if (["market", "restoran", "eglence"].includes(rol) && d.ben.enerji && d.ben.enerji.deger < 10 && d.ben.enerji.reklam_kalan > 0) await e(o.j, "reklam", {});
-  if (is.para > is.yukseltme * 1.4) await e(o.j, "yukselt", { rol });
+  if ((rol === "belediye" ? d.kasaba.kasa : is.para) > is.yukseltme * 1.4) await e(o.j, "yukselt", { rol });
   await gelisimDene(o.j, d, rol);
   // kasaba projesine katkı
   const pj = d.kasaba.proje;

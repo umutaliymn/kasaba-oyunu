@@ -19,13 +19,14 @@ export function kademeBilgi(c: Ctx, rol: Rol, anahtar: string) {
   const tavan: number = c.d.ayar.kademe_tavan?.[isl.seviye] ?? 100;
   const acilis: number = cfg.sv ?? 1;
   const kilitli = acilis > isl.seviye;
+  const para: number = rol === "belediye" ? c.d.kasaba.kasa : isl.para;
   const maliyet = (n: number) => Math.round(cfg.taban * Math.pow(cfg.artis, n - 1));
   let top = 0, adet = 0;
-  while (lv + adet < tavan && adet < 100 && top + maliyet(lv + adet) <= isl.para) { top += maliyet(lv + adet); adet++; }
+  while (lv + adet < tavan && adet < 100 && top + maliyet(lv + adet) <= para) { top += maliyet(lv + adet); adet++; }
   const sonraki = YILDIZ_ESIK.find((y) => y > lv) ?? 100;
   const onceki = [...YILDIZ_ESIK].reverse().find((y) => y <= lv) ?? 0;
   return {
-    cfg, lv, tavan, kilitli, acilis, dolu: kilitli || lv >= tavan, maliyet: maliyet(lv), yeter: isl.para >= maliyet(lv), maxAdet: adet, maxMaliyet: top,
+    cfg, lv, tavan, kilitli, acilis, dolu: kilitli || lv >= tavan, maliyet: maliyet(lv), yeter: para >= maliyet(lv), maxAdet: adet, maxMaliyet: top,
     yildiz: YILDIZ_ESIK.filter((y) => lv >= y).length, sonraki, ilerleme: (lv - onceki) / Math.max(1, sonraki - onceki),
   };
 }

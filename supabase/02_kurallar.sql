@@ -1075,6 +1075,16 @@ begin
       perform oyun.stok_ekle(p_k.id, 'market', 'un', -v); perform oyun.stok_ekle(p_k.id, 'market', 'tereyag', -v * 0.1);
       perform oyun.stok_ekle(p_k.id, 'market', 'simit', v);
     end if;
+  elsif not exists (select 1 from oyun.isler where kasaba_id = p_k.id and rol = 'market' and tur = 'atolye' and mal = 'ekmek' and not toplandi) then
+    -- Oyuncu fırına bakmıyorsa çırak yarım hızla ekmek pişirir (kasaba ekmeksiz kalmasın; oyuncunun partisi çok daha verimli)
+    v := least(oyun.stok(p_k.id, 'market', 'un') * 0.8, p_k.nufus * 0.65 * p_f);
+    if v > 0 then perform oyun.stok_ekle(p_k.id, 'market', 'un', -v); perform oyun.stok_ekle(p_k.id, 'market', 'ekmek', v); end if;
+  end if;
+  -- Çiftlik oyuncusu değirmene bakmıyorsa çırak yarım hızla un öğütür (ambarın buğdayının %30'una kadar)
+  if oyun.aktif(p_k.id, 'ciftlik', p_zaman)
+     and not exists (select 1 from oyun.isler where kasaba_id = p_k.id and rol = 'ciftlik' and tur = 'atolye' and mal = 'un' and not toplandi) then
+    v := least(oyun.stok(p_k.id, 'ciftlik', 'bugday') / 2 * 0.3, 90 * greatest(oyun.seviye(p_k.id, 'ciftlik'), p_k.nufus / 60.0) * v_verim * p_f);
+    if v > 0 then perform oyun.stok_ekle(p_k.id, 'ciftlik', 'bugday', -v * 2); perform oyun.stok_ekle(p_k.id, 'ciftlik', 'un', v); end if;
   end if;
 
   -- Satıcı tarafı. NPC insan gibi: her siparişe 5-30 dk içinde bakar; elinde yoksa 2 saat bekleyip "yok" der.
